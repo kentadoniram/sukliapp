@@ -75,7 +75,7 @@ with sync_playwright() as p:
     # 9 collapse + group by
     pg.goto('http://localhost:8123/index.html#/reports'); pg.wait_for_selector('.coll')
     pg.click('[data-act=coll][data-id=r-by]'); pg.wait_for_timeout(200)
-    ok('section collapses', pg.locator('[data-id=r-by]').first.get_attribute('aria-expanded')=='false' and pg.locator('.seg.four:visible').count()==0)
+    ok('section collapses', pg.locator('[data-id=r-by]').first.get_attribute('aria-expanded')=='false' and pg.locator('.segm:visible').count()==0)
     pg.click('[data-act=coll][data-id=r-by]'); pg.wait_for_timeout(200)
     for by in ['category','account','weekday','group']:
         pg.click(f'[data-act=by][data-v={by}]'); pg.wait_for_timeout(150)

@@ -11,7 +11,7 @@ with sync_playwright() as p:
     pg.on('console',lambda m: errs.append(m.text) if m.type=='error' and 'ERR_TUNNEL' not in m.text and 'Failed to load resource' not in m.text else None)
     pg.goto(U); pg.wait_for_selector('#first-file',state='attached')
     pg.set_input_files('#first-file',CSV); pg.wait_for_selector('#setup',timeout=20000); pg.click('#setup .btn'); pg.wait_for_timeout(800)
-    pg.goto(U+'#/accounts'); pg.wait_for_selector('[data-aview=group]'); ok('compact dropdown filters', pg.locator('.aview.compact select').count()==2 and pg.locator('.aview .seg').count()==0)
+    pg.goto(U+'#/accounts'); pg.wait_for_selector('[data-aview=group]'); ok('compact dropdown filters', pg.locator('.aview.compact select').count()==2 and pg.locator('.aview .segm').count()==0)
     pg.goto(U+'#/invest'); pg.wait_for_selector('[data-act=inv-new]')
     ok('hero text laid out', pg.evaluate("getComputedStyle(document.querySelector('.nwmain, .inv-card .sc-front')).display")=='grid')
     pg.click('[data-act=inv-new]'); pg.click('[data-k=coin]'); pg.wait_for_selector('#ic')

@@ -22,7 +22,7 @@ export function openAccountPicker({ selected = '', skip = '', cur = '', only = '
   try { fold = localStorage.getItem('sukli-acchips-fold') === '1'; } catch { /* private window: stay open */ }
   const s = sheet(`<input type="search" id="acq" class="search" data-noclear="1" placeholder="Search account, type or currency" autocomplete="off" autofocus>
     ${button({ label: `Currency: ${chip || 'All'} ${fold ? '▸' : '▾'}`, kind: 'link', cls: 'chipfold', id: 'chipnow', attr: { 'data-chipfold': '', 'aria-expanded': String(!fold), 'aria-controls': 'acchips' } })}
-    <div class="seg sm scrollx acchips" id="acchips" role="group" aria-label="Currency" ${fold ? 'hidden' : ''}>${['', ...curs].map((c) => button({ label: c || 'All', kind: 'plain', attr: { 'data-chip': c } })).join('')}</div>
+    <div class="segm scrollx acchips" id="acchips" role="group" aria-label="Currency" ${fold ? 'hidden' : ''}>${['', ...curs].map((c) => button({ label: c || 'All', kind: 'plain', attr: { 'data-chip': c } })).join('')}</div>
     ${add ? `${button({ label: `+ ${add.label}`, kind: 'ghost', cls: 'wide addnew', attr: { 'data-addnew': true } })}` : ''}<div id="aclist"></div>`, { title, cls: 'pickfix' });
   const draw = () => {
     const q = s.el.querySelector('#acq').value.trim().toLowerCase();

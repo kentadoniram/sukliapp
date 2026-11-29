@@ -9,6 +9,6 @@ with sync_playwright() as p:
     pg.click('.fab'); pg.wait_for_selector('#entry'); pg.wait_for_timeout(300)
     pg.evaluate("document.querySelector('[data-e=items-on]').click()"); pg.wait_for_timeout(300)
     pg.evaluate("document.querySelector('[data-e=item-tax]')&&document.querySelector('[data-e=item-tax]').click()"); pg.wait_for_timeout(300)
-    t=pg.evaluate("[...document.querySelectorAll('.itax .seg button, .taxchips button')].map(x=>x.textContent.trim())")
+    t=pg.evaluate("[...document.querySelectorAll('.itax .segm button, .taxchips button')].map(x=>x.textContent.trim())")
     print(t); ok('8% first', len(t)>=2 and t[0].startswith('8'))
     b.close()

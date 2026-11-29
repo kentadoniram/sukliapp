@@ -14,14 +14,14 @@ import { TOP_TOKENS, ensureAsset, ensureUsdt } from './tokens.js';
 import { openDatePicker } from './datepicker.js';
 import { tradeFacts } from './tradefacts.js';
 
-import { bgStyle, selStyle } from './dyn.js';
+import { bgStyle } from './dyn.js';
 const money = (n, cur = HOME) => fmt(n, cur);
 const num = (v) => { const n = parseFloat(String(v == null ? '' : v).replace(/,/g, '')); return Number.isFinite(n) ? n : 0; };
 const live = (l) => l.filter((x) => !x.deleted && !x.archived);
 const r6 = (n) => Math.round(n * 1e6) / 1e6;
 
 // the Theme 1 sliding segmented control (.t1seg), with a data-<name> on each slot so the form can read it
-const t1Seg = (name, options, value, aria) => `<div class="t1seg wide" role="group" aria-label="${esc(aria)}" data-sel="${options.findIndex((o) => o.value === value)}"${selStyle(options.length, Math.max(0, options.findIndex((o) => o.value === value)))}>${options.map((o) => button({ html: esc(o.label), kind: 'plain', cls: `t1s-slot${o.value === value ? ' on' : ''}`, pressed: o.value === value, attr: { [`data-${name}`]: o.value, ...(o.title ? { title: o.title } : {}) } })).join('')}</div>`;
+const t1Seg = (name, options, value, aria) => seg({ options: options.map((o) => ({ ...o, attr: { [`data-${name}`]: o.value, ...(o.title ? { title: o.title } : {}) } })), value, aria });
 const COIN = { BTC: ['#F7931A', '₿'], ETH: ['#627EEA', 'Ξ'], USDT: ['#26A17B', '₮'], USDC: ['#2775CA', '$'], BNB: ['#F0B90B', 'B'], SOL: ['#9945FF', 'S'], XRP: ['#23292F', 'X'], DOGE: ['#C2A633', 'Ð'] };
 const coinBadge = (cur) => { const [c, g] = COIN[cur] || ['#6B7886', String(cur || '?')[0]]; return `<span class="tr-coin"${bgStyle(c)} aria-hidden="true">${esc(g)}</span>`; };
 const shortQty = (n) => (+n || 0).toLocaleString('en-US', { maximumFractionDigits: 8 });
@@ -54,7 +54,7 @@ export function openTrade(pre = {}) {
   const holdFor = (p) => hold.filter((a) => (exchangeOf(a) || '') === p);
   const grp = (l, p, sel) => treeOpts(l, sel, p);
   const t1 = look().design !== 'legacy', hide = t1 ? ' tr-hide' : '';
-  const sideSeg = `<div class="seg two3" role="group" aria-label="Kind">${[['buy', 'Buy'], ['sell', 'Sell'], ['convert', 'Convert']].map(([v, l]) => `${button({ html: `${l}`, kind: 'plain', cls: `${(pre.side || 'buy') === v ? 'on' : ''}`, attr: { 'data-side': v } })}`).join('')}</div>`;
+  const sideSeg = `<div class="segm" role="group" aria-label="Kind">${[['buy', 'Buy'], ['sell', 'Sell'], ['convert', 'Convert']].map(([v, l]) => `${button({ html: `${l}`, kind: 'plain', cls: `${(pre.side || 'buy') === v ? 'on' : ''}`, attr: { 'data-side': v } })}`).join('')}</div>`;
   const tile = (id, cap) => `<div class="tr-slot" id="tslot-${id}" hidden><span class="tr-cap" id="cap-${id}">${cap}</span>${button({ html: '', kind: 'plain', cls: 'tr-tile', id: `tile-${id}` })}</div>`;
   const feeOpts = t1 ? [{ label: 'No fee', value: 'none' }, { label: '% of trade', value: 'pct' }, { label: 'Fixed', value: 'fixed' }] : [{ label: '0 Fee', value: 'none' }, { label: 'Fixed Amount', value: 'fixed' }, { label: '% of the Trade', value: 'pct' }];
   const feeSeg = t1 ? t1Seg('fm', feeOpts, 'none', 'Trading fee') : seg({ options: feeOpts, value: 'none', data: 'fm', aria: 'Trading fee' });
@@ -68,12 +68,12 @@ export function openTrade(pre = {}) {
   const amtRows = `<div class="two">${textField({ label: 'Quantity', spanId: 'l-qty', cls: 'hasall', name: 'qty', inputmode: 'decimal', placeholder: 'e.g. 0.01', after: button({ label: t1 ? 'Max' : 'All', kind: 'plain', cls: 'allbtn', attr: { 'data-all': 'qty', 'hidden': true } }) })}${textField({ label: 'Price', spanId: 'l-price', lid: 'f-price', name: 'price', inputmode: 'decimal' })}</div>
     ${textField({ label: 'Total paid', spanId: 'l-total', lid: 'f-total', cls: 'hasall', name: 'total', inputmode: 'decimal', after: button({ label: t1 ? 'Max' : 'All', kind: 'plain', cls: 'allbtn', attr: { 'data-all': 'total', 'hidden': true } }) })}
     <div id="f-conv2" class="two" hidden>${textField({ label: 'Quantity', spanId: 'l-qty2', name: 'qty2', inputmode: 'decimal' })}${textField({ label: `Value in ${HOME} (Optional)`, spanId: 'l-worth', name: 'worth', inputmode: 'decimal' })}</div>`;
-  const know = `<div class="tr-know" id="tr-know"><span>I know the…</span><div class="seg" role="group" aria-label="I know the">${button({ label: 'Quantity', kind: 'plain', cls: 'on', attr: { 'data-know': 'qty' } })}${button({ label: 'Total', kind: 'plain', attr: { 'data-know': 'total' } })}</div></div>`;
+  const know = `<div class="tr-know" id="tr-know"><span>I know the…</span><div class="segm" role="group" aria-label="I know the">${button({ label: 'Quantity', kind: 'plain', cls: 'on', attr: { 'data-know': 'qty' } })}${button({ label: 'Total', kind: 'plain', attr: { 'data-know': 'total' } })}</div></div>`;
   const s = sheet(`<form id="tr" novalidate class="${t1 ? 'trade2' : ''}" data-side="${pre.side || 'buy'}">
     ${sideSeg}
-    <div id="tr-pair" class="tr-pair" hidden><div class="tp-cell" id="tp-from"></div>${button({ html: '<span aria-hidden="true">⇄</span>', kind: 'plain', cls: 'tr-swap', id: 'tr-swap-p', aria: 'Swap the two assets', attr: { type: 'button', title: 'Swap the two assets' } })}<div class="tp-cell" id="tp-to"></div></div>
     ${t1 ? button({ html: '', kind: 'plain', cls: 'tr-plat', id: 'tr-platbar' }) : ''}
     ${selectField({ label: 'Platform', cls: hide.trim(), name: 'plat', aria: null, optionsHtml: platOpt(plat0) })}
+    <div id="tr-pair" class="tr-pair" hidden><div class="tp-cell" id="tp-from"></div>${button({ html: '<span aria-hidden="true">⇄</span>', kind: 'plain', cls: 'tr-swap', id: 'tr-swap-p', aria: 'Swap the two assets', attr: { type: 'button', title: 'Swap the two assets' } })}<div class="tp-cell" id="tp-to"></div></div>
     ${t1 ? `<div class="tr-card tr-tiles">${tile('a', 'YOU GET')}${button({ html: '<span aria-hidden="true">⇅</span>', kind: 'plain', cls: 'tr-swap', id: 'tr-swap', aria: 'Swap the two sides', attr: { type: 'button', title: 'Swap the two sides' } })}${tile('b', 'CONVERT INTO')}${tile('c', 'YOU PAY WITH')}</div>` : ''}
     ${selectField({ label: 'Holding', spanId: 'l-asset', cls: hide.trim(), name: 'asset', aria: null, optionsHtml: opt(holdFor(plat0), pre.asset) })}
     ${t1 ? '' : `<div class="tr-swaprow">${button({ html: '<span aria-hidden="true">⇅</span> Swap', kind: 'plain', cls: 'tr-swap', id: 'tr-swap-l', aria: 'Swap the two sides', attr: { type: 'button' } })}</div>`}

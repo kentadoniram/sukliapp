@@ -354,7 +354,7 @@ function budgetInner(db) {
     ${coll('b-sum', 'Budget Summary', sumBlock, '' + button({ label: 'Budget setup', kind: 'ghost', size: 'sm', act: 'budget-setup' }) + '')}
     ${needsCard(db, ym) ? coll('b-needs', 'Daily Needs Outlook', needsCard(db, ym)) : ''}
     ${coll('b-class', 'Needs, Wants and Luxury', classCard(db, ym) || '<p class="hint">Nothing spent in this month yet.</p>')}
-    <div id="bpie"><section class="seg-wrap"><div class="seg two" role="group" aria-label="Split by">${[['group', 'By group'], ['category', 'By category']].map(([v, l]) => `${button({ html: `${l}`, kind: 'plain', cls: `${by === v ? 'on' : ''}`, act: 'pieby', pressed: by === v, attr: { 'data-v': v } })}`).join('')}</div>
+    <div id="bpie"><section class="seg-wrap"><div class="segm" role="group" aria-label="Split by">${[['group', 'By group'], ['category', 'By category']].map(([v, l]) => `${button({ html: `${l}`, kind: 'plain', cls: `${by === v ? 'on' : ''}`, act: 'pieby', pressed: by === v, attr: { 'data-v': v } })}`).join('')}</div>
       ${donut}${total ? '<p class="hint center">Tap a slice or a row for the detail.</p>' : ''}</section>
     <section>${slices.map(rowFor).join('')}</section></div>`;
 }
@@ -376,7 +376,7 @@ export function categories(db) {
   }
   const label = kind === 'income' ? 'income' : 'expense';
   return `${hdr(kind === 'income' ? 'Income categories' : 'Expense categories')}
-    <div class="seg two" role="group">${[['expense', 'Expense'], ['income', 'Income']].map(([v, l]) => `${button({ html: `${l}`, kind: 'plain', cls: `${kind === v ? 'on' : ''}`, act: 'catkind', pressed: kind === v, attr: { 'data-v': v } })}`).join('')}</div>
+    <div class="segm" role="group">${[['expense', 'Expense'], ['income', 'Income']].map(([v, l]) => `${button({ html: `${l}`, kind: 'plain', cls: `${kind === v ? 'on' : ''}`, act: 'catkind', pressed: kind === v, attr: { 'data-v': v } })}`).join('')}</div>
     ${button({ html: `+ New ${label} category`, kind: 'primary', cls: 'wide', act: 'cat-new' })}
     ${button({ label: 'Add Suggested Groups and Categories', kind: 'ghost', cls: 'wide', act: 'cat-suggest' })}
     ${[...groups.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([g, cs]) => coll(`cg:${kind}:${g}`,

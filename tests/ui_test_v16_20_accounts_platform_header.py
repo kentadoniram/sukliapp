@@ -22,7 +22,7 @@ for design in ('theme1', 'legacy'):
         # 3 switch
         sw = pg.locator('[data-act=accside]')
         ok(n + 'Assets / Liabilities switch with two choices', sw.count() == 2 and pg.locator('[data-act=accside][aria-pressed=true]').inner_text() == 'Assets')
-        if design == 'theme1': ok(n + 'it is the Theme 1 .t1seg', pg.locator('.accside .t1seg').count() == 1)
+        if design == 'theme1': ok(n + 'it is the Theme 1 .segm', pg.locator('.accside .segm').count() == 1)
         ok(n + 'Assets view shows investments and no liability rows', pg.locator('[data-sec="acc-crypto"]').count() == 1 and pg.evaluate("[...document.querySelectorAll('.topgrp h2')].every(h=>h.textContent!=='Liabilities')"))
         pg.click('[data-act=accside][data-v=liabs]'); pg.wait_for_timeout(400)
         ok(n + 'Liabilities view hides assets and investment cards', pg.locator('[data-sec="acc-crypto"]').count() == 0 and pg.locator('.topgrp.assets').count() == 0 and pg.locator('.topgrp.liabs').count() == 1)

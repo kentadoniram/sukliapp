@@ -33,7 +33,7 @@ with sync_playwright() as p:
     go_invest(pg,'ZzEx',sec='overview'); pg.wait_for_selector('.dashcard',timeout=8000); pg.wait_for_timeout(300)
     labs=pg.locator('.dashcard [aria-label]:is(button,.segi,[role=tab],[role=radio])').evaluate_all('e=>e.map(x=>x.getAttribute("aria-label")||x.innerText)')
     ok('all five dashboard sections are always listed %s'%labs, {'Performance','Per-Token Performance','Fees and Losses','Prediction','Realized Gains'}<=set(labs))
-    pg.click('.dashcard .t1s-slot:has-text("Gains"), .dashcard .segi[aria-label="Realized Gains"]'); pg.wait_for_timeout(300)
+    pg.click('.dashcard .segi:has-text("Gains"), .dashcard .segi[aria-label="Realized Gains"]'); pg.wait_for_timeout(300)
     ok('a section without data shows a plain message, not nothing', ('Realized Gains' in pg.inner_text('.dashcard') or 'Profit and Loss' in pg.inner_text('.dashcard')))
     pg.evaluate("document.querySelectorAll('.collbody[hidden]').forEach(e=>e.hidden=false)")
     if pg.locator('.dashcard > .coll').count():   # legacy card; Theme 1 is flat since v16.7
@@ -41,6 +41,6 @@ with sync_playwright() as p:
         ok('the whole Investment Performance card closes from its title (segments hidden)', not pg.locator('.dashcard .segm').first.is_visible())
         pg.click('.dashcard > .coll > .collrow .collhead'); pg.wait_for_timeout(300)
         ok('and opens again with its segments', pg.locator('.dashcard .segm').first.is_visible())
-    else: ok('Theme 1: flat Investment Performance (no card to collapse)', pg.locator('.dashcard.flat .t1seg, .dashcard.flat .segm').first.is_visible())
+    else: ok('Theme 1: flat Investment Performance (no card to collapse)', pg.locator('.dashcard.flat .segm, .dashcard.flat .segm').first.is_visible())
     ok('no errors %s'%errs, not errs)
 print('fails',res.count(False))

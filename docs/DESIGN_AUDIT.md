@@ -1,4 +1,4 @@
-# Sukli design and quality audit (updated 16.57)
+# Sukli design and quality audit (updated 16.58)
 
 History: first measured on the 16.50 code (audit written in 16.51), cleaned up in 16.55, bottom action bars unified in 16.55. Numbers come from `tests/ui_test_component_rules.py` (the ratchets) and a quick count script run on `design.css` + `styles.css` + `js/*.js`.
 
@@ -50,3 +50,7 @@ In structure, not in function. The specificity race and duplicated components (f
 
 ## 7. 16.57 standardisation
 Method for merging: for every selector written more than once, the rules were combined into the last one (the one that already wins), and only when no rule in between sets the same property on a selector that can match the same element, including rules inside `@media`. 153 rules were merged this way; 102 pairs were skipped. Spacing: every `margin`, `gap` and `padding` pixel value was snapped to the `--sp-0` to `--sp-10` scale (so some gaps moved by 1 to 2 px). Borders: `--bw` and `--bw-2`. Shadows: simple one-colour shadows were mapped to the `--sh-xs`, `--sh-soft`, `--sh-float`, `--sh-pop` and `--sh-panel` steps by blur size. Still hard-coded on purpose: icon and avatar sizes, grid column widths, focus rings and the multi-layer button shadows of the themed styles. A pre-existing quirk noticed in passing: with no spending in the last 7 days, the Home 'Spent Each Day' card overlaps the card below it; not changed in this release.
+
+
+## 8. 16.58 one switch design
+There is now one switch component: `.segm` (wrapper) with `.segi` buttons, produced by `seg()` or `segChoice()` in `js/components.js`. Removed: `.seg`, `.seg.sm/two/three/four`, `.t1seg`, `.t1s-slot` and the sliding-pill CSS (93 selectors). Wrapper margins are zero inside `.segbox` and `.iadj`; the entry form hides empty rows (`#entry > :empty`) so a hidden row can no longer push the form down on Transfer.

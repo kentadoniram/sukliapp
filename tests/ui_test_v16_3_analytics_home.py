@@ -5,7 +5,7 @@ with sync_playwright() as p:
     for name,vw in (('phone390',390),('phone320',320),('desktop',1100)):
         ctx=b.new_context(service_workers='block',viewport={'width':vw,'height':844}); pg=ctx.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
         pg.goto('http://localhost:8123/'); pg.wait_for_selector('#first-file',state='attached'); pg.set_input_files('#first-file','/home/claude/Transactions.csv'); pg.wait_for_selector('#setup',timeout=20000)
-        ok(name+': version 16.3', pg.evaluate("(async()=>(await import('/js/version.js')).versionText())()").startswith('16.'))
+        ok(name+': version 16.3', pg.evaluate("(async()=>(await import('/js/version.js')).versionText())()").startswith("16."))
         for tab in ('analytics','outlook'):
             pg.goto('http://localhost:8123/#/home'); pg.wait_for_timeout(800); pg.goto('http://localhost:8123/#/'+tab); pg.wait_for_timeout(1200)
             h=pg.evaluate("(()=>{const bb=document.querySelector('[data-act=nav-back]').getBoundingClientRect(),t=document.querySelector('header.top h1').getBoundingClientRect();return {b:[bb.right,bb.top,bb.bottom],t:[t.left,t.top,t.bottom],burger:!!document.querySelector('header.top .burger')}})()")
@@ -14,12 +14,12 @@ with sync_playwright() as p:
             ok(name+': '+tab+' back returns to Home', pg.evaluate("location.hash")=='#/home')
         pg.goto('http://localhost:8123/#/analytics'); pg.wait_for_timeout(1500)
         ok(name+': no stray dot at the top', pg.evaluate("document.querySelectorAll('.dot').length")==0 or pg.evaluate("![...document.querySelectorAll('.dot')].some(e=>getComputedStyle(e).position==='absolute'&&e.closest('.hint'))"))
-        a=pg.evaluate("(()=>{const g=[...document.querySelectorAll('.t1a .t1seg')];return {n:g.map(x=>x.querySelectorAll('button').length),sel:g.map(x=>x.dataset.sel),over:document.documentElement.scrollWidth>innerWidth,labels:g.map(x=>[...x.querySelectorAll('button')].map(b=>b.textContent))}})()")
+        a=pg.evaluate("(()=>{const g=[...document.querySelectorAll('.t1a .segm')];return {n:g.map(x=>x.querySelectorAll('button').length),sel:g.map(x=>x.dataset.sel),over:document.documentElement.scrollWidth>innerWidth,labels:g.map(x=>[...x.querySelectorAll('button')].map(b=>b.textContent))}})()")
         print(a)
         ok(name+': period switch uses t1seg (4+4), 30 days chosen, no overflow', a['n']==[4,4] and a['sel']==['1','-1'] and not a['over'])
-        pg.click('.t1a .t1s-slot:has-text("This year")'); pg.wait_for_timeout(500)
-        ok(name+': choosing another period works', pg.evaluate("[...document.querySelectorAll('.t1a .t1seg')].map(x=>x.dataset.sel).join()")=='-1,2')
-        pg.click('.t1a .t1s-slot:has-text("30 days")'); pg.wait_for_timeout(400)
+        pg.click('.t1a .segi:has-text("This year")'); pg.wait_for_timeout(500)
+        ok(name+': choosing another period works', pg.evaluate("[...document.querySelectorAll('.t1a .segm')].map(x=>x.dataset.sel).join()")=='-1,2')
+        pg.click('.t1a .segi:has-text("30 days")'); pg.wait_for_timeout(400)
         for id_ in ('an-cf','an-nw'):
             pg.evaluate("id=>{const c=document.querySelector('[data-act=coll][data-id=%s], #%s');}"%(id_,id_) if False else "1")
         pg.evaluate("document.querySelectorAll('.coll').forEach(c=>{if(c.classList.contains('closed')||!c.open&&c.tagName==='DETAILS')c.open=true})")
@@ -39,6 +39,6 @@ with sync_playwright() as p:
     pg.goto('http://localhost:8123/'); pg.wait_for_selector('#first-file',state='attached'); pg.set_input_files('#first-file','/home/claude/Transactions.csv'); pg.wait_for_selector('#setup',timeout=20000)
     pg.evaluate("localStorage.setItem('sukli-look', JSON.stringify({design:'legacy'}))"); pg.reload(); pg.wait_for_timeout(1200)
     pg.goto('http://localhost:8123/#/analytics'); pg.wait_for_timeout(1500)
-    ok('legacy analytics: old seg switch, burger header, old line', pg.evaluate("!!document.querySelector('.afilters .seg.sm')&&!document.querySelector('.t1a')&&!!document.querySelector('header.top .burger')&&!document.querySelector('.t1line')"))
+    ok('legacy analytics: old seg switch, burger header, old line', pg.evaluate("!!document.querySelector('.afilters .segm')&&!document.querySelector('.t1a')&&!!document.querySelector('header.top .burger')&&!document.querySelector('.t1line')"))
     pg.goto('http://localhost:8123/#/home'); pg.wait_for_timeout(1200)
     ok('legacy home: no chips', pg.evaluate("getComputedStyle(document.querySelector('.t1chips')||document.body).display")in('none','block') and pg.evaluate("[...document.querySelectorAll('.t1chips')].every(e=>getComputedStyle(e).display==='none')"))

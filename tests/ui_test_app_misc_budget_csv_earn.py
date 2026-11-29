@@ -43,7 +43,7 @@ def part0(p,b,ctx,pg,errs):
     ad=pg.inner_text('#ad'); ok('opening balance shown with its date', 'Opening balance' in ad and ' on ' in ad.split('Opening balance')[1][:40] and '500' in ad.split('Opening balance')[1][:20])
     pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
     # --- transfer form layout
-    pg.click('[data-act=add]'); pg.wait_for_selector('#f-amount'); pg.click('.seg button:has-text("Transfer")'); pg.wait_for_timeout(400)
+    pg.click('[data-act=add]'); pg.wait_for_selector('#f-amount'); pg.click('.segm button:has-text("Transfer")'); pg.wait_for_timeout(400)
     g=pg.evaluate("(()=>{const s=document.querySelector('.swapbtn').getBoundingClientRect(),a=document.querySelector('.two.sw .acctbtn').getBoundingClientRect();return [Math.abs((s.top+s.height/2)-(a.top+a.height/2)), document.querySelector('.chips.qpone')? getComputedStyle(document.querySelector('.chips.qpone')).flexWrap:'none']})()")
     ok('swap button centred on the account row (within 6px: it is 44px tall for touch)', g[0]<=6); ok('usual routes in one scrolling line', g[1]=='nowrap')
     # save a transfer with a far-away date through the app model then find it in input history

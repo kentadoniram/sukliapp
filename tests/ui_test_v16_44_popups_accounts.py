@@ -34,14 +34,14 @@ with sync_playwright() as p:
     ok('Remove closes Paid with Others', pg.locator('#othbox').count()==0)
     # ---- Tax / discount sheet
     pg.click('#adjrow [data-e=adj-open]'); pg.wait_for_selector('#adjf'); pg.wait_for_timeout(200)
-    w=pg.evaluate("['#aj-t','#aj-d','#aj-tseg .t1seg','#aj-dseg .t1seg'].map(s=>Math.round(document.querySelector(s).getBoundingClientRect().width))")
+    w=pg.evaluate("['#aj-t','#aj-d','#aj-tseg .segm','#aj-dseg .segm'].map(s=>Math.round(document.querySelector(s).getBoundingClientRect().width))")
     ok('Tax and Discount inputs same width %s'%w, w[0]==w[1] and w[2]==w[3])
     ok('no dashed divider on tax box', pg.evaluate("[...document.querySelectorAll('#adjf .taxbox')].every(e=>getComputedStyle(e).borderTopStyle!=='dashed')"))
     pg.keyboard.press('Escape'); pg.evaluate("document.querySelectorAll('.scrim').forEach(e=>e.remove())")
     # ---- Cashback
     opn(); pg.fill('#f-amount','1000'); pg.click('#cbrow [data-e=cb-on]'); pg.wait_for_selector('#f-cbv')
-    ok('cashback uses t1seg', pg.locator('#cbbox .t1seg').count()==1)
-    r=pg.evaluate("(()=>{const i=document.querySelector('#f-cbv').getBoundingClientRect(),s=document.querySelector('#cbbox .t1seg').getBoundingClientRect();return {same:Math.abs((i.top+i.height/2)-(s.top+s.height/2))<4}})()")
+    ok('cashback uses t1seg', pg.locator('#cbbox .segm').count()==1)
+    r=pg.evaluate("(()=>{const i=document.querySelector('#f-cbv').getBoundingClientRect(),s=document.querySelector('#cbbox .segm').getBoundingClientRect();return {same:Math.abs((i.top+i.height/2)-(s.top+s.height/2))<4}})()")
     ok('cashback opens a pop-up; input+segment share one row; Remove and Done in its footer %s'%r, r['same'] and pg.locator('#cbbox .popfoot [data-e=cb-off]').count()==1 and pg.locator('#cbbox .popfoot [data-e=cb-done]').count()==1)
     # ---- checkbox colour
     ok('checkbox fill token is defined', pg.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--check-fill').trim().length>0"))

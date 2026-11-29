@@ -14,7 +14,7 @@ with sync_playwright() as p:
     pg.goto('http://localhost:8123/#/styleguide'); pg.wait_for_selector('.sgsec'); pg.wait_for_timeout(300)
     heads=pg.locator('.sgsec h3').all_inner_texts()
     ok('style guide shows every component group %s'%heads, all(x in heads for x in ['Colours','Buttons','Fields','Tabs','Box']))
-    ok('buttons of every kind are on the page', pg.locator('.sgsec .btn.danger,.sgsec .linkbtn,.sgsec .chip,.sgsec .seg').count()>=6)
+    ok('buttons of every kind are on the page', pg.locator('.sgsec .btn.danger,.sgsec .linkbtn,.sgsec .chip,.sgsec .segm').count()>=6)
     pg.click('[data-act=sg-sheet]'); pg.wait_for_selector('.sheet'); ok('sample sheet opens', 'Sample Sheet' in pg.inner_text('.sheet'))
     pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
     pg.emulate_media(color_scheme='dark'); pg.wait_for_timeout(200)

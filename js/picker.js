@@ -42,7 +42,7 @@ export function pickerList(options, { value = '', title = 'Choose', onAdd = null
   let chip = '', fold = false;
   try { fold = localStorage.getItem('sukli-acchips-fold') === '1'; } catch { /* private window: stay open */ }
   const chips = tree && curs.length > 1 ? `${button({ label: `Currency: All ${fold ? '▸' : '▾'}`, kind: 'link', cls: 'chipfold', attr: { 'data-chipfold': '', 'aria-expanded': String(!fold) } })}
-    <div class="seg sm scrollx acchips" role="group" aria-label="Currency" ${fold ? 'hidden' : ''}>${['', ...curs].map((c) => button({ label: c || 'All', kind: 'plain', attr: { 'data-chip': c } })).join('')}</div>` : '';
+    <div class="segm scrollx acchips" role="group" aria-label="Currency" ${fold ? 'hidden' : ''}>${['', ...curs].map((c) => button({ label: c || 'All', kind: 'plain', attr: { 'data-chip': c } })).join('')}</div>` : '';
   const s = sheet(`${many ? `<input type="search" class="search pk-q" data-noclear="1" placeholder="${tree ? 'Search account, type or currency' : 'Search'}" autocomplete="off" aria-label="Search">` : ''}
     ${chips}
     ${onAdd ? `${button({ label: `+ ${addLabel}`, kind: 'ghost', size: 'sm', cls: 'wide pk-add' })}` : ''}

@@ -42,7 +42,7 @@ export function binRows(db) {
 
 const ago = (at) => { const m = Math.round((Date.now() - at) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
 const stamp = (at) => { try { return new Date(at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };
-const binTabs = (hist, nb, nh) => `<div class="seg two bintabs" role="group" aria-label="Recycle bin or undo history"><a class="${hist ? '' : 'on'}" href="#/bin">Deleted${nb ? ` (${nb})` : ''}</a><a class="${hist ? 'on' : ''}" href="#/bin?v=history">Undo history${nh ? ` (${nh})` : ''}</a></div>`;
+const binTabs = (hist, nb, nh) => `<div class="segm bintabs" role="group" aria-label="Recycle bin or undo history"><a class="${hist ? '' : 'on'}" href="#/bin">Deleted${nb ? ` (${nb})` : ''}</a><a class="${hist ? 'on' : ''}" href="#/bin?v=history">Undo history${nh ? ` (${nh})` : ''}</a></div>`;
 function history(nb) {
   const h = undoHistory(), kb = h.undo.reduce((q, x) => q + x.kb, 0);
   return `${hdr('Undo History')}${binTabs(true, nb, h.undo.length)}

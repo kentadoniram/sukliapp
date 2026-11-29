@@ -52,7 +52,7 @@ export function openSuggestions(kind0 = 'expense') {
   const have = () => new Set(get().categories.filter((c) => !c.deleted && (c.kind === kind || c.kind === 'both')).map((c) => `${c.group.toLowerCase()}|${c.name.toLowerCase()}`));
   const draw = () => { const h = have();
     root.innerHTML = `<p class="hint">Tick what you want and tap Add. Categories you already have are marked. You can rename, move or delete any of them later.</p>
-      <div class="seg two" role="group">${[['expense', 'Expense'], ['income', 'Income']].map(([v, l]) => `${button({ html: `${l}`, kind: 'plain', cls: `${kind === v ? 'on' : ''}`, attr: { 'data-k': v } })}`).join('')}</div>
+      <div class="segm" role="group">${[['expense', 'Expense'], ['income', 'Income']].map(([v, l]) => `${button({ html: `${l}`, kind: 'plain', cls: `${kind === v ? 'on' : ''}`, attr: { 'data-k': v } })}`).join('')}</div>
       ${Object.entries(SUGGESTED[kind]).map(([g, names]) => { const free = names.filter((n) => !h.has(`${g.toLowerCase()}|${n.toLowerCase()}`));
         return `<details class="sugg-g" ${free.length ? 'open' : ''}><summary><i class="badge sm"${bgStyle(groupColor(g))}>${gsvg(guessGroupG(g))}</i> <b>${esc(g)}</b> <small class="muted">${free.length ? `${free.length} new` : 'all added'}</small></summary>
           <div class="sugg-list">${free.length > 1 ? `${button({ label: 'Tick all', kind: 'link', size: 'sm', attr: { 'data-all': g } })}` : ''}${names.map((n) => { const has = h.has(`${g.toLowerCase()}|${n.toLowerCase()}`), key = `${g}|${n}`;

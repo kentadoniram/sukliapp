@@ -39,7 +39,7 @@ with sync_playwright() as p:
     ok('"I know the Total" works out the quantity', abs(float(pg.input_value('input[name=qty]')) - 0.005) < 1e-9)
     ok('the three fee options are always shown and there is no Edit button on Fee', pg.locator('[data-fm]').count() == 3 and pg.locator('[data-fm=none]').is_visible() and not pg.locator('#tr-feerow').count() and not pg.locator('#feedet').is_visible())
     pg.click('[data-fm=pct]'); pg.fill('input[name=fee]', '0.1'); pg.wait_for_timeout(200)
-    ok('fee amount and responsibility sit side by side', abs(pg.locator('[name=fee]').bounding_box()['y'] - pg.locator('[data-resp=maker]').bounding_box()['y']) < 40 and pg.locator('#feedet').is_visible())
+    ok('fee amount, then responsibility below it at full width', pg.locator('[data-resp=maker]').bounding_box()['y'] > pg.locator('[name=fee]').bounding_box()['y'] and pg.locator('#feedet').is_visible())
     ok('Record button is a normal primary button, not a floating block', not pg.locator('.tr-foot').count() and pg.locator('.tr-go').locator('xpath=..').get_attribute('class').startswith('btnrow') and pg.locator('.tr-go.btn:not(.ghost)').count() == 1)
     pg.click('#tile-a'); pg.wait_for_timeout(400)
     ok('picker lists what you hold on this platform first', pg.locator('.tr-pick .tr-ph b').first.inner_text().startswith('On Bitget') and pg.locator('.tr-pick .tr-prow').count() >= 2)

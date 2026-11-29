@@ -62,7 +62,7 @@ import { versionText } from './version.js';
 import { rollingSummary, rollingAvg, dailySpend, dailyAverages, today as todayStr } from './rolling.js';
 import { buildGraph, clusters, neighbourhood, matches, explain, edgeText } from './simgraph.js';
 
-import { bgStyle, leftStyle, pcStyle, selStyle } from './dyn.js';
+import { bgStyle, leftStyle, pcStyle } from './dyn.js';
 export const ui = { month: thisMonth(), tag: '', q: '', filter: 'all', acct: '', from: '', to: '', cat: '', daysOff: new Set(), limit: 120, selecting: false, sel: new Set(), by: 'group', collapsed: (() => { try { return JSON.parse(localStorage.getItem('sukli-coll') || '{}'); } catch { return {}; } })() };
 
 // collapsible section: tap the heading to fold it away (remembered on this device)
@@ -533,7 +533,7 @@ ACT['went-mode'] = (el) => {
   if (sec && sec.querySelector('.collhead[data-id="h-out"]')) { const y = window.scrollY; sec.outerHTML = homeSection('went', { db: get() }); window.scrollTo(0, y); return; }
   window.dispatchEvent(new Event('sukli-render'));
 };
-const wentToggle = () => `<div class="seg two small" role="group" aria-label="Show as">${[['bars', 'Bars'], ['pie', 'Pie']].map(([v, l]) => `${button({ html: `${l}`, kind: 'plain', cls: `${wentMode() === v ? 'on' : ''}`, act: 'went-mode', pressed: wentMode() === v, attr: { 'data-v': v } })}`).join('')}</div>`;
+const wentToggle = () => `<div class="segm" role="group" aria-label="Show as">${[['bars', 'Bars'], ['pie', 'Pie']].map(([v, l]) => `${button({ html: `${l}`, kind: 'plain', cls: `${wentMode() === v ? 'on' : ''}`, act: 'went-mode', pressed: wentMode() === v, attr: { 'data-v': v } })}`).join('')}</div>`;
 function wentPie(all, total) {
   const top = all.slice(0, 7), rest = all.slice(7).reduce((a, [, v]) => a + v, 0), slices = top.map(([g, v]) => ({ g, v })); if (rest > 0) slices.push({ g: 'Everything else', v: rest, other: true });
   const C = 2 * Math.PI * 52; let acc = 0;
@@ -802,11 +802,8 @@ function tagBar(db) {
   if (!tags.length) return '';
   return `<div class="tagbar" role="group" aria-label="Tags and events">${tags.map((x) => `${button({ label: `#${x.tag}`, kind: 'chip', cls: `${ui.tag && x.tag.toLowerCase() === ui.tag.toLowerCase() ? 'on' : ''}`, act: 'tag-filter', pressed: !!ui.tag && x.tag.toLowerCase() === ui.tag.toLowerCase(), attr: { 'data-v': x.tag } })}`).join('')}</div>`;
 }
-// Theme 1 switch with any number of slots (the same .t1seg as the Average card): one pill slides under the chosen slot; none chosen = pill hidden
-export function t1seg({ options, value, act, aria, wide = false }) {
-  const idx = options.findIndex((o) => o.value === value);
-  return `<div class="t1seg ${wide ? 'wide' : ''}" role="group" aria-label="${esc(aria)}" data-sel="${idx}"${selStyle(options.length, Math.max(0, idx))}>${options.map((o) => button({ html: esc(o.label), kind: 'plain', cls: `t1s-slot ${o.value === value ? 'on' : ''}`, act, pressed: o.value === value, aria: o.aria || '', attr: { 'data-v': o.value, ...(o.title ? { title: o.title } : {}) } })).join('')}</div>`;
-}
+// the segmented control with any number of parts; none chosen = no part highlighted
+export function t1seg({ options, value, act, aria }) { return seg({ options: options.map((o) => ({ ...o, attr: { 'data-v': o.value, ...(o.title ? { title: o.title } : {}) } })), value, act, aria }); }
 // which quick range the chosen dates match (none when you picked your own dates)
 const rangeKey = () => { const t = todayStr(), sub = (n) => { const x = new Date(); x.setDate(x.getDate() - n); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; }; if (ui.to !== t) return ''; return ui.from === sub(6) ? '7' : ui.from === sub(29) ? '30' : ui.from === `${t.slice(0, 7)}-01` ? 'm' : ui.from === `${t.slice(0, 4)}-01-01` ? 'y' : ''; };
 const reviewBtn = () => { const n = reviewCount(get()); return `<a class="iconbtn reviewbtn ${n ? 'ringing' : ''}" href="#/review" aria-label="${n ? `Review, ${n} to check` : 'Review, nothing to check'}">${ic('check')}${n ? `<i class="bdot" aria-hidden="true">${n > 99 ? '99+' : n}</i>` : ''}</a>`; };
@@ -967,7 +964,7 @@ export function reports(db) {
         <div class="btnrow left">${button({ label: 'See entries', kind: 'ghost', size: 'sm', act: 'grp', attr: { 'data-g': g, 'data-k': 'expense' } })}${button({ html: `${b ? 'Change monthly budget' : 'Set a monthly budget'}`, kind: 'ghost', size: 'sm', act: 'budget', attr: { 'data-g': g } })}${b ? `${button({ label: 'Remove budget', kind: 'ghost', size: 'sm', act: 'budget-clear', attr: { 'data-g': g } })}` : ''}</div></details>`;
     }).join('') || '<p class="empty">Nothing spent this month.</p>';
   }
-  const seg = `<div class="seg four" role="group" aria-label="Group spending by">${BYS.map(([v, l]) => `${button({ html: `${l}`, kind: 'plain', cls: `${ui.by === v ? 'on' : ''}`, act: 'by', pressed: ui.by === v, attr: { 'data-v': v } })}`).join('')}</div>`;
+  const seg = `<div class="segm" role="group" aria-label="Group spending by">${BYS.map(([v, l]) => `${button({ html: `${l}`, kind: 'plain', cls: `${ui.by === v ? 'on' : ''}`, act: 'by', pressed: ui.by === v, attr: { 'data-v': v } })}`).join('')}</div>`;
   return `${monthNav()}${strip(st)}
     ${coll('r-12', 'Last 12 Months', `${chart}<p class="legend"><i class="k bar"></i>Cash outflow <i class="k inc"></i>Cash inflow · tap a month</p>`)}
     ${coll('r-by', 'Spending by', `${seg}${body}<p class="hint">Entries split into items are counted under each item’s own category.</p>`)}`;
@@ -982,7 +979,7 @@ ACT.budget = async (el) => {
 ACT['budget-clear'] = (el) => commit((d) => { const b = d.budgets.find((x) => !x.deleted && x.group === el.dataset.g); if (b) softDelete(b); });
 
 // ---------------- Settings ----------------
-const segBtns = (act, k, opts, cur) => `<div class="seg sm" role="group">${opts.map(([v, l]) => `${button({ html: `${l}`, kind: 'plain', cls: `${String(cur) === String(v) ? 'on' : ''}`, act: act, pressed: String(cur) === String(v), attr: { 'data-k': k, 'data-v': v } })}`).join('')}</div>`;
+const segBtns = (act, k, opts, cur) => `<div class="segm" role="group">${opts.map(([v, l]) => `${button({ html: `${l}`, kind: 'plain', cls: `${String(cur) === String(v) ? 'on' : ''}`, act: act, pressed: String(cur) === String(v), attr: { 'data-k': k, 'data-v': v } })}`).join('')}</div>`;
 ACT['rates-now'] = async () => { try { await fetchRates(); } catch (e) { /* status already shown */ } };
 ACT['rate-live'] = (el) => commit((d) => { if (d.settings.rates) delete d.settings.rates[el.dataset.c]; });   // removes an old Settings override only; saved entries keep their own rate
 ACT['home-cur'] = () => openCurrencyPicker(async (c) => {
@@ -1009,7 +1006,7 @@ export function settings(db) {
   return settingsGrouped(`${hdr('Settings')}
     <section><h2>Mode</h2><p class="hint">Simple shows just the basics. Advanced shows everything. Switching never deletes anything you entered.</p>
       ${appMode(db) === 'simple' ? '<p class="hint" id="simplelist"><b>Hidden in Simple mode:</b> Investments, Cash flow, Outlook and Analytics in the menu; Loan planner; the Home cards that analyse your spending (Worth knowing, Pace, Spending vs expected income, Daily average, Next month outlook, Money lost to fees and interest, Last 6 months); the Merchant row on new entries; interest settings on new accounts; Name matching, Coins and tokens and Cloud sync in Settings. Anything you already set up stays visible. Choose Advanced to see them all.</p>' : ''}
-      <div class="seg two" role="group" aria-label="Mode">${button({ label: 'Simple', kind: 'plain', cls: `${appMode(db) === 'simple' ? 'on' : ''}`, act: 'set-mode', pressed: appMode(db) === 'simple', attr: { 'data-v': 'simple' } })}${button({ label: 'Advanced', kind: 'plain', cls: `${appMode(db) === 'advanced' ? 'on' : ''}`, act: 'set-mode', pressed: appMode(db) === 'advanced', attr: { 'data-v': 'advanced' } })}</div></section>
+      <div class="segm" role="group" aria-label="Mode">${button({ label: 'Simple', kind: 'plain', cls: `${appMode(db) === 'simple' ? 'on' : ''}`, act: 'set-mode', pressed: appMode(db) === 'simple', attr: { 'data-v': 'simple' } })}${button({ label: 'Advanced', kind: 'plain', cls: `${appMode(db) === 'advanced' ? 'on' : ''}`, act: 'set-mode', pressed: appMode(db) === 'advanced', attr: { 'data-v': 'advanced' } })}</div></section>
     ${merchantsSection(db)}
     ${picturesSection()}
     ${undoSection()}
@@ -1038,7 +1035,7 @@ export function settings(db) {
     <section><h2>Appearance</h2>
       <label class="check"><input type="checkbox" data-act="commas" ${localStorage.getItem('sukli.commas') === '0' ? '' : 'checked'}> Show thousands separators when typing (119,000)</label>
       <p class="hint">These are kept on this device only.</p>
-      <div class="field"><span>“Spent each day” chart on Home</span><div class="seg two small" role="group" aria-label="Chart direction">${[['v', 'Vertical bars'], ['h', 'Horizontal bars']].map(([v, l]) => `${button({ html: `${l}`, kind: 'plain', cls: `${weekMode() === v ? 'on' : ''}`, act: 'week-mode', pressed: weekMode() === v, attr: { 'data-v': v } })}`).join('')}</div></div>
+      <div class="field"><span>“Spent each day” chart on Home</span><div class="segm" role="group" aria-label="Chart direction">${[['v', 'Vertical bars'], ['h', 'Horizontal bars']].map(([v, l]) => `${button({ html: `${l}`, kind: 'plain', cls: `${weekMode() === v ? 'on' : ''}`, act: 'week-mode', pressed: weekMode() === v, attr: { 'data-v': v } })}`).join('')}</div></div>
       <div class="field"><span>Tap feedback</span>${(() => { const c = feedbackCfg(); return `<label class="check"><input type="checkbox" data-fb="haptic" ${c.haptic ? 'checked' : ''}> Vibrate a little when I tap</label><label class="check"><input type="checkbox" data-fb="visual" ${c.visual ? 'checked' : ''}> Flash the button I tapped</label><label class="check"><input type="checkbox" data-fb="sound" ${c.sound ? 'checked' : ''}> Soft click sound</label><label class="check"><input type="checkbox" data-fb="overlay" ${c.overlay !== false ? 'checked' : ''}> Real switch on keys, Save and + (iPhone)</label>${button({ label: 'Test the buzz', kind: 'ghost', size: 'sm', act: 'fb-test' })}<label class="check realsw"><input type="checkbox" switch id="fb-realsw" aria-label="Real switch test"> <span>Tap this real switch. You should feel a small tick. If you do, your phone and its System Haptics are fine.</span></label>`; })()}
         <small class="hint">Some iPhones and browsers cannot vibrate, so the flash (and the click, if you turn it on) tells you the tap worked.</small></div>
       <div class="field"><span>When amounts are hidden (the eye button)</span>${segBtns('hidestyle', 'style', [['dot', 'Dots  ₱•••••'], ['blur', 'Blur']], priv.style)}</div>
