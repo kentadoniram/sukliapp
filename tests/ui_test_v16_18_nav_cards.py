@@ -26,10 +26,10 @@ with sync_playwright() as p:
     hh = pg.evaluate("(()=>{const e=document.querySelector('.inv-upd');return [e.getBoundingClientRect().height,parseFloat(getComputedStyle(e).lineHeight)||0,e.scrollWidth<=e.clientWidth+1]})()")
     ok('live price line is a single line %s' % hh, hh[0] < 22 and hh[2])
     # 2. the dashboard: one row switch, section in its own card, collapsible
-    tops = pg.evaluate("[...document.querySelectorAll('.dashstrip .segi')].map(e=>Math.round(e.getBoundingClientRect().top))")
+    tops = pg.evaluate("[...document.querySelectorAll('.dashstrip :is(.segi,.t1s-slot)')].map(e=>Math.round(e.getBoundingClientRect().top))")
     ok('section switch is one row %s' % tops, len(tops) == 5 and len(set(tops)) == 1)
     ok('the chosen section is its own card', pg.locator('.dashcardsec > section.coll.ui-card').count() == 1)
-    pg.click('.dashstrip .segi[aria-label="Per-Token Performance"]'); pg.wait_for_timeout(500)
+    pg.click('.dashstrip :is(.segi,.t1s-slot)[aria-label="Per-Token Performance"]'); pg.wait_for_timeout(500)
     ok('Per-Token Performance is a card with asset tiles', pg.locator('.dashcardsec .coll .tokrow').count() >= 1)
     bgs = pg.evaluate("(()=>{const e=document.querySelector('.dashcardsec .tokrow');const c=getComputedStyle(e);return [c.backgroundColor,c.borderBottomWidth]})()")
     ok('each asset is a soft tile %s' % bgs, bgs[0] != 'rgba(0, 0, 0, 0)' and bgs[1] == '0px')
@@ -54,10 +54,10 @@ with sync_playwright() as p:
     else: ok('(no performance block for this data)', True)
     # 4. fee toggle
     pg.evaluate("async()=>{const t=await import('/js/trades.js');t.openTrade({});}"); pg.wait_for_timeout(600)
-    ok('fee toggle is the .segm', pg.locator('.tr-fee .segm').count() >= 1 and pg.locator('.tr-fee .segm [data-fm]').count() == 3)
+    ok('fee toggle is the .t1seg', pg.locator('.tr-fee .t1seg').count() >= 1 and pg.locator('.tr-fee .t1seg [data-fm]').count() == 3)
     pg.click('[data-fm=fixed]'); pg.wait_for_timeout(200)
-    ok('selected slot is marked', pg.locator('[data-fm=fixed].on').count() == 1)
-    ok('fee responsibility is a .segm too', pg.locator('.tr-fee .segm [data-resp]').count() == 3)
+    ok('selected slot is marked and the pill moves', pg.locator('[data-fm=fixed].on').count() == 1 and pg.locator('.tr-fee .t1seg').first.get_attribute('data-sel') == '2')
+    ok('fee responsibility is a .t1seg too', pg.locator('.tr-fee .t1seg [data-resp]').count() == 3)
     # 6. value format
     r = pg.evaluate("""async()=>{const m=await import('/js/tradefacts.js');const db={accounts:[{id:'a',cur:'BTC'}],settings:{},txs:[]};const f=m.tradeFacts(db,{trade:{side:'buy',asset:'a',qty:1,paidCur:'USDC',paidAmt:21.53,valueHome:1362.83},date:'2026-11-01'});return [f.homeText,f.rateText]}""")
     ok('value line reads "≈ ₱… · @ ₱…" %s' % r, r[0].startswith('≈ ₱1,362.83') and r[1] == '@ ₱63.30' or r[1].startswith('@ ₱'))

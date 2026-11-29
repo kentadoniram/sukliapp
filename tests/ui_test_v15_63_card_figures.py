@@ -9,14 +9,14 @@ with sync_playwright() as p:
         pg.goto('http://localhost:8123/'); pg.wait_for_selector('#first-file',state='attached'); pg.set_input_files('#first-file',CSV); pg.wait_for_selector('#setup',timeout=20000)
         pg.goto('http://localhost:8123/#/home'); pg.wait_for_timeout(1800)
         # 1 toggle
-        t=pg.evaluate("""(()=>{const g=document.querySelector('.segm'),h=document.querySelector('.avgcard .subh'),c=document.querySelector('.avgcard'),gr=g.getBoundingClientRect(),hr=h.getBoundingClientRect(),cs=getComputedStyle(g),ps=getComputedStyle(g,'::before');return {gh:gr.height,gw:gr.width,sameRow:Math.abs((gr.top+gr.bottom)/2-(hr.top+hr.bottom)/2)<6,rad:cs.borderRadius,pillRad:ps.borderRadius,ch:c.getBoundingClientRect().height,slots:[...g.querySelectorAll('button')].map(x=>x.textContent+'|'+x.getAttribute('aria-label')),oldSeg:document.querySelectorAll('.avgcard .segm').length,right:gr.right<=c.getBoundingClientRect().right}})()""")
+        t=pg.evaluate("""(()=>{const g=document.querySelector('.t1seg'),h=document.querySelector('.avgcard .subh'),c=document.querySelector('.avgcard'),gr=g.getBoundingClientRect(),hr=h.getBoundingClientRect(),cs=getComputedStyle(g),ps=getComputedStyle(g,'::before');return {gh:gr.height,gw:gr.width,sameRow:Math.abs((gr.top+gr.bottom)/2-(hr.top+hr.bottom)/2)<6,rad:cs.borderRadius,pillRad:ps.borderRadius,ch:c.getBoundingClientRect().height,slots:[...g.querySelectorAll('button')].map(x=>x.textContent+'|'+x.getAttribute('aria-label')),oldSeg:document.querySelectorAll('.avgcard .t1seg').length,right:gr.right<=c.getBoundingClientRect().right}})()""")
         print(t)
         ok('%d: switch is compact (<=36px high) with a rounded track and a rounded oblong pill'%W, t['gh']<=36 and float(t['rad'][:-2])>=14 and float(t['pillRad'].split('px')[0])>=12)
         ok('%d: label and switch share one row (320 may wrap)'%W, t['sameRow'] or W<=320)
         ok('%d: three slots with full spoken names'%W, [x.split('|')[1] for x in t['slots']]==['Last 7 Days','Last 30 Days','Overall'] and t['oldSeg']==0)
         ok('%d: bottom card is shorter than before (<=150px at 390)'%W, t['ch']<=(150 if W>=390 else 175))
-        pg.tap('.segi[aria-label="Overall"]'); pg.wait_for_timeout(350)
-        ok('%d: pill moves to the third slot'%W, pg.get_attribute('.segm','data-sel')=='2' and pg.evaluate("(()=>{const pill=getComputedStyle(document.querySelector('.segm'),'::before').transform;return pill!=='none'})()"))
+        pg.tap('.t1s-slot[aria-label="Overall"]'); pg.wait_for_timeout(350)
+        ok('%d: pill moves to the third slot'%W, pg.get_attribute('.t1seg','data-sel')=='2' and pg.evaluate("(()=>{const pill=getComputedStyle(document.querySelector('.t1seg'),'::before').transform;return pill!=='none'})()"))
         # legacy keeps the shared seg component
         ok('%d: shared seg component untouched'%W, pg.evaluate("(async()=>{const c=await import('/js/components.js');const h=c.seg({options:[{label:'a',value:'a'},{label:'b',value:'b'}],value:'a',act:'x'});return h.includes('class=\"segm')})()"))
         # 2 chips

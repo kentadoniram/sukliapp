@@ -681,6 +681,9 @@ li.ohr,
 #adjf .chk, #adjf .check { gap: var(--sp-2); font-size: var(--fz-13); }
 
 /* v16.33: Theme 1 sliding switch for Tax / Discount / Fee types (New Entry sheet and Split into items) */
+#adjf .t1seg, .taxdet .t1seg, .idisc .t1seg, .itax .t1seg { display: grid; width: 100%; }
+
+#adjf .t1seg .t1s-slot, .taxdet .t1seg .t1s-slot, .idisc .t1seg .t1s-slot, .itax .t1seg .t1s-slot { min-width: 0; }
 
 /* v16.37: the Budget group in the bell is ONE card: a header that folds, and the alerts as plain rows inside it */
 .nf-glance { --nfc: var(--nf-glance); margin-bottom: var(--sp-3); }
@@ -714,6 +717,8 @@ li.ohr,
 #adjf .taxrow { display: flex; align-items: center; gap: var(--sp-3); }
 
 #adjf .taxrow > [id$="seg"] { flex: 0 0 auto; }
+
+#adjf .taxrow .t1seg{ display: inline-grid; width: 100%; }
 
 #adjf .taxrow input { flex: 1 1 auto; min-width: 0; }
 
@@ -859,6 +864,8 @@ details.sgroup[hidden], details.sgroup > section[hidden] { display: none; }
 #adjf .taxrow, .adjx .taxrow { display: grid; }
 
 .taxrow input, .idisc input, .itax input { width: 100%; min-width: 0; box-sizing: border-box; }
+
+.taxrow .t1seg, .idisc .t1seg, .itax .t1seg{ width: 100%; display: grid; }
 
 .items.itembox .item .idisc, .items.itembox .item .itax { grid-template-columns: minmax(0, 1fr) 13rem; }
 

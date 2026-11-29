@@ -6,3 +6,4 @@ export const hStyle = (pct) => ` style="height:${pct}%"`;
 export const leftStyle = (pct) => ` style="left:${pct}%"`;
 export const pcStyle = (c) => ` style="--pc:${c}"`;
 export const colorStyle = (c) => ` style="color:${c}"`;
+export const selStyle = (n, i) => ` style="--n:${n};--sel:${i}"`;

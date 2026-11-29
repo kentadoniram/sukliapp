@@ -2024,6 +2024,8 @@ img.rcpt[data-act] { cursor: zoom-in; }
 
 .segbox > .segm { margin: 0 0 var(--sp-3); }
 
+.segbox .segloan { background: transparent; box-shadow: none; border: var(--bw) solid var(--rule); }
+
 .segbox .segloan button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-0); padding: var(--sp-2) var(--sp-1); min-height: var(--h-52); line-height: 1.2; }
 
 .segbox .segloan button small { font-weight: 400; font-size: var(--fz-12); opacity: .85; }
@@ -2811,18 +2813,16 @@ img.cimg { width: 100%; height: 100%; border-radius: inherit; object-fit: cover;
 
 .fxconv .fxp-rate .fxbig { margin-top: var(--sp-4); }
 
-/* One adjustment row (Discount or Tax): caption on top, then input and segmented control at equal width */
+/* One adjustment row (Discount or Tax): caption on top, then input and switch at equal width */
 .items.itembox .item .iadj { grid-column: 1 / 3; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--sp-1) var(--sp-3); align-items: center; }
 
 .iadjlab { grid-column: 1 / -1; font-size: var(--fz-12); font-weight: 600; color: var(--ink2); }
 
-.iadj input { height: var(--h-42); box-sizing: border-box; border-radius: var(--r-ctl); min-width: 0; width: 100%; }
+.iadj input, .taxrow input { height: var(--h-42); box-sizing: border-box; border-radius: var(--r-ctl); min-width: 0; width: 100%; }
 
-.iadj .segm, .taxrow .segm { margin: 0; }
+.iadj .segm, .iadj .t1seg.tfull, .taxrow .segm, .taxrow .t1seg.tfull { margin: 0; }
 
 .taxrow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--sp-3); align-items: center; }
-
-.taxrow input { height: var(--h-42); box-sizing: border-box; border-radius: var(--r-ctl); min-width: 0; width: 100%; }
 
 /* 15.12 items: visible +/-, discount and tax; cashback options centred and equal */
 .items.itembox .item .itail { margin-top: calc(-1 * var(--sp-0)); grid-column: 1 / 3; flex-wrap: wrap; }
@@ -2918,13 +2918,13 @@ img.cimg { width: 100%; height: 100%; border-radius: inherit; object-fit: cover;
 .tokrow .ramt small { white-space: nowrap; }
 
 /* segmented control, any number selected (components.js segChoice): rounded outer corners; the selected segment is a rounded pill */
-.segm { --ct-shadow: none; --ct-pad: var(--sp-1); --ct-r: var(--r-l); --ct-bd: var(--rule); --ct-bg: var(--sheet); display: flex; flex-wrap: nowrap; gap: var(--sp-1); margin: var(--sp-2) 0 var(--sp-4); padding: var(--ct-pad); border: var(--bw) solid var(--ct-bd); border-radius: var(--ct-r); background: var(--ct-bg); }
+.segm { --ct-shadow: none; --ct-pad: var(--sp-1); --ct-r: var(--r-l); --ct-bd: transparent; --ct-bg: var(--rule); display: flex; flex-wrap: nowrap; gap: 0; margin: var(--sp-2) 0 var(--sp-4); padding: var(--ct-pad); border: 0; border-radius: var(--ct-r); background: var(--ct-bg); box-shadow: inset 0 1px 2px rgba(20, 40, 90, .14); }
 
-.segm > button, .segi { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; min-height: var(--h-36); min-width: 0; padding: 0 var(--sp-3); border: 0; border-radius: var(--r-m); background: transparent; color: var(--ink2); font: inherit; font-weight: 600; text-align: center; cursor: pointer; white-space: nowrap; }
+.segm > button, .segi { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; min-height: var(--h-36); min-width: 0; padding: 0 var(--sp-3); border: 0; border-radius: var(--r-m); background: transparent; color: var(--ink2); font: inherit; font-weight: 650; text-align: center; cursor: pointer; white-space: nowrap; }
 
-.segm > button.on, .segi.on { background: var(--line); color: var(--line-ink); font-weight: 700; }
+.segm > button.on, .segi.on { background: var(--card-bg, var(--sheet)); color: var(--ink); font-weight: 750; box-shadow: 0 1px 3px rgba(20, 40, 90, .28), 0 0 0 .5px rgba(20, 40, 90, .08); }
 
-.segm > button:focus-visible, .segi:focus-visible { outline: var(--bw-2) solid var(--line); outline-offset: 1px; }
+.segm > button:focus-visible, .segi:focus-visible { outline: var(--bw-2) solid var(--accent); outline-offset: 1px; }
 
 .segm > button small, .segi small { opacity: .75; font-weight: 500; }
 
@@ -3732,6 +3732,24 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 
 .avgcard .avghead { gap: var(--sp-4); flex-wrap: wrap; }
 
+.t1seg.tfull { display: grid; width: 100%; margin: var(--sp-2) 0 var(--sp-4); }
+
+.t1seg { position: relative; display: inline-grid; grid-template-columns: repeat(var(--n, 3), 1fr); padding: var(--sp-1); border-radius: var(--r-l); background: var(--rule); box-shadow: inset 0 1px 2px rgba(20, 40, 90, .14); }
+
+.t1seg::before { content: ""; position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / var(--n, 3)); border-radius: var(--r-card); background: var(--card-bg, var(--sheet)); box-shadow: 0 1px 3px rgba(20, 40, 90, .28), 0 0 0 .5px rgba(20, 40, 90, .08); transform: translateX(calc(var(--sel, 0) * 100%)); transition: transform .25s cubic-bezier(.4, .1, .2, 1); }
+
+.t1seg[data-sel="-1"]::before { opacity: 0; }
+
+.t1seg .t1s-slot { all: unset; box-sizing: border-box; position: relative; z-index: 1; display: grid; place-items: center; min-width: 40px; min-height: var(--h-28); padding: 0 var(--sp-4); font-size: var(--fz-12); font-weight: 650; color: var(--ink2); cursor: pointer; border-radius: var(--r-card); }
+
+.t1seg .t1s-slot.on { color: var(--ink); font-weight: 750; }
+
+.t1seg .t1s-slot:focus-visible { outline: var(--bw-2) solid var(--accent); outline-offset: 1px; }
+
+@media (prefers-reduced-motion: reduce) { .t1seg::before { transition: none; }}
+
+:root[data-design="legacy"] .t1seg { display: none; }
+
 /* Spent Each Day bars: raised off a recessed slot, soft shadow and a light edge (Theme 1) */
 :root[data-design="theme1"] .week .wc .wb { overflow: visible; background: var(--rule); box-shadow: inset 0 1px 3px rgba(20, 40, 90, .16); }
 
@@ -3753,6 +3771,10 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 
 :root[data-design="theme1"] .day.t1-card.off .dayhead { border-bottom: 0; padding-bottom: 0; }
 
+.t1f .t1seg, .t1q .t1seg { display: grid; width: 100%; }
+
+.t1seg.wide .t1s-slot { min-width: 0; min-height: var(--h-36); padding: var(--sp-0) var(--sp-1); font-size: var(--fz-13); line-height: 1.15; text-align: center; white-space: normal; }
+
 .t1q { margin: var(--sp-3) 0 var(--sp-1); display: block; }
 
 .t1f { margin: var(--sp-4) 0 var(--sp-1); display: block; }
@@ -3760,6 +3782,8 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 .reviewbtn { position: relative; }
 
 .reviewbtn .bdot { position: absolute; top: 4px; right: 3px; box-sizing: content-box; min-width: 13px; height: 13px; padding: 0 var(--sp-0); border-radius: var(--r-ctl); background: var(--bad); color: var(--dot-ring); font: 700 var(--fz-10) / 13px system-ui, sans-serif; font-style: normal; text-align: center; border: var(--bw-2) solid var(--paper); }
+
+@media (max-width: 360px) { .t1seg.wide .t1s-slot { font-size: var(--fz-12); }}
 
 /* ---- v16: the card graph can be touched ---- */
 .main-home-card .sc-spark { height: 68px; touch-action: pan-y; cursor: crosshair; outline: none; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
@@ -3816,6 +3840,8 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 /* v16.3: Analytics (Theme 1): period switch, line graphs like the Home card */
 .t1arange{display:grid;gap:var(--sp-3)}
 
+.t1a .t1seg{margin:0}
+
 .t1line .t1l{fill:none;stroke:var(--line);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;filter:drop-shadow(0 3px 3px rgba(20,50,100,.28))}
 
 .t1line .t1base{stroke:var(--rule);stroke-width:1.2;stroke-dasharray:3 5;vector-effect:non-scaling-stroke}
@@ -3831,6 +3857,8 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 .avgcard .avgval small { font-size: var(--fz-12); }
 
 .avgcard .avgvs { margin: 0 0 0 auto; font-size: var(--fz-12); min-height: 0; text-align: right; }
+
+.avgcard .t1seg .t1s-slot { min-height: var(--h-26); }
 
 .t1chips { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); margin: var(--sp-4) var(--sp-5) 0; position: relative; z-index: 1; }
 
@@ -4332,8 +4360,20 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 
 @media (max-width: 360px) { .areatitle.on { font-size: var(--fz-24); } .areatitle { font-size: var(--fz-16); } .t1top.two .hbar .mscard { padding-left: var(--sp-3); padding-right: var(--sp-3); }}
 
+.tr-fee .t1seg { display: grid; width: 100%; }
+
+.tr-fee .t1seg .t1s-slot { font-size: var(--fz-13); padding: 0 var(--sp-2); }
+
+.tr-fee .t1seg .t1s-slot[hidden] { display: none; }
+
+.tr-fee .feedet .t1seg .t1s-slot { font-size: var(--fz-12); }
+
 /* v16.18: Investments Overview. Each section is its own card, the switch is one row, each asset is its own soft tile */
 .dashstrip { margin: 0 0 var(--sp-4); }
+
+ .dashstrip .t1seg { display: grid; width: 100%; }
+
+.dashstrip .t1seg .t1s-slot { font-size: var(--fz-13); padding: 0 var(--sp-0); }
 
 .dashcard.flat .dashbody.dashcardsec { margin: 0 0 var(--sp-4); }
 
@@ -4409,6 +4449,8 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 .main-home-card .bm-chip.flat b { color: var(--gsub); }
 
 .accside { margin: var(--sp-4) var(--sp-0); }
+
+.accside .t1seg { display: grid; width: 100%; }
 
 /* v16.21: Accounts > Investments as expandable sections; platforms fold inside, each product has its own colour */
 .invgrp { display: grid; gap: var(--sp-1); }

@@ -32,20 +32,20 @@ with sync_playwright() as p:
     pg.click('[data-e=item-add]'); pg.wait_for_timeout(200); ok('no keyboard on add item %s'%foc(), 'INPUT' not in foc())
     # pop-up must not be rebuilt when a switch is pressed
     pg.evaluate("window.__pc=document.querySelector('#itembox'); window.__anim=0; new MutationObserver(m=>m.forEach(x=>x.addedNodes.forEach(n=>{if(n.nodeType==1&&(n.matches('.popcard.fresh')||n.querySelector&&n.querySelector('.popcard.fresh')))window.__anim++}))).observe(document.querySelector('#itemsrow'),{childList:true,subtree:true})")
-    pg.click('#itembox #f-wdv ~ .segm [data-v=amt], #itembox #wdbox .segm [data-v=amt]'); pg.wait_for_timeout(300)
+    pg.click('#itembox #f-wdv ~ .t1seg [data-v=amt], #itembox #wdbox .t1seg [data-v=amt]'); pg.wait_for_timeout(300)
     ok('switching mode does not replay the pop-up animation', pg.evaluate("window.__anim")==0 and pg.evaluate("!!document.querySelector('#itembox') && !document.querySelector('#itembox.fresh')"))
     pg.click('#itembox [data-e=items-done]'); pg.wait_for_timeout(200)
     # cashback: seg slides in place
-    pg.click('#cbrow [data-e=cb-on]'); pg.wait_for_selector('#f-cbv'); pg.evaluate("window.__s=document.querySelector('#cbbox .segm'); window.__i=document.querySelector('#f-cbv')")
-    pg.click('#cbbox .segm [data-v=pct]'); pg.wait_for_timeout(100)
+    pg.click('#cbrow [data-e=cb-on]'); pg.wait_for_selector('#f-cbv'); pg.evaluate("window.__s=document.querySelector('#cbbox .t1seg'); window.__i=document.querySelector('#f-cbv')")
+    pg.click('#cbbox .t1seg [data-v=pct]'); pg.wait_for_timeout(100)
     ok('no keyboard when cashback opens %s'%foc(), 'INPUT' not in foc())
-    ok('cashback seg and input are the same elements after switching', pg.evaluate("window.__s===document.querySelector('#cbbox .segm') && window.__i===document.querySelector('#f-cbv') && document.querySelector('#cbbox .segm').dataset.sel")=='1')
+    ok('cashback seg and input are the same elements after switching', pg.evaluate("window.__s===document.querySelector('#cbbox .t1seg') && window.__i===document.querySelector('#f-cbv') && document.querySelector('#cbbox .t1seg').dataset.sel")=='1')
     # tax sheet: seg stays
     pg.evaluate("document.querySelectorAll('.scrim').forEach(e=>e.remove())")
     pg.evaluate("async()=>{const m=await import('/js/entry.js');m.openEntry({})}"); pg.wait_for_selector('#f-amount'); pg.fill('#f-amount','500')
     pg.click('.adjlink'); pg.wait_for_selector('#adjf'); ok('no keyboard in tax sheet %s'%foc(), 'INPUT' not in foc())
-    pg.evaluate("window.__t=document.querySelector('#aj-tseg .segm')"); pg.click('#aj-tseg [data-v=amt]'); pg.wait_for_timeout(100)
-    ok('tax sheet seg kept (slides, no flash)', pg.evaluate("window.__t===document.querySelector('#aj-tseg .segm') && window.__t.dataset.sel")=='1')
+    pg.evaluate("window.__t=document.querySelector('#aj-tseg .t1seg')"); pg.click('#aj-tseg [data-v=amt]'); pg.wait_for_timeout(100)
+    ok('tax sheet seg kept (slides, no flash)', pg.evaluate("window.__t===document.querySelector('#aj-tseg .t1seg') && window.__t.dataset.sel")=='1')
     # shop price: no keyboard, own window, Done / Remove / Escape
     pg.evaluate("document.querySelectorAll('.scrim').forEach(e=>e.remove())")
     pg.evaluate("async()=>{const c=await import('/js/core.js');c.commit(d=>{if(!d.accounts.find(a=>a.id==='t-php'))d.accounts.push(c.stamp({id:'t-php',name:'PH Card',cur:'PHP',type:'card',open:0,include:true,archived:false}))});const m=await import('/js/entry.js');m.openEntry({preset:{acct:'t-php',acctTouched:true}})}"); pg.wait_for_selector('#f-amount'); pg.fill('#f-amount','613')

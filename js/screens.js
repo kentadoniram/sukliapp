@@ -62,7 +62,7 @@ import { versionText } from './version.js';
 import { rollingSummary, rollingAvg, dailySpend, dailyAverages, today as todayStr } from './rolling.js';
 import { buildGraph, clusters, neighbourhood, matches, explain, edgeText } from './simgraph.js';
 
-import { bgStyle, leftStyle, pcStyle } from './dyn.js';
+import { bgStyle, leftStyle, pcStyle, selStyle } from './dyn.js';
 export const ui = { month: thisMonth(), tag: '', q: '', filter: 'all', acct: '', from: '', to: '', cat: '', daysOff: new Set(), limit: 120, selecting: false, sel: new Set(), by: 'group', collapsed: (() => { try { return JSON.parse(localStorage.getItem('sukli-coll') || '{}'); } catch { return {}; } })() };
 
 // collapsible section: tap the heading to fold it away (remembered on this device)
@@ -802,8 +802,11 @@ function tagBar(db) {
   if (!tags.length) return '';
   return `<div class="tagbar" role="group" aria-label="Tags and events">${tags.map((x) => `${button({ label: `#${x.tag}`, kind: 'chip', cls: `${ui.tag && x.tag.toLowerCase() === ui.tag.toLowerCase() ? 'on' : ''}`, act: 'tag-filter', pressed: !!ui.tag && x.tag.toLowerCase() === ui.tag.toLowerCase(), attr: { 'data-v': x.tag } })}`).join('')}</div>`;
 }
-// the segmented control with any number of parts; none chosen = no part highlighted
-export function t1seg({ options, value, act, aria }) { return seg({ options: options.map((o) => ({ ...o, attr: { 'data-v': o.value, ...(o.title ? { title: o.title } : {}) } })), value, act, aria }); }
+// the segmented control with any number of slots (the same .t1seg as the Average card): one pill slides under the chosen slot; none chosen = pill hidden
+export function t1seg({ options, value, act, aria, wide = false }) {
+  const idx = options.findIndex((o) => o.value === value);
+  return `<div class="t1seg ${wide ? 'wide' : ''}" role="group" aria-label="${esc(aria)}" data-sel="${idx}"${selStyle(options.length, Math.max(0, idx))}>${options.map((o) => button({ html: esc(o.label), kind: 'plain', cls: `t1s-slot ${o.value === value ? 'on' : ''}`, act, pressed: o.value === value, aria: o.aria || '', attr: { 'data-v': o.value, ...(o.title ? { title: o.title } : {}) } })).join('')}</div>`;
+}
 // which quick range the chosen dates match (none when you picked your own dates)
 const rangeKey = () => { const t = todayStr(), sub = (n) => { const x = new Date(); x.setDate(x.getDate() - n); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; }; if (ui.to !== t) return ''; return ui.from === sub(6) ? '7' : ui.from === sub(29) ? '30' : ui.from === `${t.slice(0, 7)}-01` ? 'm' : ui.from === `${t.slice(0, 4)}-01-01` ? 'y' : ''; };
 const reviewBtn = () => { const n = reviewCount(get()); return `<a class="iconbtn reviewbtn ${n ? 'ringing' : ''}" href="#/review" aria-label="${n ? `Review, ${n} to check` : 'Review, nothing to check'}">${ic('check')}${n ? `<i class="bdot" aria-hidden="true">${n > 99 ? '99+' : n}</i>` : ''}</a>`; };

@@ -53,4 +53,4 @@ Method for merging: for every selector written more than once, the rules were co
 
 
 ## 8. 16.58 one switch design
-There is now one switch component: `.segm` (wrapper) with `.segi` buttons, produced by `seg()` or `segChoice()` in `js/components.js`. Removed: `.seg`, `.seg.sm/two/three/four`, `.t1seg`, `.t1s-slot` and the sliding-pill CSS (93 selectors). Wrapper margins are zero inside `.segbox` and `.iadj`; the entry form hides empty rows (`#entry > :empty`) so a hidden row can no longer push the form down on Transfer.
+The segmented control is `.t1seg` with `.t1s-slot` buttons (a pill slides under the chosen part), built by `seg()` in `js/components.js`. Hand-built rows use `.segm` / `.segi`, styled to match. The plain `.seg` switch and its size variants were removed (60 CSS rules). The entry form hides empty rows (`#entry > :empty`) so a hidden row can no longer push the form down on Transfer.

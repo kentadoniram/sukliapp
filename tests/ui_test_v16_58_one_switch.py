@@ -1,4 +1,4 @@
-# v16.58: one switch design (.segm), trade platform bar above pay/swap/get, Fee switches, Transfer gap, Tax/Discount rows
+# v16.58: one switch design (segmented control), trade platform bar above pay/swap/get, Fee switches, Transfer gap, Tax/Discount rows
 from playwright.sync_api import sync_playwright
 import re
 R = []
@@ -20,7 +20,7 @@ with sync_playwright() as p:
     pg.locator('.item button:has-text("Discount")').first.click(); pg.wait_for_timeout(200)
     pg.locator('.item button:has-text("Tax")').first.click(); pg.wait_for_timeout(200)
     ok('discount and tax rows have their own captions', [t.strip() for t in pg.locator('.item .iadjlab').all_inner_texts()] == ['Discount', 'Tax'])
-    w = pg.evaluate("[...document.querySelectorAll('.item .iadj input, .item .iadj .segm')].map(e=>Math.round(e.getBoundingClientRect().width))")
+    w = pg.evaluate("[...document.querySelectorAll('.item .iadj input, .item .iadj .t1seg')].map(e=>Math.round(e.getBoundingClientRect().width))")
     ok('inputs and switches have equal widths %s' % w, len(w) == 4 and max(w) - min(w) <= 2)
     pg.evaluate("document.querySelectorAll('.scrim').forEach(e=>e.remove())")
     pg.evaluate("location.hash='#/invest'"); pg.wait_for_timeout(800)
@@ -31,8 +31,8 @@ with sync_playwright() as p:
         pg.evaluate("document.querySelectorAll('.scrim').forEach(e=>e.remove())")
     pg.evaluate("import('/js/trades.js').then(m=>m.openTrade({side:'buy'}))"); pg.wait_for_timeout(800)
     pg.click('[data-fm=fixed]'); pg.wait_for_timeout(300)
-    ok('fee and fee responsibility are segmented controls', pg.locator('.segm [data-fm]').count() == 3 and pg.locator('.segm [data-resp]').count() == 3)
-    ok('no old switch classes in the DOM', pg.evaluate("document.querySelectorAll('.t1seg,.t1s-slot,.seg').length") == 0)
+    ok('fee and fee responsibility are segmented controls', pg.locator('.t1seg [data-fm]').count() == 3 and pg.locator('.t1seg [data-resp]').count() == 3)
+    ok('no plain .seg switch left in the DOM', pg.evaluate("document.querySelectorAll('.seg').length") == 0)
     ok('no page errors %s' % errs, not errs)
     b.close()
 print('fails', R.count(False)); raise SystemExit(1 if False in R else 0)
