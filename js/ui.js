@@ -253,3 +253,16 @@ window.__hd = () => [hdepth, stack.length, ignorePop];
   btn.addEventListener('pointerdown', (e) => e.preventDefault());
   btn.addEventListener('click', () => { if (!cur) return; cur.value = ''; cur.dispatchEvent(new Event('input', { bubbles: true })); cur.focus(); last = ''; place(); });
 })();
+
+// Re-draw part of a window without losing the reader's place. The scroll position of the window (and of any pop-up body inside `root`) is put back
+// straight away, on the next frame, and again when the phone keyboard has gone, because closing the keyboard is what used to throw the view to the top.
+export function keepScroll(root, render, reveal) {
+  const find = () => [...new Set([root.closest('.sheet-body, .popbody'), ...root.querySelectorAll('.popbody')].filter(Boolean))];
+  const tops = find().map((e) => e.scrollTop);
+  render();
+  const put = () => find().forEach((e, i) => { if (tops[i] != null && Math.abs(e.scrollTop - tops[i]) > 1) e.scrollTop = tops[i]; });
+  put(); requestAnimationFrame(put); setTimeout(put, 120); setTimeout(put, 350);
+  if (reveal) { const show = () => { const t = root.querySelector(reveal); if (t) t.scrollIntoView({ block: 'nearest' }); }; setTimeout(show, 400); }
+  const vv = window.visualViewport;
+  if (vv) { vv.addEventListener('resize', put); setTimeout(() => vv.removeEventListener('resize', put), 1200); }
+}

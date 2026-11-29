@@ -2,7 +2,7 @@
 // The Entries list shows the bill once (expandable); this window edits the whole bill so every share stays in step with the total.
 import { button, textField, selectField } from './components.js';
 import { get, commit, stamp, softDelete, fmt, homeFx, homeRate, homePer, HOME } from './core.js';
-import { esc, ACT, sheet, toast, confirmDialog } from './ui.js';
+import { esc, ACT, sheet, toast, confirmDialog, keepScroll } from './ui.js';
 import { titleCase } from './entry.js';
 import { openDatePicker, prettyDate } from './datepicker.js';
 import { fxBlockHtml, openConverter } from './fxview.js';
@@ -59,7 +59,7 @@ export function openSplit(txId) {
     else if (st.mode === 'pct') { if (st.pct.length !== st.shares.length) pctFromAmt(); st.shares = st.shares.map((x, i) => ({ ...x, amt: r2((st.total * (st.pct[i] || 0)) / 100) })); }
   };
   const known = [...new Set(db0.txs.filter((t) => !t.deleted && t.merchant).map((t) => t.merchant))].sort(), knownBr = () => [...new Set(db0.txs.filter((t) => !t.deleted && t.branch && t.merchant === st.merchant).map((t) => t.branch))].sort();
-  const draw = () => { const m = mineOf(), hasMine = !!g.mine;
+  const draw = () => keepScroll(root, () => { const m = mineOf(), hasMine = !!g.mine;
     root.innerHTML = `<p class="hint">One bill, saved in linked parts. Change the name or the total here and every part follows. The parts must always add up to the bill.</p>
       ${textField({ label: 'What Is It?', value: st.name, attr: { 'data-sb': 'name' } })}
       <div class="sbrow2">${textField({ label: `Whole Bill (${g.cur})`, value: String(st.total), inputmode: 'decimal', attr: { 'data-sb': 'total' } })}
@@ -76,7 +76,7 @@ export function openSplit(txId) {
       ${hasMine && st.mode === 'amount' ? textField({ label: 'Your Part', tip: home(m), inputmode: 'decimal', value: String(m), attr: { 'data-sb': 'mine' }, after: '<small class="hint">Type your own share here. The whole bill becomes your share plus what everyone else owes.</small>' }) : ''}
       <div class="facts"><div><span>${hasMine ? 'Your Part (the rest)' : 'Left to Divide'}</span><b class="${m < -0.005 || (!hasMine && Math.abs(m) > 0.005) ? 'neg' : ''}">${fmt(m, g.cur)}${home(m)}</b></div><div><span>Whole Bill</span><b>${fmt(st.total, g.cur)}${home(st.total)}</b></div></div>
       ${st.msg ? `<p class="hint warnline">${esc(st.msg)}</p>` : ''}
-      <div class="btnrow">${button({ label: 'Save', kind: 'primary', attr: { 'data-sb': 'save' } })}${button({ label: 'Delete the Whole Bill', kind: 'ghost', attr: { 'data-sb': 'del' } })}</div>`; };
+      <div class="btnrow">${button({ label: 'Save', kind: 'primary', attr: { 'data-sb': 'save' } })}${button({ label: 'Delete the Whole Bill', kind: 'ghost', attr: { 'data-sb': 'del' } })}</div>`; });
   draw();
   root.addEventListener('change', (e) => { const k = e.target.dataset.sb, v = e.target.value;
     if (k === 'name') st.name = v;

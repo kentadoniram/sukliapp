@@ -32,7 +32,7 @@ import { buildModel, predict, suggest, lookup, catCandidates, byAmount, recentNa
 import { evalExpr, isExpr, tidy } from './calc.js';
 import { predictFee, safetyCheck, typeGroupName, typeGroupOrder, transferHints } from './finance.js';
 import { patchHtml } from './morph.js';
-import { esc, sheet, toast, ic, confirmDialog, promptDialog } from './ui.js';
+import { esc, sheet, toast, ic, confirmDialog, promptDialog, keepScroll } from './ui.js';
 import { personName, siblingsOf, addCurrencyNow } from './people.js';
 import { applyHide } from './appearance.js';
 import { openDatePicker, prettyDate } from './datepicker.js';
@@ -567,7 +567,8 @@ export function openEntry(opts = {}) {
   function wdText() { const d = wdOf(), cur = (acctOf(f.acct) || {}).cur || HOME; return d > 0 ? `Discount ${fmt(d, cur)} off ${fmt(itemBase(), cur)}` : 'Type the percent or the amount taken off at the till.'; }
   const itemLine = (it) => { const g = grossOf(it), d = discOf(it); const base = (it.q > 1 ? `${it.q} × ${esc(it.amt || 0)}` : ''); const tx0 = ownTax(it); if (!d && !base && !tx0) return ''; const cur = (acctOf(f.acct) || {}).cur || HOME; const tx = ownTax(it); return `${base}${base && d ? ' ' : ''}${d ? `− ${fmt(d, cur)} discount` : ''}${tx ? `${base || d ? ' ' : ''}+ ${fmt(tx, cur)} tax (${num(it.tx.v) || 0}%)` : ''} = ${fmt(lineOf(it) + tx, cur)}`; };
   function taxText() { const t = taxOf(), cur = (acctOf(f.acct) || {}).cur || HOME; return t > 0 ? `Tax ${fmt(t, cur)} on ${fmt(plainBase(), cur)}` : 'Type the tax rate or the amount from the receipt.'; }
-  function renderItems() {
+  function renderItems(reveal) { const box = $f('itemsrow'); if (box) keepScroll(box, renderItemsNow, reveal); }
+  function renderItemsNow() {
     const el = $f('itemsrow');
     if (f.kind !== 'expense') { el.innerHTML = ''; return; }
     if (!f.showItems) { el.innerHTML = `${button({ html: `${ic('split')} Split into items (groceries, receipts)`, kind: 'link', cls: 'split', e: 'items-on' })}`; return; }
@@ -1149,7 +1150,7 @@ export function openEntry(opts = {}) {
       case 'items-on': f.showItems = true; f.itemsOpen = true; if (!f.items.length) f.items.push({ n: '', amt: '', q: 1, cat: '' }); renderItems(); break;
       case 'items-open': f.itemsOpen = true; renderItems(); break;
       case 'items-done': f.itemsOpen = false; renderItems(); break;
-      case 'item-add': f.items.push({ n: '', amt: '', q: 1, cat: '' }); renderItems(); break;
+      case 'item-add': f.items.push({ n: '', amt: '', q: 1, cat: '' }); renderItems('.item:last-child'); break;
       case 'item-sug': { const s = ($f('itemsugg')._list || [])[+v]; if (!s) break; const blank = f.items.findIndex((x) => !x.n && !x.amt); const row = { n: s.n, amt: '', q: 1, cat: s.cat || '', catTouched: !!s.cat }; if (blank >= 0) f.items[blank] = row; else f.items.push(row); renderItems(); break; }
       case 'items-off': f.showItems = false; f.itemsOpen = false; f.items = []; renderItems(); break;
       case 'item-del': f.items.splice(+v, 1); if (!f.items.length) { f.showItems = false; f.itemsOpen = false; } renderItems(); break;   // removing the last row closes the section, back to the Split into items link

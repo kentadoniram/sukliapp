@@ -509,7 +509,7 @@ button.gbar { width: 100%; text-align: left; background: none; border: 0; color:
 .clearx { position: absolute; z-index: 4; width: 26px; height: 26px; border: 0; border-radius: 50%; background: var(--rule); color: var(--ink2); font-size: var(--fz-18); line-height: 24px; padding: 0; }
 
 /* the Save button stays on screen while the form scrolls */
-#btns, .sheet-body > form > .btnrow:last-child { position: sticky; bottom: calc(-24px - env(safe-area-inset-bottom, 0px)); z-index: 5; background: var(--sheet); padding: var(--sp-4) 0 calc(var(--sp-4) + env(safe-area-inset-bottom)); box-shadow: 0 -8px 10px -9px rgba(0,0,0,.35); margin-bottom: 0; }
+#btns, .sheet-body > form > .btnrow:last-child { position: sticky; bottom: calc(-16px - env(safe-area-inset-bottom, 0px)); z-index: 5; margin-bottom: 0; }
 
 /* amount: calculator sits inside the field; exchange rate on one row */
 .amtwrap .calcbtn { width: 40px; height: 40px; flex: none; border: 0; background: transparent; border-radius: var(--r-ctl); margin-right: -8px; }
@@ -846,9 +846,6 @@ h4.subh { margin: 10px 0 4px; font-size: var(--fz-13); color: var(--ink2); }
 .fsumrange { display: block; margin: -2px 0 4px; }
 
 /* 12.60: the Save row floats: no bar, small pill buttons that follow the scroll, smaller still while the keyboard is open */
-#btns, .sheet-body > form > .btnrow:last-child { background: transparent; box-shadow: none; pointer-events: none; justify-content: flex-end; gap: var(--sp-3); padding: var(--sp-2) 0 calc(var(--sp-3) + env(safe-area-inset-bottom)); bottom: calc(-16px - env(safe-area-inset-bottom, 0px)); }
-#btns .btn, .sheet-body > form > .btnrow:last-child .btn { pointer-events: auto; border-radius: var(--r-pill); width: auto; flex: 0 0 auto; min-height: var(--h-42); padding: 0 var(--sp-7); box-shadow: var(--sh-float); }
-#btns .btn.ghost, .sheet-body > form > .btnrow:last-child .btn.ghost { background: var(--sheet); }
 html.kb #btns, html.kb .sheet-body > form > .btnrow:last-child { padding: var(--sp-0) 0 var(--sp-1); bottom: -8px; gap: var(--sp-2); }
 html.kb #btns .btn, html.kb .sheet-body > form > .btnrow:last-child .btn { min-height: var(--h-34); padding: 0 var(--sp-6); font-size: var(--fz-13); box-shadow: 0 2px 8px rgba(0,0,0,.25); }
 .sheet-body > form { padding-bottom: var(--sp-3); }
@@ -947,7 +944,7 @@ img.rcpt[data-act] { cursor: zoom-in; } img.rcpt.big { max-height: none; cursor:
 .postedrow { margin: -4px 0 8px; } .postedrow .whenbtn { min-height: var(--h-46); width: 100%; } .postedrow .field > span .linkbtn { float: right; }
 .bperiod select { width: 100%; min-height: var(--h-46); }
 /* v12as: Investments one-line actions, graph beside the value, pie symbol */
-.btnrow.oneline { display: flex; flex-wrap: nowrap; gap: var(--sp-2); } .btnrow.oneline .btn { flex: 1 1 0; min-width: 0; padding: 0 var(--sp-2); white-space: nowrap; font-size: var(--fz-14); }
+.btnrow.oneline { display: flex; flex-wrap: nowrap; gap: var(--sp-2); } .btnrow.oneline .btn { flex: 0 1 auto; min-width: 0; border-radius: var(--r-pill); padding: 0 var(--sp-5); white-space: nowrap; font-size: var(--fz-14); }
 .nwcard div.nwmain.nwsplit { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--sp-5); align-items: start; }
 .nwsplit > .nwl { display: grid; gap: var(--sp-1); min-width: 0; } .nwsplit > .updated, .nwsplit > .linkbtn { grid-column: 1 / -1; }
 .invpage .nwcard.one div.nwmain .ivgraph { grid-column: 2; grid-row: 1; flex-direction: column; align-items: flex-end; justify-content: flex-start; gap: var(--sp-0); width: auto; padding: var(--sp-0) 0; }
@@ -1521,7 +1518,6 @@ img.cimg { width: 100%; height: 100%; border-radius: inherit; object-fit: cover;
 .items .item .qty button{width:32px;height:32px;max-height:32px;font-size:var(--fz-16)}
 .items .item .qty .in-q{width:100%;min-width:0;height:36px;box-sizing:border-box;padding:0;border:0;background:transparent;text-align:center;font-weight:700;font-size:var(--fz-16);color:var(--ink)}
 /* the date and time picker: Cancel and Set stay in view while the clock is open */
-#dp .btnrow{position:sticky;bottom:0;z-index:3;margin:8px -2px 0;padding:var(--sp-4) var(--sp-0) calc(var(--sp-4) + env(safe-area-inset-bottom));background:var(--sheet);border-top:1px solid var(--rule)}
 /* plain list rows in Settings (merchants, pictures, yearly events...): name and detail on the left, never pushed right or cut to "Entr..." */
 .rows.plain > .row{display:flex;align-items:center;gap:var(--sp-5);text-align:left;justify-content:flex-start}
 .rows.plain > .row .rmain{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;align-items:flex-start;text-align:left}
@@ -2327,7 +2323,7 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 /* v16.22: All Categories sheet: a + beside every group, and + New category stays in view like Save */
 .catgroup h3 .ghname { flex: 1; min-width: 0; }
 .grpplus { margin-left: auto; width: var(--h-32); height: var(--h-32); display: inline-grid; place-items: center; border-radius: var(--r-pill); border: 0; background: var(--tint); color: var(--ink); font-size: var(--fz-18); font-weight: 700; line-height: 1; padding: 0; }
-.sheet-body > .newcat { position: sticky; bottom: calc(-24px - env(safe-area-inset-bottom, 0px)); z-index: 5; background: var(--sheet); margin-top: 8px; padding: var(--sp-4) 0 calc(var(--sp-4) + env(safe-area-inset-bottom)); box-shadow: 0 -8px 10px -9px rgba(0,0,0,.35); }
+.sheet-body > .newcat { position: sticky; bottom: calc(-24px - env(safe-area-inset-bottom, 0px)); z-index: 5; margin-top: 8px; }
 
 /* v16.22: a row with tags always shows a small # pill (with the count when there are several), even when the tag names do not fit */
 .pill.tagpill { background: var(--line); color: var(--ink); margin-left: 6px; }

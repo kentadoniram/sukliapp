@@ -490,7 +490,7 @@ input, select, textarea { --ct-bg: var(--sheet); --ct-bd: var(--rule); --ct-r: v
 .sgopt:hover, .sgopt.on { background: var(--tint); }
 
 /* v16.37: the Add button of the Pasmo / Suica reader stays on screen while you scroll the rows */
-.wsstick { position: sticky; bottom: 0; z-index: 2; background: var(--sheet); padding-block: var(--sp-4); margin-block-end: calc(-1 * var(--sp-3)); border-top: 1px solid var(--rule); }
+.wsstick { position: sticky; bottom: 0; z-index: 2; padding-block: var(--sp-4); margin-block-end: calc(-1 * var(--sp-3)); }
 .pcline { gap: var(--sp-3); font-size: var(--fz-13); }
 .pcline b { font-variant-numeric: tabular-nums; }
 .pcline b.bad { color: var(--bad); } .pcline b.good { color: var(--in); }
@@ -552,8 +552,8 @@ details.sgroup[hidden], details.sgroup > section[hidden] { display: none; }
 .pophead { padding: var(--sp-4) var(--sp-5) var(--sp-1); }
 .pophead h3 { margin: 0; font-size: var(--fz-20); }
 .pophint { padding: 0 var(--sp-5); }
-.popbody { overflow: auto; padding: var(--sp-3) var(--sp-5); display: grid; gap: var(--sp-4); align-content: start; }
-.popfoot { padding: var(--sp-3) var(--sp-5) calc(var(--sp-4) + env(safe-area-inset-bottom)); border-top: 1px solid var(--rule); }
+.popbody { overflow: auto; padding: var(--sp-3) var(--sp-5) calc(var(--h-42) + var(--sp-9)); display: grid; gap: var(--sp-4); align-content: start; }
+.popfoot { position: relative; z-index: 2; margin-top: calc(-1 * (var(--h-42) + var(--sp-8))); }
 .popwin .items .item { background: var(--sheet); border: 1px solid var(--rule); border-radius: var(--r-m); padding: var(--sp-3); margin: 0; }
 .popwin .items .item:last-child { border: 1px solid var(--rule); }
 .popwin .othrow { background: var(--sheet); border: 1px solid var(--rule); border-radius: var(--r-m); padding: var(--sp-3); }
@@ -752,3 +752,13 @@ li.ohr > b { flex: none; text-align: right; }
 .my-2 { margin: var(--sp-2) 0; } .my-3 { margin: var(--sp-3) 0; } .panY { touch-action: pan-y; }
 .bg-line { background: var(--line); } .bg-ink2 { background: var(--ink2); } .bg-in { background: var(--in); } .bg-bad { background: var(--bad); }
 .stop-gink { stop-color: var(--gink); } .stop-line { stop-color: var(--line); }
+
+/* v16.55: ONE look for every bottom action bar: compact floating pills, never a full-width block.
+   The bar itself is invisible (no fill, no line); only the buttons are drawn, auto width, pill shaped, with a float shadow. */
+#btns, .sheet-body > form > .btnrow:last-child, .sheet-body > .newcat, #dp .btnrow, .wsstick, .popfoot {
+  display: flex; justify-content: flex-end; flex-wrap: wrap; gap: var(--sp-3); background: transparent; border: 0; box-shadow: none; pointer-events: none;
+  padding: var(--sp-2) var(--sp-5) calc(var(--sp-3) + env(safe-area-inset-bottom)); }
+#btns, .sheet-body > form > .btnrow:last-child, .sheet-body > .newcat, #dp .btnrow, .wsstick { padding-inline: 0; }
+:is(#btns, .sheet-body > form > .btnrow:last-child, .sheet-body > .newcat, #dp .btnrow, .wsstick, .popfoot) .btn {
+  pointer-events: auto; width: auto; flex: 0 0 auto; border-radius: var(--r-pill); min-height: var(--h-42); padding: 0 var(--sp-7); box-shadow: var(--sh-float); }
+:is(#btns, .sheet-body > form > .btnrow:last-child, .sheet-body > .newcat, #dp .btnrow, .wsstick, .popfoot) .btn.ghost { background: var(--sheet); }
