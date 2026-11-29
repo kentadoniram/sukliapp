@@ -35,3 +35,7 @@ Yes, in structure rather than in function:
 
 ## Done in 16.51
 Alignment of every label-and-figure row (`.calfacts`, `.dsrow`, `.ohr`, `.tokfacts`, `.rowbtn`) set by one rule; ratchets for font-size values, `!important`, inline styles and hand-made rows; `Earned` rows aligned like the rest; the other recommendations are left for you to approve because they touch many screens at once.
+
+
+## v16.55 result
+Font-size values 80 -> 16. Dead class names 69 -> 0 (21 names kept: built in JS as nf-*, pvf-*, pkh*, ui-card--*). Inline styles 126 -> 32. Padding values 147 -> 102. Hand-made space-between rules 79 -> 11. Raw px radii 58 -> 0. Ratchets: font-size 20, inline 34, space-between 12, padding 105, raw radii 0, dead classes 0.

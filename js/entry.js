@@ -44,6 +44,7 @@ import { openMerchantPicker, canonMerchant, guessMerchant } from './merchantpick
 import { guessMerchantBranch } from './pasmomerch.js';
 import { groupsOf, unitOf, addGroup, countLines, splitParts, countsFromParts } from './spendgroups.js';
 
+import { bgStyle } from './dyn.js';
 // ---- models are rebuilt only when the data changed ----
 const cache = {};
 export function modelFor(kind) {
@@ -523,7 +524,7 @@ export function openEntry(opts = {}) {
     for (const c of get().categories) if (!c.deleted && c.group !== 'Adjustments' && (c.kind === f.kind || c.kind === 'both') && !use.has(c.group)) use.set(c.group, 0);
     const gs = [...use.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 8).map(([g]) => g);
     if (!gs.length) return '';
-    return `<small class="muted">Not sure which category? Choose a group first:</small><div class="chips cattiles grptiles">${gs.map((g) => `${button({ html: `<i style="background:${groupColor(g)}">${groupLetter(g)}</i><span>${esc(g)}</span>`, kind: 'chip', cls: 'cattile', e: 'catgroup', attr: { 'data-v': g } })}`).join('')}</div>`;
+    return `<small class="muted">Not sure which category? Choose a group first:</small><div class="chips cattiles grptiles">${gs.map((g) => `${button({ html: `<i${bgStyle(groupColor(g))}>${groupLetter(g)}</i><span>${esc(g)}</span>`, kind: 'chip', cls: 'cattile', e: 'catgroup', attr: { 'data-v': g } })}`).join('')}</div>`;
   }
   function renderCats() {
     const el = $f('catrow');
@@ -540,7 +541,7 @@ export function openEntry(opts = {}) {
     const nofit = typed.length >= 2 && !cands.length && !(f.pred && f.pred.cats.length && f.pred.conf >= 0.35);
     el.innerHTML = `<div class="field"><span>Category ${guess ? `<small class="muted">· guessed: ${esc(f.guessWhy || guess)}</small>` : ''}</span>
       ${guess && f.pred && f.pred.via ? `<small class="muted via">Matched through: ${esc(explain({ path: f.pred.via.path }))}</small>` : ''}
-      <div class="chips cattiles">${list.map((x) => { const c = cm.get(x.id); return ` ${button({ html: `<i style="background:${groupColor(c.group)}">${catIcon(c)}</i><span>${esc(c.name)}</span>`, kind: 'chip', cls: `cat cattile ${f.cat === x.id ? 'on' : ''} ${guess && f.cat === x.id ? 'guess' : ''}`, e: 'cat', attr: { 'data-v': x.id } })}`; }).join('')}
+      <div class="chips cattiles">${list.map((x) => { const c = cm.get(x.id); return ` ${button({ html: `<i${bgStyle(groupColor(c.group))}>${catIcon(c)}</i><span>${esc(c.name)}</span>`, kind: 'chip', cls: `cat cattile ${f.cat === x.id ? 'on' : ''} ${guess && f.cat === x.id ? 'guess' : ''}`, e: 'cat', attr: { 'data-v': x.id } })}`; }).join('')}
       ${button({ html: `<i class="ghosti">${iconSvg('dots')}</i><span>All</span>`, kind: 'chip', cls: 'more cattile', e: 'allcats' })}
       ${button({ html: `<i class="ghosti"><svg class="cico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></i><span>New</span>`, kind: 'chip', cls: 'more cattile', e: 'newcat' })}</div>
       ${!f.cat || nofit ? groupSuggest(cm) : ''}
@@ -1424,7 +1425,7 @@ export function openCategoryPicker(kind, onPick) {
     q = q.toLowerCase();
     list.innerHTML = [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([g, cs]) => {
       const m = cs.filter((c) => !q || c.name.toLowerCase().includes(q) || g.toLowerCase().includes(q));
-      return m.length ? `<div class="catgroup"><h3><i class="ghd" style="background:${groupColor(g)}">${groupLetter(g)}</i><span class="ghname">${esc(g)}</span>${button({ html: '+', kind: 'plain', cls: 'grpplus', attr: { 'data-newg': g }, aria: `New category in ${g}` })}</h3><div class="chips cattiles">${m.sort((a, b) => a.name.localeCompare(b.name)).map((c) => `${button({ html: `<i style="background:${groupColor(g)}">${catIcon(c)}</i><span>${esc(c.name)}</span>`, kind: 'chip', cls: 'cattile', attr: { 'data-id': c.id } })}`).join('')}</div></div>` : '';
+      return m.length ? `<div class="catgroup"><h3><i class="ghd"${bgStyle(groupColor(g))}>${groupLetter(g)}</i><span class="ghname">${esc(g)}</span>${button({ html: '+', kind: 'plain', cls: 'grpplus', attr: { 'data-newg': g }, aria: `New category in ${g}` })}</h3><div class="chips cattiles">${m.sort((a, b) => a.name.localeCompare(b.name)).map((c) => `${button({ html: `<i${bgStyle(groupColor(g))}>${catIcon(c)}</i><span>${esc(c.name)}</span>`, kind: 'chip', cls: 'cattile', attr: { 'data-id': c.id } })}`).join('')}</div></div>` : '';
     }).join('') || '<p class="muted">Nothing matches.</p>';
   };
   draw();
@@ -1470,7 +1471,7 @@ export function openCategoryForm({ id = null, kind = 'expense', group = '', name
       else if (b.dataset.n != null) { ni.value = b.dataset.n; drawN(); }
       else { ki.value = [ki.value.trim().replace(/,\s*$/, ''), b.dataset.k].filter(Boolean).join(', '); drawK(); } });
     const icoBtn = fm.querySelector('#icopick'), icoIn = fm.ico;
-    const drawI = () => { const k = icoIn.value || guessIcon(ni.value || (c && c.name) || '', gi.value || (c && c.group) || ''); icoBtn.innerHTML = `<i class="icoprev" style="background:${groupColor(gi.value || (c && c.group) || 'x')}">${iconSvg(k)}</i> <span>${esc(ICONS[k][0])}${icoIn.value ? '' : ' (automatic)'}</span> ▾`; };
+    const drawI = () => { const k = icoIn.value || guessIcon(ni.value || (c && c.name) || '', gi.value || (c && c.group) || ''); icoBtn.innerHTML = `<i class="icoprev"${bgStyle(groupColor(gi.value || (c && c.group) || 'x'))}>${iconSvg(k)}</i> <span>${esc(ICONS[k][0])}${icoIn.value ? '' : ' (automatic)'}</span> ▾`; };
     icoBtn.onclick = () => openIconLibrary(icoIn.value, (k) => { icoIn.value = k; drawI(); });
     gi.addEventListener('input', drawI); ni.addEventListener('input', drawI);
     drawG(); drawN(); drawK(); drawI(); }

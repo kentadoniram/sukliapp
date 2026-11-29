@@ -29,6 +29,7 @@ import { loanBox } from './loans.js';
 import { favCurs, openCurrencyPicker, flagOf, curIcon } from './curpicker.js';
 import { openDatePicker } from './datepicker.js';
 
+import { bgStyle, wStyle } from './dyn.js';
 // where each kind of account shows up, in plain words (used by the Change type shortcut)
 export const typeWhere = { cash: 'Cash and bank. Counted in Spendable now.', bank: 'Cash and bank. Counted in Spendable now.', ewallet: 'Cash and bank. Counted in Spendable now.', ic: 'Cash and bank. Counted in Spendable now.', card: 'Credit cards, under what you owe. Not spendable.', crypto: 'Investments tab, with prices and gains.', invest: 'Investments tab, with prices and gains.', asset: 'Property and other assets.', owed: 'Money other people owe you. See the Owed to you tab. Not spendable.', loan: 'Loans and money owed, under what you owe.', other: 'Other. Not counted in Spendable now.' };
 const SPEND = ['cash', 'bank', 'ewallet', 'ic'], INVT = ['crypto', 'invest'];
@@ -104,7 +105,7 @@ const tint = (s) => { let h = 0; for (const c of String(s)) h = (h * 31 + c.char
 function invCards(list, val, db, bal) {
   const tick = db.settings.tickers || {};
   const prod = (a) => { const v = bal.get(a.id) || 0, ic = assetIcon(a, tick), sym = a.cur === HOME || a.cur === 'USD' ? a.name : ((tick[a.cur] && tick[a.cur].ticker) || a.cur), n = v.toLocaleString('en-US', { maximumFractionDigits: 8 });
-    return button({ html: `<i class="badge sm ${ic.coin ? 'coinbadge' : ''}" style="background:${ic.coin ? 'transparent' : 'var(--xfer)'}">${ic.html}</i>
+    return button({ html: `<i class="badge sm ${ic.coin ? 'coinbadge' : ''}"${bgStyle(ic.coin ? 'transparent' : 'var(--xfer)')}>${ic.html}</i>
       <span class="rmain"><strong>${esc(sym)}</strong><small>${esc(walletOf(a) || 'Other')} · ${esc(n)} ${esc(a.cur)}</small></span>
       <span class="ramt"><b class="${val(a) < 0 ? 'neg' : ''}">${money(val(a))}</b></span>`, kind: 'plain', cls: 'row acct invprod', act: 'acct', attr: { 'data-id': a.id, style: `--pc:${tint(a.cur)}` } }); };
   const keep = (id) => { if (!(id in ui.collapsed)) ui.collapsed[id] = true; return id; };            // platforms start folded, so the section is short
@@ -112,7 +113,7 @@ function invCards(list, val, db, bal) {
     const inCat = list.filter((a) => catOf(a) === key); if (!inCat.length) return '';
     const m = new Map(); for (const a of inCat) { const k = platOf(a); if (!m.has(k)) m.set(k, []); m.get(k).push(a); }
     const plats = [...m.entries()].map(([name, l]) => ({ name, l, tot: sum(l.map(val)) })).sort((x, y) => y.tot - x.tot);
-    const body = plats.map(({ name, l, tot }) => coll(keep(`acc-${key}-${name}`), `<i class="platdot" style="background:${tint(name)}" aria-hidden="true"></i>${esc(name)} <small class="muted gsum">${money(tot)}</small>`,
+    const body = plats.map(({ name, l, tot }) => coll(keep(`acc-${key}-${name}`), `<i class="platdot"${bgStyle(tint(name))} aria-hidden="true"></i>${esc(name)} <small class="muted gsum">${money(tot)}</small>`,
       `<div class="rows plain">${l.slice().sort((x, y) => val(y) - val(x)).map(prod).join('')}</div>`, '', true)).join('');
     return coll(`acc-${key}`, `${esc(label)} <small class="muted gsum">${money(sum(inCat.map(val)))}</small> <small class="muted">${plats.length} platform${plats.length === 1 ? '' : 's'}</small>`, `<div class="invgrp">${body}</div>`);
   }).join('');
@@ -169,8 +170,8 @@ export function accounts(db) {
     if (rateAt(a, today()) > 0 || hasRate(a)) meta.push(`${rateAt(a, today())}% a year`);
     if (c && c.due && c.owed > 0) meta.push(c.days === 0 ? 'due today' : `due in ${c.days}d`);
     if (!a.include && !isLiability(a)) meta.push('not in spendable');
-    const bar = c && c.limit ? `<span class="util ${c.used >= 80 ? 'hot' : c.used >= 50 ? 'mid' : ''}" role="img" aria-label="${c.used}% of limit used"><i style="width:${c.used}%"></i></span>` : '';
-    return `${button({ html: `<i class="badge sm" style="background:${groupColor(a.type)}">${acctPic(a)}</i>
+    const bar = c && c.limit ? `<span class="util ${c.used >= 80 ? 'hot' : c.used >= 50 ? 'mid' : ''}" role="img" aria-label="${c.used}% of limit used"><i${wStyle(c.used)}></i></span>` : '';
+    return `${button({ html: `<i class="badge sm"${bgStyle(groupColor(a.type))}>${acctPic(a)}</i>
       <span class="rmain"><strong>${esc(a.name)}</strong><small>${esc(meta.join(' · '))}</small>${bar}</span>
       <span class="ramt"><b class="${v < 0 ? 'neg' : ''}">${money(v, a.cur)}</b>${eq(v, a.cur, rateFor(db, a.cur)) ? `<small>${eq(v, a.cur, rateFor(db, a.cur))}</small>` : ''}</span>`, kind: 'plain', cls: 'row acct', act: 'acct', attr: { 'data-id': a.id } })}`;
   };
@@ -186,11 +187,11 @@ export function accounts(db) {
     ${reminderBanner(db)}
     ${look().design === 'legacy' ? `<section class="nwcard">${button({ html: `<span>Net worth</span><b class="${nw.net < 0 ? 'neg' : ''}">${money(nw.net)}</b>
       <small>Assets ${money(nw.assets)} · Debts ${money(nw.debts)}</small>
-      ${nw.assets + nw.debts > 0 ? `<span class="nwbar" role="img" aria-label="Assets against debts"><i style="width:${Math.round(nw.assets / (nw.assets + nw.debts) * 100)}%"></i></span>` : ''}`, kind: 'plain', cls: 'nwmain', act: 'nw', aria: 'Net worth details' })}
+      ${nw.assets + nw.debts > 0 ? `<span class="nwbar" role="img" aria-label="Assets against debts"><i${wStyle(Math.round(nw.assets / (nw.assets + nw.debts) * 100))}></i></span>` : ''}`, kind: 'plain', cls: 'nwmain', act: 'nw', aria: 'Net worth details' })}
       <div class="nwside">${button({ html: `<span>Spendable now</span><b>${money(sp)}</b>`, kind: 'plain', cls: 'nwsp', act: 'acct-sp' })}
       ${earnedBtn(db, inInvestAcct)}</div></section>` : `<section class="nwcard t1nw">${button({ html: `<span class="nwk">Net worth</span><b class="nwv ${nw.net < 0 ? 'neg' : ''}">${money(nw.net)}</b>
       <span class="nwrow"><i class="nwdot up"></i>Assets: <b>${money(nw.assets)}</b></span><span class="nwrow"><i class="nwdot dn"></i>Debts: <b>${money(nw.debts)}</b></span>
-      ${nw.assets + nw.debts > 0 ? `<span class="nwbar" role="img" aria-label="Assets against debts"><i style="width:${Math.round(nw.assets / (nw.assets + nw.debts) * 100)}%"></i></span>` : ''}`, kind: 'plain', cls: 'nwmain', act: 'nw', aria: 'Net worth details' })}
+      ${nw.assets + nw.debts > 0 ? `<span class="nwbar" role="img" aria-label="Assets against debts"><i${wStyle(Math.round(nw.assets / (nw.assets + nw.debts) * 100))}></i></span>` : ''}`, kind: 'plain', cls: 'nwmain', act: 'nw', aria: 'Net worth details' })}
       <div class="nwside">${button({ html: `<span class="nwk">Spendable now</span><b class="nwv">${money(sp)}</b>`, kind: 'plain', cls: 'nwsp', act: 'acct-sp' })}
       ${earnedBtn(db, inInvestAcct)}</div></section>`}
     ${nw.missing ? `<p class="hint">Some accounts have no exchange rate yet, so they are left out of these totals. Set rates in Settings.</p>` : ''}
@@ -259,14 +260,14 @@ function openNetWorth() {
       <rect x="${i * bw + 4}" y="${p.v >= 0 ? mid - h : mid}" width="${bw - 8}" height="${Math.max(h, 1)}" rx="2" fill="${p.v >= 0 ? (i === 11 ? 'var(--line)' : 'var(--bar)') : 'var(--bad)'}"/>
       <text x="${i * bw + bw / 2}" y="${H - 3}" text-anchor="middle" class="axis">${monthLabel(p.ym).slice(0, 1)}</text></g>`;
   }).join('');
-  const rowOf = (i) => `${button({ html: `<i class="badge sm" style="background:${groupColor(i.a.type)}">${acctPic(i.a)}</i>
+  const rowOf = (i) => `${button({ html: `<i class="badge sm"${bgStyle(groupColor(i.a.type))}>${acctPic(i.a)}</i>
     <span class="rmain"><strong>${esc(i.a.name)}</strong><small>${esc(typeNames[i.a.type] || i.a.type)}</small></span>
     <span class="ramt"><b class="${i.base < 0 ? 'neg' : ''}">${money(i.base)}</b>${i.a.cur !== HOME ? `<small>${money(i.v, i.a.cur)}</small>` : ''}</span>`, kind: 'plain', cls: 'row acct', act: 'acct', attr: { 'data-id': i.a.id } })}`;
   s.el.querySelector('#nw').innerHTML = `
     <div class="gdhead"><b class="big ${nw.net < 0 ? 'neg' : ''}">${money(nw.net)}</b><span class="muted">Assets ${money(nw.assets)} − debts ${money(nw.debts)}, in ${HOME} at your current rates.</span></div>
     <h3>Last 12 months <small class="muted">(today’s rates · tap a bar)</small></h3>
     <svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Net worth at each month end"><line x1="0" x2="${W}" y1="${mid}" y2="${mid}" stroke="var(--rule)"/>${bars}</svg>
-    <h3>By Kind</h3>${types.map(([k, v]) => `<div class="gbar" data-tip="${esc(`${typeNames[k] || k}: ${money(v)}`)}"><i class="badge sm" style="background:${groupColor(k)}">${groupLetter(typeNames[k] || k)}</i>
+    <h3>By Kind</h3>${types.map(([k, v]) => `<div class="gbar" data-tip="${esc(`${typeNames[k] || k}: ${money(v)}`)}"><i class="badge sm"${bgStyle(groupColor(k))}>${groupLetter(typeNames[k] || k)}</i>
       <div class="gmain"><div class="gtop"><span>${esc(typeNames[k] || k)}</span><b class="${v < 0 ? 'neg' : ''}">${money(v)}</b></div><div class="track"><div class="fill" style="width:${Math.abs(v) / maxT * 100}%;background:${v < 0 ? 'var(--bad)' : groupColor(k)}"></div></div></div></div>`).join('')}
     <h3>Assets</h3><div class="rows plain">${nw.items.filter((i) => i.base > 0).sort((a, b) => b.base - a.base).map(rowOf).join('') || '<p class="empty">None yet.</p>'}</div>
     <h3>Debts</h3><div class="rows plain">${nw.items.filter((i) => i.base < 0).sort((a, b) => a.base - b.base).map(rowOf).join('') || '<p class="empty">None.</p>'}</div>
@@ -335,7 +336,7 @@ export function openAccountDetail(id) {
     const card = a.type === 'card' ? cardInfo(db, a, bal) : null;
     const mineInt = hasRate(a) ? db.txs.filter((t) => !t.deleted && t.auto && t.kind === 'income' && (t.acct === a.id || String(t.id).startsWith(`int-${a.id}-`))) : [], earned = sum(mineInt.map((t) => t.amount)), earnedYr = sum(mineInt.filter((t) => String(t.date).startsWith(String(today()).slice(0, 4))).map((t) => t.amount)), taxed = sum(mineInt.map((t) => t.tax || 0)), taxPct = interestTaxPct(a);
     const perDay = rateAt(a, today()) > 0 && bal > 0 ? bal * rateAt(a, today()) / 100 / 365 * (1 - taxPct / 100) : 0;
-    const openRowHtml = (o) => `<div class="row openrow"><i class="badge sm" style="background:var(--line)">O</i><span class="rmain"><strong>Opening balance</strong><small>${dayLabel(o.date + ' 00:00:00')} · starting amount of this account</small></span><span class="ramt ${o.amount >= 0 ? 'income' : 'expense'}"><b>${money(o.amount, a.cur)}</b></span></div>`;
+    const openRowHtml = (o) => `<div class="row openrow"><i class="badge sm bg-line">O</i><span class="rmain"><strong>Opening balance</strong><small>${dayLabel(o.date + ' 00:00:00')} · starting amount of this account</small></span><span class="ramt ${o.amount >= 0 ? 'income' : 'expense'}"><b>${money(o.amount, a.cur)}</b></span></div>`;
     const showOpen = hist.opening && st.type === 'all' && (!st.from || hist.opening.date >= st.from) && (!st.to || hist.opening.date <= st.to);
     const rowOf = (h) => {
       const t = h.t, c = cm.get(t.cat), tr = t.kind === 'transfer';
@@ -345,7 +346,7 @@ export function openAccountDetail(id) {
       const dShow = h.d + feeD, balShow = top.bal;
       const feeTxt = kids.length ? kids.map((k) => `fee ${money(k.t.amount, k.t.cur)}`).join(', ') : (t.fee > 0 ? `fee ${money(t.fee, t.feeCur || t.cur)}` : '');
       const sub = `${dayLabel(t.date)} · ${tr ? (t.acct === id ? 'to ' : 'from ') + esc(other || '?') : esc(c ? c.name : 'No category')}${t.auto || t.autoDebt ? ' · automatic' : ''}${t.posted && t.posted > String(t.date).slice(0, 10) ? ' · posted ' + esc(dayLabel(t.posted + ' 00:00:00').split(',')[0]) : ''}${feeTxt ? ' · ' + esc(feeTxt) : ''}`;
-      return `${button({ html: `<i class="badge sm" style="background:${tr ? 'var(--xfer)' : groupColor(c ? c.group : 'Uncategorized')}">${tr || !c ? groupLetter(tr ? 'Transfer' : 'U') : catIcon(c)}</i>
+      return `${button({ html: `<i class="badge sm"${bgStyle(tr ? 'var(--xfer)' : groupColor(c ? c.group : 'Uncategorized'))}>${tr || !c ? groupLetter(tr ? 'Transfer' : 'U') : catIcon(c)}</i>
         <span class="rmain"><strong>${esc(title)}</strong><small>${sub}</small><small class="eff">${effectLine(t, null)}</small></span>
         <span class="ramt ${dShow >= 0 ? 'income' : 'expense'}"><b>${dShow >= 0 ? '+' : ''}${money(dShow, a.cur)}</b><small>${money(balShow, a.cur)}</small></span>`, kind: 'plain', cls: 'row', act: 'edit', attr: { 'data-id': t.id } })}`;
     };
@@ -369,7 +370,7 @@ export function openAccountDetail(id) {
       ${assetPerfHtml(db, a)}
       ${card ? `${uiCard({ kind: 'cardbox', tag: 'div', body: `<h3>Credit Card</h3>
         <div class="facts"><div><span>Owed</span><b>${money(card.owed, a.cur)}</b></div><div><span>Limit</span><b>${card.limit ? money(card.limit, a.cur) : '—'}</b></div><div><span>Available</span><b>${card.avail != null ? money(Math.max(0, card.avail), a.cur) : '—'}</b></div></div>
-        ${card.limit ? `<span class="util big ${card.used >= 80 ? 'hot' : card.used >= 50 ? 'mid' : ''}" role="img" aria-label="${card.used}% used"><i style="width:${card.used}%"></i></span><p class="hint">${card.used}% of the limit is used. Staying under about 30% is easier on your credit.</p>` : '<p class="hint">Add the credit limit in Edit to see how much is used.</p>'}
+        ${card.limit ? `<span class="util big ${card.used >= 80 ? 'hot' : card.used >= 50 ? 'mid' : ''}" role="img" aria-label="${card.used}% used"><i${wStyle(card.used)}></i></span><p class="hint">${card.used}% of the limit is used. Staying under about 30% is easier on your credit.</p>` : '<p class="hint">Add the credit limit in Edit to see how much is used.</p>'}
         ${card.stmt ? `<p class="hint">Statement date: <strong>${dayLabel(card.stmt + ' 00:00:00')}</strong>. Owed at the statement ${money(card.owedAtStmt, a.cur)}, paid since ${money(card.paid, a.cur)}.</p>` : '<p class="hint">Add the statement day in Edit to track each billing cycle.</p>'}
         ${card.due ? `<p>${card.dueAmount > 0.005 ? `Amount due: <strong>${money(card.dueAmount, a.cur)}</strong> by <strong>${dayLabel(card.due + ' 00:00:00')}</strong> (${card.overdue ? 'overdue' : card.days === 0 ? 'today, until midnight' : card.days + ' days'}).` : `Paid in full for this cycle. Next due date ${dayLabel(card.due + ' 00:00:00')}.`}</p>` : '<p class="hint">Add the due day in Edit to get reminders.</p>'}
         <div class="btnrow tight">${card.owed > 0.005 ? button({ label: 'Pay card', kind: 'primary', size: 'sm', attr: { 'data-ad': 'pay' } }) : ''}${card.due ? button({ label: 'Add reminders to my calendar (.ics)', kind: 'ghost', size: 'sm', attr: { 'data-ad': 'ics' } }) : ''}</div>
@@ -479,7 +480,7 @@ export function openAccount(id, preset = {}) {
   const curs = [...new Set([...favCurs(), ...db.accounts.map((x) => x.cur), ...allCurrencies()])];
   const s = sheet(`<form id="acct-form">
     ${textField({ label: 'Name', name: 'name', value: a.name, attr: { required: true, autofocus: id ? undefined : true } })}
-    <div class="field"><span>Picture</span><input type="hidden" name="icon" value="${isImg(a.icon) ? '' : esc(a.icon || '')}">${button({ html: `<i class="badge sm" style="background:${groupColor(a.type)}">${acctPic(a)}</i><span>${a.icon ? (isImg(a.icon) ? 'Your own image' : 'Chosen picture') : 'Automatic'} · tap to change</span>`, kind: 'plain', cls: 'picbtn', id: 'acct-pic', aria: 'Choose a picture for this account' })}</div>
+    <div class="field"><span>Picture</span><input type="hidden" name="icon" value="${isImg(a.icon) ? '' : esc(a.icon || '')}">${button({ html: `<i class="badge sm"${bgStyle(groupColor(a.type))}>${acctPic(a)}</i><span>${a.icon ? (isImg(a.icon) ? 'Your own image' : 'Chosen picture') : 'Automatic'} · tap to change</span>`, kind: 'plain', cls: 'picbtn', id: 'acct-pic', aria: 'Choose a picture for this account' })}</div>
     ${selectField({ label: 'Exchange or platform (optional)', name: 'exchange', aria: null, attr: { 'data-keep': exchangeOf(a) }, optionsHtml: (() => { const cur = exchangeOf(a), pn = platformNames(), all = [...new Set([...(cur ? [cur] : []), ...pn.used])]; return `<option value="">None</option><optgroup label="Yours">${all.map((x) => `<option value="${esc(x)}" ${x === cur ? 'selected' : ''}>${esc(x)}</option>`).join('')}</optgroup><optgroup label="Popular">${pn.popular.map((x) => `<option value="${esc(x)}">${esc(x)}</option>`).join('')}</optgroup>`; })() })}
     ${selectField({ label: 'Trading Account Inside the Platform', lid: 'walletf', hidden: !exchangeOf(a), name: 'wallet', aria: null, optionsHtml: `${[...new Set([...WALLETS, ...Object.values(db.settings.acctTypes || {}).flat(), ...db.accounts.map((x) => x.wallet).filter(Boolean)])].map((w) => `<option value="${esc(w)}" ${(a.wallet || 'Spot') === w ? 'selected' : ''}>${esc(w)}</option>`).join('')}`, after: '<small class="muted" id="wallet-h">One coin can sit in several trading accounts, for example USDT in Spot and USDT in Earn. Each keeps its own balance.</small>' })}
     <div class="two"><div class="field"><span>Currency</span><input type="hidden" name="cur" value="${esc(a.cur)}">${button({ html: `${curIcon(a.cur)} ${esc(a.cur)} ▾`, kind: 'plain', cls: 'curbtn wide', act: 'acct-cur', attr: { disabled: !!used } })}</div>
@@ -546,7 +547,7 @@ export function openAccount(id, preset = {}) {
     openIconLibrary(form.icon.value, (v) => {
       if (v.startsWith('data:')) { ownImg = v; form.icon.value = ''; } else { ownImg = ''; form.icon.value = v; }
       const cur = { ...a, name: form.name.value, type: form.type.value, icon: ownImg || form.icon.value };
-      picBtn.innerHTML = `<i class="badge sm" style="background:${groupColor(cur.type)}">${acctPic(cur)}</i><span>${cur.icon ? (ownImg ? 'Your own image' : 'Chosen picture') : 'Automatic'} · tap to change</span>`;
+      picBtn.innerHTML = `<i class="badge sm"${bgStyle(groupColor(cur.type))}>${acctPic(cur)}</i><span>${cur.icon ? (ownImg ? 'Your own image' : 'Chosen picture') : 'Automatic'} · tap to change</span>`;
     }, { own: true, title: 'Account Pictures', hint: 'Pick a picture for this account. It shows in your accounts list and pickers.', auto: 'Automatic (from the name and type)' });
   };
   form.onsubmit = (e) => {

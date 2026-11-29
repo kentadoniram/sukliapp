@@ -17,6 +17,7 @@ import { alertPct, budgetAlerts, budgetStatus, classCard, isOver, raiseAdvice } 
 import { needsCard } from './dailyneeds.js';
 import { ACT, sheet, ic, esc, confirmDialog, promptDialog, pushOverlay, toast } from './ui.js';
 
+import { bgStyle, leftStyle, wStyle } from './dyn.js';
 const sum = (a) => a.reduce((x, y) => x + y, 0);
 const R = (n) => fmt(n, HOME, { round: true });
 const render = () => window.dispatchEvent(new Event('sukli-render'));
@@ -208,7 +209,7 @@ export function calendar(db) {
         <li><span>Days you spent nothing</span><b>${upto ? `${quiet} of ${upto}` : '—'}</b></li>
         <li><span>Entries this month</span><b>${entries}</b></li></ul>
       <h3 class="subh">Spending by Week</h3>
-      <div class="wkbars">${weeks.map((w) => `<div class="wk"><span>${w.from}–${w.to}</span><i style="width:${Math.max(w.out ? 3 : 0, (w.out / maxW) * 100).toFixed(0)}%"></i><b>${w.out ? R(w.out) : '—'}</b></div>`).join('')}</div></section>
+      <div class="wkbars">${weeks.map((w) => `<div class="wk"><span>${w.from}–${w.to}</span><i${wStyle(Math.max(w.out ? 3 : 0, (w.out / maxW) * 100).toFixed(0))}></i><b>${w.out ? R(w.out) : '—'}</b></div>`).join('')}</div></section>
     <p class="hint">Tap a day to see its entries or add one. Amounts are in ${HOME}, shortened (12k = 12,000).</p>`;
 }
 ACT['cal-today'] = () => { ui.month = thisMonth(); render(); };
@@ -332,7 +333,7 @@ function budgetInner(db) {
       const ov = b && isOver(x.v, b);
       chip = b ? `<em class="bchip ${ov ? 'over' : r >= 0.8 ? 'warn' : 'ok'}">${ov ? 'Over' : r >= 1 ? 'At limit' : r >= 0.8 ? 'Close' : 'On track'}</em>` : '';
       const subs = [...monthParts(db, ym).filter((q) => q.kind === 'expense' && q.group === x.key).reduce((m, q) => m.set(q.cat || 'none', (m.get(q.cat || 'none') || 0) + q.v), new Map()).entries()].sort((a, b2) => b2[1] - a[1]);
-      inner = `${b ? `<div class="bprog"><div class="track"><div class="fill ${ov ? 'over' : r >= 0.8 ? 'warn' : ''}" style="width:${Math.min(100, r * 100)}%"></div></div>
+      inner = `${b ? `<div class="bprog"><div class="track"><div class="fill ${ov ? 'over' : r >= 0.8 ? 'warn' : ''}"${wStyle(Math.min(100, r * 100))}></div></div>
           <small>${money(x.v)} of ${money(b)} · ${Math.round(r * 100)}% used · ${ov ? money(x.v - b) + ' over' : money(b - x.v) + ' left'}</small></div>` : '<p class="hint">No budget for this group yet.</p>'}
         ${catBudgetLines(db, ym, x.key)}
         <ul class="catlist">${subs.map(([id, v]) => `<li><span>${esc((cats.get(id) || { name: 'No category' }).name)} <small class="pct">${x.v ? Math.round(v / x.v * 100) : 0}%</small></span><b>${money(v)}</b></li>`).join('')}</ul>
@@ -341,11 +342,11 @@ function budgetInner(db) {
     } else {
       inner = `<p class="hint">${pct}% of everything spent this month.</p>`;
     }
-    return `<details class="pierow" data-k="${esc(x.key)}" ${open}><summary><i class="dot2" style="background:${groupColor(x.color)}"></i><span class="pl">${esc(x.label)}</span>${chip}<span class="pp">${pct}%</span><b>${money(x.v)}</b>${ic('down', 'chev')}</summary><div class="pbody">${inner}</div></details>`;
+    return `<details class="pierow" data-k="${esc(x.key)}" ${open}><summary><i class="dot2"${bgStyle(groupColor(x.color))}></i><span class="pl">${esc(x.label)}</span>${chip}<span class="pp">${pct}%</span><b>${money(x.v)}</b>${ic('down', 'chev')}</summary><div class="pbody">${inner}</div></details>`;
   };
   const sumBlock = (budgets.length || catB.length)
     ? `<div class="facts three"><div><span>Budgeted</span><b>${R(budgeted)}</b></div><div><span>Spent in them</span><b>${R(spentIn)}</b></div><div><span>${left >= 0 ? 'Left' : 'Over by'}</span><b class="${left < 0 ? 'neg' : 'in'}">${R(Math.abs(left))}</b></div></div>
-       <div class="track tall"><div class="fill ${spentIn > budgeted ? 'over' : spentIn / budgeted >= 0.8 ? 'warn' : ''}" style="width:${Math.min(100, spentIn / budgeted * 100)}%"></div></div>
+       <div class="track tall"><div class="fill ${spentIn > budgeted ? 'over' : spentIn / budgeted >= 0.8 ? 'warn' : ''}"${wStyle(Math.min(100, spentIn / budgeted * 100))}></div></div>
        <p class="hint">${Math.round(spentIn / budgeted * 100)}% of the total budget used${p.live && p.dim - p.day > 0 && left > 0 ? `, about ${R(left / (p.dim - p.day))} a day for the ${p.dim - p.day} days left` : ''}.</p>`
     : '<p class="hint">No budgets yet. Open a group below and press “Set a monthly budget”.</p>';
   return `${monthNav()}<!--scope-->
@@ -379,8 +380,8 @@ export function categories(db) {
     ${button({ html: `+ New ${label} category`, kind: 'primary', cls: 'wide', act: 'cat-new' })}
     ${button({ label: 'Add Suggested Groups and Categories', kind: 'ghost', cls: 'wide', act: 'cat-suggest' })}
     ${[...groups.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([g, cs]) => coll(`cg:${kind}:${g}`,
-      `<i class="badge sm ghd" style="background:${groupColor(g)}">${groupLetter(g)}</i> <b class="ghn">${esc(g)}</b> <small class="muted">${cs.length}</small>`,
-      `<div class="chips cattiles">${cs.sort((a, b) => a.name.localeCompare(b.name)).map((c) => `${button({ html: `<i style="background:${groupColor(g)}">${catIcon(c)}</i><span>${esc(c.name)}${c.keywords ? '<small title="has keywords"> ✎</small>' : ''}</span><small>${used.get(c.id) || 0}</small>`, kind: 'chip', cls: 'cattile', act: 'cat-edit', attr: { 'data-id': c.id } })}`).join('')}
+      `<i class="badge sm ghd"${bgStyle(groupColor(g))}>${groupLetter(g)}</i> <b class="ghn">${esc(g)}</b> <small class="muted">${cs.length}</small>`,
+      `<div class="chips cattiles">${cs.sort((a, b) => a.name.localeCompare(b.name)).map((c) => `${button({ html: `<i${bgStyle(groupColor(g))}>${catIcon(c)}</i><span>${esc(c.name)}${c.keywords ? '<small title="has keywords"> ✎</small>' : ''}</span><small>${used.get(c.id) || 0}</small>`, kind: 'chip', cls: 'cattile', act: 'cat-edit', attr: { 'data-id': c.id } })}`).join('')}
         ${button({ html: `<i class="ghosti">+</i><span>Add</span>`, kind: 'chip', cls: 'more cattile', act: 'cat-new', attr: { 'data-g': g } })}</div>
         <div class="btnrow left">${button({ label: 'Group picture', kind: 'link', size: 'sm', act: 'grp-icon', attr: { 'data-g': g } })}${button({ label: 'Rename group', kind: 'link', size: 'sm', act: 'cat-ren', attr: { 'data-g': g } })}${button({ label: 'Delete group', kind: 'link', size: 'sm', cls: 'neg', act: 'cat-delgroup', attr: { 'data-g': g } })}</div>`)).join('') || '<p class="empty">No categories yet.</p>'}
     <p class="hint">The small number is how many entries use a category. Tap one to rename it, move it to another group, edit its keywords or delete it. Keywords make the app guess it as you type.</p>`;
@@ -469,8 +470,8 @@ export function outlook(db) {
   const sofar = totals(db, ym).by;
   const rows = groups.slice(0, 10).map(([g, v]) => {
     const now = sofar.get(g) || 0, pct = f.total ? Math.round(v / f.total * 100) : 0;
-    return `${button({ html: `<i class="badge sm" style="background:${groupColor(g)}">${groupLetter(g)}</i><div class="gmain"><div class="gtop"><span>${esc(g)}</span><b>${R(v)}</b></div>
-      <div class="track"><div class="fill" style="width:${v / gmax * 100}%;background:${groupColor(g)}"></div><div class="mark now" style="left:${Math.min(100, now / gmax * 100)}%"></div></div>
+    return `${button({ html: `<i class="badge sm"${bgStyle(groupColor(g))}>${groupLetter(g)}</i><div class="gmain"><div class="gtop"><span>${esc(g)}</span><b>${R(v)}</b></div>
+      <div class="track"><div class="fill" style="width:${v / gmax * 100}%;background:${groupColor(g)}"></div><div class="mark now"${leftStyle(Math.min(100, now / gmax * 100))}></div></div>
       <small class="muted">${pct}% of forecast · ${R(now)} so far this month</small></div>`, kind: 'plain', cls: 'gbar click', act: 'grp', attr: { 'data-g': g, 'data-k': 'expense', 'data-m': ym, 'data-tip': `${g}: about ${R(v)} next month; ${R(now)} so far this month` } })}`;
   }).join('');
   return `${backHdr('Outlook')}

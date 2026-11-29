@@ -8,8 +8,9 @@ import { ICON_STYLES } from './icstyle.js';
 import { iconSvg } from './caticons.js';
 import { merchantList } from './merchantpick.js';
 
+import { bgStyle } from './dyn.js';
 const ICS_SAMPLE = [['utensils', 'Food'], ['bus', 'Transport'], ['heart', 'Health']];
-const styleTiles = () => { const cur = look().icons || 'duotone'; return `<h3>Picture style</h3><p class="hint">How category, account and merchant pictures are drawn. Applies to both Theme 1 and Legacy Theme.</p><div class="icstiles">${ICON_STYLES.map(([v, n, d]) => button({ html: `<span class="icrow">${ICS_SAMPLE.map(([k, c]) => `<i class="badge sm" data-pv="${v}" style="background:${groupColor(c)}">${iconSvg(k)}</i>`).join('')}</span><span>${esc(n)}</span>`, kind: 'plain', cls: 'icstile', act: 'look', pressed: cur === v, title: d, attr: { 'data-k': 'icons', 'data-v': v } })).join('')}</div>`; };
+const styleTiles = () => { const cur = look().icons || 'duotone'; return `<h3>Picture style</h3><p class="hint">How category, account and merchant pictures are drawn. Applies to both Theme 1 and Legacy Theme.</p><div class="icstiles">${ICON_STYLES.map(([v, n, d]) => button({ html: `<span class="icrow">${ICS_SAMPLE.map(([k, c]) => `<i class="badge sm" data-pv="${v}"${bgStyle(groupColor(c))}>${iconSvg(k)}</i>`).join('')}</span><span>${esc(n)}</span>`, kind: 'plain', cls: 'icstile', act: 'look', pressed: cur === v, title: d, attr: { 'data-k': 'icons', 'data-v': v } })).join('')}</div>`; };
 export const picturesSection = () => `<section id="pic-set"><h2>Pictures</h2>
   <p class="hint">Each account and merchant gets a picture by itself from its name (a bank, a train card, a burger). Change one here. You can also use your own image. Sukli does not include company logos, because logos are trademarks.</p>
   ${styleTiles()}
@@ -22,7 +23,7 @@ function openList(kind) {
     const rows = kind === 'acct'
       ? db.accounts.filter((a) => !a.deleted).sort((a, b) => a.name.localeCompare(b.name)).map((a) => ({ id: a.id, name: a.name, pic: acctPic(a), sub: state(a.icon), col: groupColor(a.type) }))
       : merchantList(db).map((m) => ({ id: m.name, name: m.name, pic: merchPic(db, m.name), sub: state(merchIconOf(db, m.name)), col: groupColor(m.name) }));
-    return rows.length ? `<div class="rows plain picrows">${rows.map((r) => `${button({ html: `<i class="badge sm" style="background:${r.col}">${r.pic}</i><span class="rmain"><strong>${esc(r.name)}</strong><small>${r.sub}</small></span>`, kind: 'plain', cls: 'row cur', attr: { 'data-pid': r.id } })}`).join('')}</div>` : `<p class="empty">${kind === 'acct' ? 'No accounts yet.' : 'No merchants yet. They appear once you use the Merchant row on an entry.'}</p>`;
+    return rows.length ? `<div class="rows plain picrows">${rows.map((r) => `${button({ html: `<i class="badge sm"${bgStyle(r.col)}>${r.pic}</i><span class="rmain"><strong>${esc(r.name)}</strong><small>${r.sub}</small></span>`, kind: 'plain', cls: 'row cur', attr: { 'data-pid': r.id } })}`).join('')}</div>` : `<p class="empty">${kind === 'acct' ? 'No accounts yet.' : 'No merchants yet. They appear once you use the Merchant row on an entry.'}</p>`;
   };
   const s = sheet(`<p class="hint">Tap one to change its picture.</p><div id="pic-list">${draw()}</div>
     <div class="btnrow">${button({ label: 'Set All to Automatic', kind: 'ghost', attr: { 'data-reset': true } })}</div>`, { title: kind === 'acct' ? 'Account Pictures' : 'Merchant Pictures', wide: true });

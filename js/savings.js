@@ -12,6 +12,7 @@ import { picHtml, isImg } from './pictures.js';
 import { goalOutlook, goalReminders } from './goalcheck.js';
 import { goalTxTotal, goalTxs } from './goaltx.js';
 
+import { bgStyle, wStyle } from './dyn.js';
 const live = (l) => (l || []).filter((x) => !x.deleted);
 const money = (n) => fmt(n, HOME);
 const num = (v) => { const x = parseFloat(String(v ?? '').replace(/,/g, '')); return Number.isFinite(x) ? x : 0; };
@@ -59,10 +60,10 @@ const card = (db, g) => {
   const o = goalOutlook(db, g), tone = { ontrack: 'ok', early: 'info', behind: 'warn', risk: 'bad', late: 'bad' }[o.level];
   const head = { ontrack: 'On track', early: 'Too early to tell', behind: 'Behind, but you can catch up', risk: 'Not realistic yet', late: 'Target date passed' }[o.level];
   const check = tone ? `${uiCard({ kind: 'goalcheck', tag: 'div', cls: `${tone}`, attr: { 'role': 'status' }, body: `<b>${head}</b>${o.lines.map((l) => `<small>${esc(l)}</small>`).join('')}${o.needed != null && o.level !== 'late' ? `<small class="muted">Plan: ${M(o.needed)} a month · Actually saved: ${o.actual == null ? 'not enough history yet' : `${M(Math.max(0, o.actual))} a month`}</small>` : ''}` })}` : '';
-  return `<div class="debtrow goalcard ${s.reached ? 'reached' : ''}" data-goal="${g.id}"><div class="dr-head"><div class="goalhead"><i class="badge" style="background:${col}">${picHtml(g.icon, autoIcon(g.name))}</i>
+  return `<div class="debtrow goalcard ${s.reached ? 'reached' : ''}" data-goal="${g.id}"><div class="dr-head"><div class="goalhead"><i class="badge"${bgStyle(col)}>${picHtml(g.icon, autoIcon(g.name))}</i>
     <div><b>${esc(g.name)}</b><small class="muted">${termOf(g) === 'long' ? 'Long-term' : 'Short-term'}${s.linked ? ` · follows ${esc(s.acct.name)}` : ''}</small></div></div>
     ${button({ label: 'Edit', kind: 'link', act: 'goal-edit', attr: { 'data-id': g.id } })}</div>
-    <div class="goalbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(s.pct)}"><i style="width:${s.pct.toFixed(1)}%"></i></div>
+    <div class="goalbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(s.pct)}"><i${wStyle(s.pct.toFixed(1))}></i></div>
     <p class="goalnum"><b>${M(s.saved)}</b> of ${M(s.target)} · ${Math.round(s.pct)}%${s.reached ? ' · Reached!' : ''}</p>
     ${s.noRate ? `<p class="hint">There is no exchange rate for ${esc(g.cur)} right now, so this goal is shown in ${esc(HOME)} and its target is read as ${esc(HOME)}. Add a ${esc(g.cur)} account or rate to see it in ${esc(g.cur)}.</p>` : ''}
     <ul class="calfacts">${facts.join('')}</ul>
@@ -79,7 +80,7 @@ export function savings(db) {
   const sec = (title, l) => (l.length ? `<h2 class="subh">${title} (${l.length})</h2>${l.map((g) => card(db, g)).join('')}` : '');
   return `<div class="debtpage savingspage">${hdr('Savings')}
     ${uiCard({ kind: 'cardbox', body: `<h3>All Goals</h3><div class="debtsum"><div class="dsrow"><span>Saved so far</span><b>${money(t.saved)}</b></div><div class="dsrow"><span>Total target</span><b>${money(t.target)}</b></div><div class="dsrow"><span>Goals</span><b>${t.n}</b></div></div>
-      <div class="goalbar"><i style="width:${t.target > 0 ? Math.min(100, (t.saved / t.target) * 100).toFixed(1) : 0}%"></i></div>
+      <div class="goalbar"><i${wStyle(t.target > 0 ? Math.min(100, (t.saved / t.target) * 100).toFixed(1) : 0)}></i></div>
       <div class="btnrow left">${add}</div>` })}
     ${sec('Short-Term Goals', short)}${sec('Long-Term Goals', long)}
     ${done.length ? coll('g-done', `Done (${done.length})`, `<div class="rows plain">${done.map((g) => `<div class="orow done"><span class="rmain"><strong>${esc(g.name)}</strong><small>${money(g.target)} reached</small></span>${button({ label: 'Edit', kind: 'link', act: 'goal-edit', attr: { 'data-id': g.id } })}</div>`).join('')}</div>`) : ''}</div>`;
@@ -96,7 +97,7 @@ function openGoal(id, name = '') {
   const draw = () => {
     q('[data-due]').textContent = g.due ? niceDate(g.due) : 'Pick a date'; q('[data-nodue]').hidden = !g.due;
     q('[data-term]').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === termOf(g)));
-    q('#g-pic').innerHTML = `<i class="badge sm" style="background:${groupColor(g.name || 'x')}">${picHtml(g.icon, autoIcon(g.name))}</i><span>${g.icon ? (isImg(g.icon) ? 'Your own image' : 'Chosen picture') : 'Automatic'} · tap to change</span>`;
+    q('#g-pic').innerHTML = `<i class="badge sm"${bgStyle(groupColor(g.name || 'x'))}>${picHtml(g.icon, autoIcon(g.name))}</i><span>${g.icon ? (isImg(g.icon) ? 'Your own image' : 'Chosen picture') : 'Automatic'} · tap to change</span>`;
     q('#g-startrow').hidden = !!g.acct;
   };
   const s = sheet(`<form novalidate>
@@ -179,7 +180,7 @@ export function savingsCard(db) {
   const t = savingsTotals(db), rows = open.map((g) => ({ g, s: goalStats(db, g) })).sort((a, b) => (a.g.due || '9999') < (b.g.due || '9999') ? -1 : (a.g.due || '9999') > (b.g.due || '9999') ? 1 : b.s.pct - a.s.pct).slice(0, 3);
   return `<section class="card savingshome"><div class="sgtop"><b>Savings</b><span>${money(t.saved)}</span></div>
     <small class="muted">of ${money(t.target)} across ${t.n} goal${t.n === 1 ? '' : 's'}</small>
-    <div class="goalbar"><i style="width:${t.target > 0 ? Math.min(100, t.saved / t.target * 100).toFixed(1) : 0}%"></i></div>
+    <div class="goalbar"><i${wStyle(t.target > 0 ? Math.min(100, t.saved / t.target * 100).toFixed(1) : 0)}></i></div>
     <ul class="calfacts">${rows.map(({ g, s }) => `<li><span>${esc(g.name)}${g.due ? `<small> by ${niceDate(g.due)}</small>` : ''}</span><b>${Math.round(s.pct)}%${s.perMonth != null ? ` <small class="muted">${money(s.perMonth)}/mo</small>` : ''}</b></li>`).join('')}</ul>
     <div class="btnrow"><a class="btn sm ghost" href="#/savings">All goals</a></div></section>`;
 }

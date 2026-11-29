@@ -18,7 +18,7 @@ export function merchantsSection(db) {
   const list = merchantList(db);
   return `<section id="merch-set"><h2>Merchants</h2>
     <p class="hint">Where you bought something (Shopee, Lazada, wet market, mall). The category still says what it was. Add one here, or tap one to rename it or take it off your entries.</p>
-    ${list.length ? `<div class="rows plain">${list.map((m) => `${button({ html: `<i class="badge sm" style="background:${groupColor(m.name)}">${merchPic(db, m.name)}</i><span class="rmain"><strong>${esc(m.name)}</strong><small>${m.n ? `${m.n} ${m.n === 1 ? 'entry' : 'entries'}` : 'Added by you, not used yet'}</small></span>`, kind: 'plain', cls: 'row cur ln1', act: 'mer-edit', attr: { 'data-m': m.name } })}`).join('')}</div>` : '<p class="hint">No merchants yet. They appear here once you use the Merchant row on an expense.</p>'}
+    ${list.length ? `<div class="rows plain">${list.map((m) => `${button({ html: `<i class="badge sm"${bgStyle(groupColor(m.name))}>${merchPic(db, m.name)}</i><span class="rmain"><strong>${esc(m.name)}</strong><small>${m.n ? `${m.n} ${m.n === 1 ? 'entry' : 'entries'}` : 'Added by you, not used yet'}</small></span>`, kind: 'plain', cls: 'row cur ln1', act: 'mer-edit', attr: { 'data-m': m.name } })}`).join('')}</div>` : '<p class="hint">No merchants yet. They appear here once you use the Merchant row on an expense.</p>'}
     <div class="btnrow left">${button({ label: 'Add a merchant', kind: 'ghost', act: 'mer-add' })}</div></section>`;
 }
 
@@ -44,6 +44,7 @@ export function branchesOf(db, m) {
 }
 // where a branch is: the place saved on the branch, else the middle of the entries that were saved there with a location
 import { distKm as _dk } from './loc.js';
+import { bgStyle } from './dyn.js';
 export function branchLoc(db, m, b) {
   const sv = ((infoOf(db, m).branches || {})[b] || {}).loc; if (sv && sv.la != null) return sv;
   const pts = db.txs.filter((t) => !t.deleted && t.loc && t.branch === b && t.merchant && norm(t.merchant) === norm(m)).map((t) => t.loc); if (!pts.length) return null;
@@ -83,7 +84,7 @@ ACT['mer-edit'] = (el) => {
   const db = get(), name = el.dataset.m, n = count(db, name), info = infoOf(db, name), bl = branchesOf(db, name); let loc = info.loc || null;
   placeFields({ place: info.place, loc }).then((pf) => {
   const s = sheet(`<form novalidate>${textField({ label: 'Merchant Name', name: 'm', value: name, attr: { 'autocapitalize': 'words', 'autofocus': true } })}
-    <div class="field"><span>Picture</span>${button({ html: `<i class="badge sm" style="background:${groupColor(name)}">${merchPic(db, name)}</i><span>${info.icon ? (isImg(info.icon) ? 'Your own image' : 'Chosen picture') : 'Automatic'} · tap to change</span>`, kind: 'plain', cls: 'picbtn', id: 'mer-pic', aria: 'Choose a picture for this merchant' })}</div>
+    <div class="field"><span>Picture</span>${button({ html: `<i class="badge sm"${bgStyle(groupColor(name))}>${merchPic(db, name)}</i><span>${info.icon ? (isImg(info.icon) ? 'Your own image' : 'Chosen picture') : 'Automatic'} · tap to change</span>`, kind: 'plain', cls: 'picbtn', id: 'mer-pic', aria: 'Choose a picture for this merchant' })}</div>
     ${textField({ label: 'Branch (Optional)', name: 'br', placeholder: 'e.g. Tsukagoshi', attr: { 'autocapitalize': 'words' } })}
     <p class="hint">${n ? `Renaming changes it on ${n} ${n === 1 ? 'entry' : 'entries'}. If the new name is already in your list, the two are joined.` : 'Not used on any entry yet.'} For a name like “Life Tsukagoshi”, type <b>Life</b> as the merchant and <b>Tsukagoshi</b> as the branch: all ${n || ''} entries keep their link and get the branch.</p>
     ${pf}
@@ -91,7 +92,7 @@ ACT['mer-edit'] = (el) => {
     <div class="btnrow left">${button({ label: 'Add a Branch', kind: 'ghost', size: 'sm', attr: { 'data-addbr': true } })}</div>
     <div class="btnrow">${button({ label: n ? 'Remove from entries' : 'Delete', kind: 'danger-ghost', attr: { 'data-rm': true } })}${button({ label: 'Save', kind: 'primary', submit: true })}</div></form>`, { title: name });
   const q = s.el.querySelector('form'); let ico = info.icon || '';
-  q.querySelector('#mer-pic').onclick = async () => { const { openIconLibrary } = await import('./entry.js'); openIconLibrary(ico, (v) => { ico = v; q.querySelector('#mer-pic').innerHTML = `<i class="badge sm" style="background:${groupColor(name)}">${picHtml(ico, guessMerchIcon(q.m.value || name))}</i><span>${ico ? (isImg(ico) ? 'Your own image' : 'Chosen picture') : 'Automatic'} · tap to change</span>`; }, { own: true, title: 'Merchant Pictures', hint: 'Pick a picture for this merchant. It shows in the merchant list and pickers.', auto: 'Automatic (from the merchant name)' }); };
+  q.querySelector('#mer-pic').onclick = async () => { const { openIconLibrary } = await import('./entry.js'); openIconLibrary(ico, (v) => { ico = v; q.querySelector('#mer-pic').innerHTML = `<i class="badge sm"${bgStyle(groupColor(name))}>${picHtml(ico, guessMerchIcon(q.m.value || name))}</i><span>${ico ? (isImg(ico) ? 'Your own image' : 'Chosen picture') : 'Automatic'} · tap to change</span>`; }, { own: true, title: 'Merchant Pictures', hint: 'Pick a picture for this merchant. It shows in the merchant list and pickers.', auto: 'Automatic (from the merchant name)' }); };
   q.querySelector('[data-here]').onclick = async () => { const { hereWhy } = await import('./loc.js'); const r = await hereWhy(); if (r.p) { loc = r.p; q.querySelector('[data-pt]').textContent = `Saved location: ${ptTxt(r.p)}`; } else toast('Could not get your location. Type the place instead.'); };
   q.querySelector('[data-addbr]').onclick = async () => { const v = clean((await promptDialog('New branch', '', { okLabel: 'Add', hint: `A place of ${name}, for example Kawasaki Station.` })) || ''); if (!v) return; s.dispose(); commit((d) => setInfo(d, name, (o) => { o.branches[v] = o.branches[v] || {}; })); toast('Branch added.'); };
   q.querySelector('[data-rm]').onclick = async () => {

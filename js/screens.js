@@ -62,6 +62,7 @@ import { versionText } from './version.js';
 import { rollingSummary, rollingAvg, dailySpend, dailyAverages, today as todayStr } from './rolling.js';
 import { buildGraph, clusters, neighbourhood, matches, explain, edgeText } from './simgraph.js';
 
+import { bgStyle, leftStyle, pcStyle, selStyle } from './dyn.js';
 export const ui = { month: thisMonth(), tag: '', q: '', filter: 'all', acct: '', from: '', to: '', cat: '', daysOff: new Set(), limit: 120, selecting: false, sel: new Set(), by: 'group', collapsed: (() => { try { return JSON.parse(localStorage.getItem('sukli-coll') || '{}'); } catch { return {}; } })() };
 
 // collapsible section: tap the heading to fold it away (remembered on this device)
@@ -163,7 +164,7 @@ function spark(vals, label, tips) {
   const end = pts[pts.length - 1], area = `${d}L${end[0].toFixed(1)},${H}L0,${H}Z`;
   // every point can be picked: its place on the line (in %) and the text for its tooltip
   const sel = JSON.stringify(pts.map((q, i) => [+(q[0] / W * 100).toFixed(2), +(q[1] / H * 100).toFixed(2), (tips && tips[i]) || '']));
-  return `<div class="sc-spark" tabindex="0" role="slider" aria-label="${esc(label)}, drag to see each point" aria-valuemin="0" aria-valuemax="${pts.length - 1}" aria-valuenow="${pts.length - 1}" aria-valuetext="${esc((tips && tips[pts.length - 1]) || '')}" data-pts='${esc(sel)}'><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--gink)" stop-opacity=".5"/><stop offset=".45" style="stop-color:var(--gink)" stop-opacity=".2"/><stop offset="1" style="stop-color:var(--gink)" stop-opacity="0"/></linearGradient></defs><path d="${area}" class="sk-area" fill="url(#${gid})"/><path d="${d}" class="sk-line"/></svg><i class="sk-dot" style="left:${(end[0] / W * 100).toFixed(2)}%;top:${(end[1] / H * 100).toFixed(2)}%"></i><span class="sk-tip" role="status" hidden></span></div>`;
+  return `<div class="sc-spark" tabindex="0" role="slider" aria-label="${esc(label)}, drag to see each point" aria-valuemin="0" aria-valuemax="${pts.length - 1}" aria-valuenow="${pts.length - 1}" aria-valuetext="${esc((tips && tips[pts.length - 1]) || '')}" data-pts='${esc(sel)}'><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="stop-gink" stop-opacity=".5"/><stop offset=".45" class="stop-gink" stop-opacity=".2"/><stop offset="1" class="stop-gink" stop-opacity="0"/></linearGradient></defs><path d="${area}" class="sk-area" fill="url(#${gid})"/><path d="${d}" class="sk-line"/></svg><i class="sk-dot"style="left:${(end[0] / W * 100).toFixed(2)}%;top:${(end[1] / H * 100).toFixed(2)}%"></i><span class="sk-tip" role="status" hidden></span></div>`;
 }
 const FACE = { worth: false };   // Net income is showing every time the app opens; the flip is remembered only until it is closed
 export function mainHomeCard(st, db) {
@@ -224,7 +225,7 @@ ACT.sumflip = (el) => {
 // rows = [[label, text]], chip = {up, txt, name} or null. series = [{d, v}] already in the Investments currency, tips = one text per point.
 export function investCard({ label, value, eq, series, tips, chip, rows, id = 'inv-card', aria = 'Investments market value', act = 'inv-graph', graphAria = 'Open the graph of your market value over time', sparkLabel = 'Market value over time', cls = '', pc = '', kicker = '' }) {
   const vals = series.map((p) => p.v), head = `<span>${esc(label)}</span><b>${esc(value)}</b>`;
-  return `<section class="strip sumcard main-home-card inv-card${cls ? ' ' + cls : ''}" data-id="${id}" aria-label="${esc(aria)}"${pc ? ` style="--pc:${pc}"` : ''}><div class="sc-inner"><div class="sc-face sc-front">
+  return `<section class="strip sumcard main-home-card inv-card${cls ? ' ' + cls : ''}" data-id="${id}" aria-label="${esc(aria)}"${pc ? `${pcStyle(pc)}` : ''}><div class="sc-inner"><div class="sc-face sc-front">
     ${kicker ? `<div class="sc-kick">${kicker}</div>` : ''}${act ? button({ html: head, kind: 'plain', cls: 'sc-net', act, aria: graphAria }) : `<div class="sc-net static">${head}</div>`}${chip ? `<span class="bm-chip ${chip.flat ? 'flat' : chip.up ? 'good' : 'bad'}${chip.cls ? ' ' + chip.cls : ''}">${chip.flat ? '' : diag(chip.up, 'bm-dg')}<b>${esc(chip.txt)}</b><span>${esc(chip.name)}</span></span>` : '<span class="bm-chip inv-nochip" aria-hidden="true"></span>'}
     ${spark(vals, sparkLabel, tips)}<div class="sc-rows">${rows.map(([l, v, tag, tone]) => `<div class="sc-row"><span class="sc-lab">${esc(l)}</span><span class="sc-vl"><b class="sc-val${tone ? ' ' + tone : ''}">${esc(v)}</b>${tag ? `<i class="sc-sep" aria-hidden="true">·</i><span class="bm-mini share">${esc(tag)}</span>` : ''}</span></div>`).join('')}</div>
     ${eq ? `<span class="sc-swap sc-eq">${esc(eq)}</span>` : ''}</div></div></section>`;
@@ -301,7 +302,7 @@ export function row(t, accts, cats, sel, trail) {
   const on = sel && ui.sel.has(t.id);
   return `${button({ kind: 'plain', cls: `row ${sel ? 'selrow' : ''} ${on ? 'picked' : ''}`, act: sel ? 'sel-toggle' : 'edit', attr: { 'data-id': t.id, ...(sel ? { role: 'checkbox', 'aria-checked': String(!!on) } : {}) }, html: `
     ${sel ? `<i class="selbox ${on ? 'on' : ''}">${on ? ic('check') : ''}</i>` : ''}
-    <i class="badge" style="background:${tr ? 'var(--xfer)' : groupColor(group)}">${tr || !c ? groupLetter(group) : catIcon(c)}</i>
+    <i class="badge"${bgStyle(tr ? 'var(--xfer)' : groupColor(group))}>${tr || !c ? groupLetter(group) : catIcon(c)}</i>
     <span class="rmain"><strong><span class="tt">${esc(title)}</span>${t.flag === 'review' ? '<em class="pill">Check</em>' : ''}${t.reimb ? `<em class="pill reimbpill ${t.reimb.st === 'paid' ? 'paid' : ''}">${t.reimb.st === 'paid' ? 'Reimbursed' : 'Reimbursable'}</em>` : ''}${tagPill}</strong><small>${sub2}</small><small class="eff">${effectLine(t, accts)}</small>${balLines(t, accts, trail)}</span>
     <span class="ramt ${t.kind}"><b>${t.kind === 'income' ? '+' : ''}${signed}</b>${base}${arr}</span>` })}`;
 }
@@ -541,7 +542,7 @@ function wentPie(all, total) {
     acc += len; return el; }).join('');
   const labels = pieLabels(slices.map((x) => (total ? x.v / total : 0)));
   return `<div class="wentpie"><svg class="donut sm" viewBox="-30 -12 200 164" role="img" aria-label="Where the money went">${arcs}${labels}<text x="70" y="68" text-anchor="middle" class="dl">Spent</text><text x="70" y="86" text-anchor="middle" class="dv">${esc(compact(total, ''))}</text></svg>
-    <ul class="pielegend">${slices.map((x) => `<li>${button({ kind: 'plain', act: x.other ? 'went-mode' : 'grp', attr: x.other ? { 'data-v': 'bars' } : { 'data-g': x.g, 'data-k': 'expense' }, html: `<i class="dot2" style="background:${groupColor(x.other ? 'Others' : x.g)}"></i><span class="pl">${esc(x.g)}</span><b class="pp">${total ? Math.round((x.v / total) * 100) : 0}%</b><small>${money(x.v)}</small>` })}</li>`).join('')}</ul></div><p class="hint tap">Tap a slice or a name for the detail.</p>`;
+    <ul class="pielegend">${slices.map((x) => `<li>${button({ kind: 'plain', act: x.other ? 'went-mode' : 'grp', attr: x.other ? { 'data-v': 'bars' } : { 'data-g': x.g, 'data-k': 'expense' }, html: `<i class="dot2"${bgStyle(groupColor(x.other ? 'Others' : x.g))}></i><span class="pl">${esc(x.g)}</span><b class="pp">${total ? Math.round((x.v / total) * 100) : 0}%</b><small>${money(x.v)}</small>` })}</li>`).join('')}</ul></div><p class="hint tap">Tap a slice or a name for the detail.</p>`;
 }
 
 const esc0 = (t) => String(t);
@@ -629,9 +630,9 @@ export function trendChart(list, sel, n, click = true) {
 export const budgetOf = (db, g) => { const b = db.budgets.find((x) => !x.deleted && x.group === g); return b ? b.amount : 0; };
 export function gbar(db, g, v, max, kind, total) {
   const b = kind === 'income' ? 0 : budgetOf(db, g), over = b && v > b;
-  const inner = `<i class="badge sm" style="background:${groupColor(g)}">${groupLetter(g)}</i>
+  const inner = `<i class="badge sm"${bgStyle(groupColor(g))}>${groupLetter(g)}</i>
     <div class="gmid"><div class="gtop"><span>${esc(g)}${total > 0 ? ` <small class="pct">${Math.round(v / total * 100)}%</small>` : ''}</span><b>${money(v)}${b ? `<small> of ${money(b)}</small>` : ''}</b></div>
-    <div class="track"><div class="fill" style="width:${Math.min(100, (v / max) * 100)}%;background:${kind === 'income' ? 'var(--in)' : groupColor(g)}"></div>${b ? `<u style="left:${Math.min(100, (b / max) * 100)}%"></u>` : ''}</div></div>${kind ? ic('right', 'chev') : ''}`;
+    <div class="track"><div class="fill" style="width:${Math.min(100, (v / max) * 100)}%;background:${kind === 'income' ? 'var(--in)' : groupColor(g)}"></div>${b ? `<u${leftStyle(Math.min(100, (b / max) * 100))}></u>` : ''}</div></div>${kind ? ic('right', 'chev') : ''}`;
   return kind
     ? `${button({ html: `${inner}`, kind: 'plain', cls: `gbar click ${over ? 'over' : ''}`, act: 'grp', aria: `${g} details`, attr: { 'data-g': g, 'data-k': kind } })}`
     : `<div class="gbar ${over ? 'over' : ''}">${inner}</div>`;
@@ -804,7 +805,7 @@ function tagBar(db) {
 // Theme 1 switch with any number of slots (the same .t1seg as the Average card): one pill slides under the chosen slot; none chosen = pill hidden
 export function t1seg({ options, value, act, aria, wide = false }) {
   const idx = options.findIndex((o) => o.value === value);
-  return `<div class="t1seg ${wide ? 'wide' : ''}" role="group" aria-label="${esc(aria)}" data-sel="${idx}" style="--n:${options.length};--sel:${Math.max(0, idx)}">${options.map((o) => button({ html: esc(o.label), kind: 'plain', cls: `t1s-slot ${o.value === value ? 'on' : ''}`, act, pressed: o.value === value, aria: o.aria || '', attr: { 'data-v': o.value, ...(o.title ? { title: o.title } : {}) } })).join('')}</div>`;
+  return `<div class="t1seg ${wide ? 'wide' : ''}" role="group" aria-label="${esc(aria)}" data-sel="${idx}"${selStyle(options.length, Math.max(0, idx))}>${options.map((o) => button({ html: esc(o.label), kind: 'plain', cls: `t1s-slot ${o.value === value ? 'on' : ''}`, act, pressed: o.value === value, aria: o.aria || '', attr: { 'data-v': o.value, ...(o.title ? { title: o.title } : {}) } })).join('')}</div>`;
 }
 // which quick range the chosen dates match (none when you picked your own dates)
 const rangeKey = () => { const t = todayStr(), sub = (n) => { const x = new Date(); x.setDate(x.getDate() - n); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; }; if (ui.to !== t) return ''; return ui.from === sub(6) ? '7' : ui.from === sub(29) ? '30' : ui.from === `${t.slice(0, 7)}-01` ? 'm' : ui.from === `${t.slice(0, 4)}-01-01` ? 'y' : ''; };
@@ -881,7 +882,7 @@ export function review(db) {
     const opts = p.cats.slice(0, 3).filter((x) => cats.has(x.id));
     return `<article class="rcard"><div class="rtop"><strong>${esc(t.name || 'Untitled')}</strong><b>${money(t.kind === 'income' ? t.amount : -t.amount, t.cur)}${eq(t.amount, t.cur, t.fx) ? `<small class="eqs"> ${eq(t.amount, t.cur, t.fx)}</small>` : ''}</b></div>
       <small>${dayLabel(t.date)} · ${esc(a ? a.name : '')}${t.autoName ? ' · label was left blank and guessed, tap Edit to rename' : ''}${t.items && t.items.length ? ' · items do not add up to the total' : ''}</small>
-      <div class="chips">${opts.map((x) => { const c = cats.get(x.id); return `${button({ html: `<i style="background:${groupColor(c.group)}">${catIcon(c)}</i><span>${esc(c.name)}</span><small>${Math.round(x.p * 100)}%</small>`, kind: 'chip', cls: 'cat cattile', act: 'confirm', attr: { 'data-id': t.id, 'data-cat': x.id } })}`; }).join('')}
+      <div class="chips">${opts.map((x) => { const c = cats.get(x.id); return `${button({ html: `<i${bgStyle(groupColor(c.group))}>${catIcon(c)}</i><span>${esc(c.name)}</span><small>${Math.round(x.p * 100)}%</small>`, kind: 'chip', cls: 'cat cattile', act: 'confirm', attr: { 'data-id': t.id, 'data-cat': x.id } })}`; }).join('')}
       ${button({ label: 'Edit', kind: 'chip', cls: 'more', act: 'edit-now', attr: { 'data-id': t.id } })}</div></article>`;
   });
   const sure = list.filter((t) => { const p = predict(modelFor(t.kind === 'income' ? 'income' : 'expense'), t.name, t.amount, { acct: t.acct, cur: t.cur, hour: +t.date.slice(11, 13) }); return p.conf >= 0.8 && !(t.items && t.items.length); }).length;
@@ -942,7 +943,7 @@ export function reports(db) {
   const chart = trendChart(trend(db, thisMonth(), 12), ui.month, 12);
   const parts = monthParts(db, ui.month).filter((p) => p.kind === 'expense');
   const total = st.spent;
-  const flat = (rows) => { const m = rows.length ? Math.max(...rows.map((r) => r.v)) : 1; return rows.map((r) => `<div class="gbar"><i class="badge sm" style="background:${groupColor(r.color)}">${esc(r.letter || groupLetter(r.color))}</i>
+  const flat = (rows) => { const m = rows.length ? Math.max(...rows.map((r) => r.v)) : 1; return rows.map((r) => `<div class="gbar"><i class="badge sm"${bgStyle(groupColor(r.color))}>${esc(r.letter || groupLetter(r.color))}</i>
     <div class="gmid"><div class="gtop"><span>${esc(r.name)} <small class="pct">${total ? Math.round(r.v / total * 100) : 0}%</small></span><b>${money(r.v)}</b></div>
     <div class="track"><div class="fill" style="width:${Math.max(2, r.v / m * 100)}%;background:${groupColor(r.color)}"></div></div></div></div>`).join('') || '<p class="empty">Nothing spent this month.</p>'; };
   let body;
@@ -1469,8 +1470,8 @@ export function confirmImport(pv) {
     if (!pv.fresh.length) return res({});
     const tn = typeNames;
     const opt = (v) => Object.entries(tn).map(([k, n]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${esc(n)}</option>`).join('');
-    const rows = pv.fresh.map((f, i) => `<div class="card" style="margin:8px 0"><b>${esc(f.name)}</b> <small class="muted">${esc(f.cur)}</small>
-      ${f.like.length ? `<p class="warn" style="margin:6px 0">⚠ Looks like your existing account <b>${esc(f.like[0].name)}</b> (${esc(tn[f.like[0].type] || f.like[0].type)}). Use that one so it stays as it is?</p>
+    const rows = pv.fresh.map((f, i) => `<div class="card my-3"><b>${esc(f.name)}</b> <small class="muted">${esc(f.cur)}</small>
+      ${f.like.length ? `<p class="warn my-2">⚠ Looks like your existing account <b>${esc(f.like[0].name)}</b> (${esc(tn[f.like[0].type] || f.like[0].type)}). Use that one so it stays as it is?</p>
         <label class="row"><input type="radio" name="m${i}" value="use" checked> Use existing "${esc(f.like[0].name)}" (type not changed)</label>
         <label class="row"><input type="radio" name="m${i}" value="new"> Create a new account</label>` : ''}
       <label>Type <select data-t="${i}">${opt(f.type)}</select></label></div>`).join('');

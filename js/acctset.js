@@ -10,6 +10,7 @@ import { hdr, ui } from './screens.js';
 import { parseTags } from './tags.js';
 import { esc, ACT, sheet, toast, confirmDialog } from './ui.js';
 
+import { bgStyle } from './dyn.js';
 const st = { f: 'all', tag: '', q: '' };
 const render = () => window.dispatchEvent(new Event('sukli-render'));
 const tagsOf = (a) => (Array.isArray(a.tags) ? a.tags : parseTags(a.tags));
@@ -21,7 +22,7 @@ function row(db, a, bal) {
   const val = bal.get(a.id) || 0;
   const flags = [a.archived ? 'Hidden' : '', !liab && a.include ? 'Spendable' : '', inInvestAcct(a) ? 'Investments' : ''].filter(Boolean);
   return `<div class="asrow${a.archived ? ' dim' : ''}" data-id="${a.id}">
-    <div class="ashead"><i class="badge sm" style="background:${groupColor(a.type)}">${acctPic(a)}</i>
+    <div class="ashead"><i class="badge sm"${bgStyle(groupColor(a.type))}>${acctPic(a)}</i>
       <span class="astx"><b>${esc(a.name)}</b><small>${esc(typeNames[a.type] || a.type)} · ${esc(a.cur)}${ex ? ' · ' + esc(ex) : ''} · ${used} entr${used === 1 ? 'y' : 'ies'}</small></span>
       <span class="asbal${val < 0 ? ' neg' : ''}">${esc(fmt(val, a.cur))}</span></div>
     ${tg.length || flags.length ? `<div class="aschips">${tg.map((t) => `<span class="chip tag">#${esc(t)}</span>`).join('')}${flags.map((x) => `<span class="chip flag">${x}</span>`).join('')}</div>` : ''}

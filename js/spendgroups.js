@@ -11,6 +11,7 @@ import { parseQty } from './itemsolve.js';
 import { canon } from './textnorm.js';
 import { tripEntryIds } from './trips.js';
 
+import { wStyle } from './dyn.js';
 const live = (l) => l.filter((x) => !x.deleted);
 const money = (n) => fmt(n, HOME, { round: true });
 const UNIT_WORD = { pc: 'each', kg: 'per kg' };
@@ -87,7 +88,7 @@ export function spend(db) {
       ${counted && counted < 8 ? ' Only a few receipts so far, so treat these as rough.' : ''}</p>
       ${rows.map(([g, v]) => { const p = res.prices[g], u = UNIT_WORD[(groups[g] || {}).unit || 'pc'];
         return `<div class="sgrow"><div class="sgtop"><b>${esc(g)}</b><span>about ${money(v.amount)}</span></div>
-          <div class="sgbar" aria-hidden="true"><i style="width:${Math.max(3, Math.round(v.amount / top * 100))}%"></i></div>
+          <div class="sgbar" aria-hidden="true"><i${wStyle(Math.max(3, Math.round(v.amount / top * 100)))}></i></div>
           <small>${money(v.low)} to ${money(v.high)} · about ${money(p.price)} ${u} · ${p.receipts} receipt${p.receipts === 1 ? '' : 's'} · ${QUALITY[p.quality] || ''}</small></div>`; }).join('') || '<p class="hint">Nothing in this period yet.</p>'}
       ${res.hints.length ? `<p class="hint">${esc(res.hints[0])}</p>` : ''}
       <p class="hint">These are estimates. They never change your saved totals or budgets.</p></section>`;

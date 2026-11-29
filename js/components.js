@@ -4,6 +4,7 @@
 import { esc, ic } from './ui.js';
 import { look } from './appearance.js';
 
+import { selStyle } from './dyn.js';
 const attrs = (o) => Object.entries(o || {}).filter(([, v]) => v !== undefined && v !== null && v !== false).map(([k, v]) => (v === true ? ` ${k}` : ` ${k}="${esc(v)}"`)).join('');
 const KIND = { primary: 'btn', secondary: 'btn ghost', ghost: 'btn ghost', danger: 'btn danger', 'danger-ghost': 'btn danger ghost', link: 'linkbtn', 'danger-link': 'linkbtn danger', chip: 'chip', icon: 'iconbtn', toggle: 'tog', plain: '' };
 const dataOf = ({ id, e, act, v, data, title, pressed, disabled, attr } = {}) => attrs({ id, 'data-e': e, 'data-act': act, 'data-v': data ? undefined : v, ...(data ? { [`data-${data}`]: v } : {}), title, 'aria-pressed': pressed === undefined ? undefined : String(!!pressed), disabled, ...attr });
@@ -22,7 +23,7 @@ export function button({ label = '', html = null, kind = 'secondary', size = '',
 export function seg({ options = [], value, e, act, data, aria = '', size = 'sm', cls = '', pack = (v) => v, t1 = false } = {}) {
   if (t1 && look().design !== 'legacy') {
     const idx = options.findIndex((o) => o.value === value);
-    return `<div class="t1seg ${cls}" role="group"${aria ? ` aria-label="${esc(aria)}"` : ''} data-sel="${idx}" style="--n:${options.length};--sel:${Math.max(0, idx)}">${options.map((o) => button({ html: esc(o.label), kind: 'plain', cls: `t1s-slot ${o.value === value ? 'on' : ''}`, e, act, data, v: pack(o.value), pressed: o.value === value, title: o.title, attr: o.attr })).join('')}</div>`;
+    return `<div class="t1seg ${cls}" role="group"${aria ? ` aria-label="${esc(aria)}"` : ''} data-sel="${idx}"${selStyle(options.length, Math.max(0, idx))}>${options.map((o) => button({ html: esc(o.label), kind: 'plain', cls: `t1s-slot ${o.value === value ? 'on' : ''}`, e, act, data, v: pack(o.value), pressed: o.value === value, title: o.title, attr: o.attr })).join('')}</div>`;
   }
   const n = options.length, w = n === 2 ? ' two' : n === 3 ? ' three' : '';
   const one = (o) => `<button type="button"${o.value === value ? ' class="on"' : ''}${dataOf({ e, act, data, v: pack(o.value), pressed: o.value === value, title: o.title, attr: o.attr })}>${esc(o.label)}</button>`;

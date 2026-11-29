@@ -25,7 +25,7 @@ export function inputHistory(db) {
     const a = am.get(t.acct), c = cm.get(t.cat), g = t.date ? gap(t) : 0, old = !t.deleted && !t.src && Math.abs(g) > 31;
     const amt = t.kind === 'transfer' ? fmt(t.amount, t.cur) : fmt(t.kind === 'income' ? t.amount : -t.amount, t.cur);
     const how = t.deleted ? 'Deleted' : t.src ? 'Imported' : t.rev && t.rev.length ? 'Edited' : 'Added';
-    html += `<div class="ihrow ${old ? 'odd' : ''}">${button({ html: `<i class="badge sm" style="background:var(--line)">${esc(how[0])}</i>
+    html += `<div class="ihrow ${old ? 'odd' : ''}">${button({ html: `<i class="badge sm bg-line">${esc(how[0])}</i>
       <span class="rmain"><strong>${esc(t.name || (c && c.name) || (t.kind === 'transfer' ? 'Transfer' : 'Entry'))}</strong>
       <small>${esc(how)} ${esc(when(t.deleted ? t.deletedAt || t.updatedAt : t.updatedAt))} · dated <b>${esc((t.date || '').slice(0, 10))}</b>${a ? ' · ' + esc(a.name) : ''}</small>
       ${old ? `<small class="ihwarn">Unusual date: ${esc(label(g))}</small>` : ''}</span><span class="ramt"><b>${amt}</b></span>`, kind: 'plain', cls: 'row ihmain', act: 'ih-edit', attr: { 'data-id': t.id } })}

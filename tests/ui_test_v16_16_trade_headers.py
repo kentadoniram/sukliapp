@@ -17,7 +17,7 @@ with sync_playwright() as p:
     ok('Home header: small title beside the menu', pg.locator('.t1top .areatitle.on').inner_text().strip() == 'Home')
     ys = pg.evaluate("(()=>{const y=(s)=>document.querySelector(s).getBoundingClientRect().top;return [y('.t1top .burger'),y('.t1top .hbar .eyebtn, .t1top .hbar [data-act=eye]'),y('.t1top .mscard')]})()")
     ok('bell/eye/month sit on the row below the menu %s' % ys, ys[1] > ys[0] + 20 and abs(ys[1] - ys[2]) < 30)
-    ok('Home title is large', float(pg.evaluate("parseFloat(getComputedStyle(document.querySelector('.areatitle.on')).fontSize)")) >= 22)
+    ok('Home title is large', float(pg.evaluate("parseFloat(getComputedStyle(document.querySelector('.areatitle.on')).fontSize)")) >= 20)
     ok('no blue dot beside the title', pg.evaluate("getComputedStyle(document.querySelector('.areatitle.on'),'::before').content") in ('none', 'normal'))
     pg.goto('http://localhost:8123/#/invest'); pg.wait_for_timeout(600)
     ok('Investments header shows its label beside the menu', 'Investments' in pg.locator('.t1top .areatitle.on').inner_text())

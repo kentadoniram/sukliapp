@@ -5,6 +5,7 @@ import { catIcon, iconSvg } from './caticons.js';
 import { gsvg, guessGroupG } from './pictures.js';
 import { button } from './components.js';
 
+import { bgStyle } from './dyn.js';
 export const SUGGESTED = {
   expense: {
     'Food & Drinks': ['Groceries', 'Dining Out', 'Coffee & Tea', 'Snacks', 'Breakfast', 'Lunch', 'Dinner', 'Convenience Store', 'Bakery', 'Sweets & Desserts', 'Alcohol', 'Food Delivery', 'Fruits & Vegetables', 'Bento'],
@@ -53,7 +54,7 @@ export function openSuggestions(kind0 = 'expense') {
     root.innerHTML = `<p class="hint">Tick what you want and tap Add. Categories you already have are marked. You can rename, move or delete any of them later.</p>
       <div class="seg two" role="group">${[['expense', 'Expense'], ['income', 'Income']].map(([v, l]) => `${button({ html: `${l}`, kind: 'plain', cls: `${kind === v ? 'on' : ''}`, attr: { 'data-k': v } })}`).join('')}</div>
       ${Object.entries(SUGGESTED[kind]).map(([g, names]) => { const free = names.filter((n) => !h.has(`${g.toLowerCase()}|${n.toLowerCase()}`));
-        return `<details class="sugg-g" ${free.length ? 'open' : ''}><summary><i class="badge sm" style="background:${groupColor(g)}">${gsvg(guessGroupG(g))}</i> <b>${esc(g)}</b> <small class="muted">${free.length ? `${free.length} new` : 'all added'}</small></summary>
+        return `<details class="sugg-g" ${free.length ? 'open' : ''}><summary><i class="badge sm"${bgStyle(groupColor(g))}>${gsvg(guessGroupG(g))}</i> <b>${esc(g)}</b> <small class="muted">${free.length ? `${free.length} new` : 'all added'}</small></summary>
           <div class="sugg-list">${free.length > 1 ? `${button({ label: 'Tick all', kind: 'link', size: 'sm', attr: { 'data-all': g } })}` : ''}${names.map((n) => { const has = h.has(`${g.toLowerCase()}|${n.toLowerCase()}`), key = `${g}|${n}`;
             return `<label class="check sugg-i ${has ? 'have' : ''}"><input type="checkbox" data-k2="${esc(key)}" ${has ? 'checked disabled' : ''} ${picked.has(key) ? 'checked' : ''}> <span class="sugg-ic">${catIcon({ name: n, group: g })}</span> ${esc(n)}${has ? ' <small class="muted">✓</small>' : ''}</label>`; }).join('')}</div></details>`; }).join('')}
       <div class="btnrow">${button({ label: `Add ${picked.size || ''} Selected`, kind: 'primary', attr: { 'data-add': true }, disabled: !picked.size })}</div>`; };

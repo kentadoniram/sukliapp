@@ -6,6 +6,7 @@ import { esc } from './ui.js';
 import { button } from './components.js';
 import { look } from './appearance.js';
 
+import { bgStyle } from './dyn.js';
 const SHAPES = {
   diamond: 'M12 3 21 12 12 21 3 12Z', hex: 'M12 3 20 7.5V16.5L12 21 4 16.5V7.5Z', tri: 'M12 4 21 19H3Z', down: 'M3 6H21L12 20Z',
   star: 'M12 2 14.5 9.5 22 12 14.5 14.5 12 22 9.5 14.5 2 12 9.5 9.5Z', ring: 'M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18ZM12 7.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 1 1 0-9Z',
@@ -46,8 +47,8 @@ export function platIcon(ex, size = 'sm') {
   const c = customIcon(ex);
   if (c) return `<i class="pbadge ${size} pimg" aria-hidden="true"><img alt="" src="${esc(c)}"></i>`;
   const s = platSymbol(ex);
-  if (look().logo !== 'symbol') return `<i class="pbadge ${size} pletters l${platLetters(ex).length > 2 ? 3 : 2}${s.known ? '' : ' own'}${darkText(s.color) ? ' dk' : ''}" style="background:${s.color}" aria-hidden="true"><b>${esc(platLetters(ex))}</b></i>`;
-  return `<i class="pbadge ${size}" style="background:${s.color}" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path fill="#fff" fill-rule="evenodd" d="${SHAPES[s.shape]}"/></svg></i>`;
+  if (look().logo !== 'symbol') return `<i class="pbadge ${size} pletters l${platLetters(ex).length > 2 ? 3 : 2}${s.known ? '' : ' own'}${darkText(s.color) ? ' dk' : ''}"${bgStyle(s.color)} aria-hidden="true"><b>${esc(platLetters(ex))}</b></i>`;
+  return `<i class="pbadge ${size}"${bgStyle(s.color)} aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path fill="#fff" fill-rule="evenodd" d="${SHAPES[s.shape]}"/></svg></i>`;
 }
 
 // Style Guide > Platform logos: every platform Sukli knows from your accounts, with upload / remove. Files are resized to 96px and kept on this device only.
