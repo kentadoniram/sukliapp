@@ -695,9 +695,19 @@ li.ohr > b { flex: none; text-align: right; }
 .invpage .coll li, .invpage .coll .dsrow, .invpage .coll .kvrow, .invpage .coll .calfacts li + li { border-top: 0; border-bottom: 0; }
 
 /* v16.52: the Gains card holds two separate blocks (trading, interest), each with its own heading and total */
-.gblk + .gblk { margin-top: var(--sp-5); }
+.gblk + .gblk { margin-top: var(--sp-4); padding-top: var(--sp-4); border-top: 1px solid var(--rule); }
 .gblk .gh { display: flex; align-items: baseline; gap: var(--sp-3); margin: 0 0 var(--sp-2); font-size: var(--fz-15); }
 .gblk .gh b { font-variant-numeric: tabular-nums; margin-left: auto; }
 .gblk .subh { margin-top: var(--sp-3); }
 
-.gblk { background: var(--tint); border-radius: var(--r-ctl); padding: var(--sp-3); }
+
+/* v16.54: the Earned / Recent windows use one type scale: title, then headings and rows the same size (headings bold), notes smaller, dates smallest */
+.sheet.invdet .subh { font-size: var(--fz-16); font-weight: 650; color: var(--ink2); margin: var(--sp-4) 0 var(--sp-1); }
+.sheet.invdet .dsrow, .sheet.invdet .calfacts li, .sheet.invdet li.ohr { font-size: var(--fz-16); }
+.sheet.invdet .dsrow b, .sheet.invdet li.ohr > b { font-weight: 650; }
+.sheet.invdet .dsrow small, .sheet.invdet li.ohr > b small { display: block; font-size: var(--fz-12); font-weight: 400; color: var(--ink2); }
+.sheet.invdet .hint { font-size: var(--fz-14); }
+.sheet.invdet .dayblk .dayd { font-size: var(--fz-16); }
+.invfilt { display: grid; gap: var(--sp-3); margin: var(--sp-3) 0; }
+.invfilt .segm { display: flex; }
+.invfilt .segm .segi { flex: 1; }

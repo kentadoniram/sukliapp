@@ -308,17 +308,16 @@ export function investments(db) {
   const unreal = accIn.reduce((q, a) => { const px = homeFx(db, a.cur) || 0, o = openCost(a, bal.get(a.id) || 0, book.pos.get(a.id), got); return o.cost > 0 && px ? q + o.qty * px - o.cost : q; }, 0);
   const sg = (v) => `${v >= 0 ? '+' : '−'}${money(Math.abs(v))}`, cl = (v) => (v >= 0 ? 'cg' : 'cr'), tradeTotal = unreal + book.total;
   const recent = [...book.realized.map((x) => ({ date: x.date, label: nm(x.acct), v: x.gain, kind: 'gain' })), ...earnedTx.map((t) => ({ date: t.date, label: `${nm(earnAcctOf(t))} · ${t.invIncome ? String(t.invIncome.type || 'income').toLowerCase() : 'interest'}${t.earnOpen ? ' (still adding up)' : ''}`, v: eVal(t), kind: 'earn' }))].sort((x, y) => (x.date < y.date ? 1 : -1));
-  DETAIL.yr = yr; DETAIL.recent = recent.slice(0, 1500); DETAIL.earned = earnedTx.map((t) => ({ date: t.date, amt: t.amount || 0, cur: t.cur, acct: nm(earnAcctOf(t)), kind: t.invIncome ? String(t.invIncome.type || 'income') : t.earnDay ? 'Earn interest' : t.auto ? 'Automatic interest' : 'Interest', v: eVal(t) }));
+  DETAIL.yr = yr; DETAIL.money = money; DETAIL.home = (n) => (invC === HOME ? '' : f2(n, HOME)); DETAIL.homeCur = HOME; DETAIL.recent = recent.slice(0, 1500); DETAIL.earned = earnedTx.map((t) => ({ date: t.date, amt: t.amount || 0, cur: t.cur, acct: nm(earnAcctOf(t)), kind: t.invIncome ? String(t.invIncome.type || 'income') : t.earnDay ? 'Earn interest' : t.auto ? 'Automatic interest' : 'Interest', v: eVal(t) }));
   // v16.52: trading profit and loss and interest earned are two separate blocks with their own totals, so the two are never mixed
   const gains = book.realized.length || earnedTx.length || unreal ? panel('i-gain', `Gains <small class="muted gsum">trading ${sg(tradeTotal)} · interest ${sg(earned)}</small>`,
     `<div class="gblk"><h3 class="gh">Trading Profit and Loss <b class="${cl(tradeTotal)}">${sg(tradeTotal)}</b></h3>
       <ul class="calfacts"><li><span>Unrealized Profit <small class="muted">on paper, still held</small></span><b class="${cl(unreal)}">${sg(unreal)}</b></li><li><span>Realized Profit <small class="muted">locked in by selling</small></span><b class="${cl(book.total)}">${sg(book.total)}</b></li><li><span>Realized, this year</span><b class="${cl(thisYear)}">${sg(thisYear)}</b></li><li><span><b>Trading profit and loss</b></span><b class="${cl(tradeTotal)}">${sg(tradeTotal)}</b></li></ul>
-      ${book.realized.length ? selectBtn('inv-sales', 'Recent sales', 'by day') : ''}
+      ${book.realized.length ? selectBtn('inv-sales', 'Recent sales', 'day · month · year') : ''}
       <p class="hint">Buying and selling only, after fees (average-cost method). Units you held before using Sukli have no known cost and are left out. Interest is not in this figure.</p></div>
     <div class="gblk"><h3 class="gh">Interest Earned <b class="${cl(earned)}">${sg(earned)}</b></h3>
       <ul class="calfacts"><li>${rowBtn('inv-earned', 'Earned, this year', `<b class="${cl(earnedYr)}">${sg(earnedYr)}</b>`, 'yr')}</li><li>${rowBtn('inv-earned', 'Earned, all time', `<b class="${cl(earned)}">${sg(earned)}</b>`, 'all')}</li></ul>
-      ${earnedTx.length ? selectBtn('inv-recent', 'Recent earnings', 'by day') : ''}
-      <p class="hint"><b>This year</b> is 1 January to today (${yr}); <b>all time</b> is everything since your first entry. Both are interest from Earn products and income you recorded on assets (staking, dividends…), counted in the currency shown at the top at the rate saved with each entry. The first amount put into an account is its starting asset and is not counted. Interest on ordinary bank and wallet accounts is not part of Investments and is not counted here. Tap a row to see every entry behind it.</p></div>`, '') : '';
+      ${earnedTx.length ? selectBtn('inv-recent', 'Recent earnings', 'day · month · year') : ''}</div>`, '') : '';
   // inside a platform: its wallets (Spot, Futures, Margin, Earn…), each with its own assets, when there is more than one wallet or a wallet other than Spot
   // what a wallet has earned so far (interest, staking, dividends), counted in your home currency
   const earnedTxt = (l) => { const ids = new Set(l.map((a) => a.id)); let e = 0; for (const t of db.txs) if (ids.has(t.acct) && isEarned(t)) e += t.amount * factorFor(db, t); return e > 0 ? ` · earned ${money(e)}` : ''; };
@@ -611,7 +610,7 @@ function feesCard(db, book) {
   DETAIL.fees = parts.slice().sort((a, b) => (a.date < b.date ? 1 : -1));
   const fees = parts.reduce((x, p) => x + p.v, 0), losses = book.realized.filter((r) => r.gain < 0).reduce((x, r) => x + r.gain, 0);
   if (!parts.length && !losses) return '';
-  const yr = String(new Date().getFullYear()); DETAIL.yr = yr; const thisYr = parts.filter((p) => p.date.startsWith(yr)).reduce((x, p) => x + p.v, 0);
+  const yr = String(new Date().getFullYear()); DETAIL.yr = yr; DETAIL.money = money; DETAIL.home = (n) => (invC === HOME ? '' : f2(n, HOME)); DETAIL.homeCur = HOME; const thisYr = parts.filter((p) => p.date.startsWith(yr)).reduce((x, p) => x + p.v, 0);
   return panel('i-fees', `Fees and Losses <small class="muted gsum">${money(fees + Math.abs(losses))}</small>`,
     `<ul class="calfacts"><li><span>Trading fees, all time</span><b class="cr">${money(fees)}</b></li><li><span>Trading fees, this year</span><b>${money(thisYr)}</b></li><li><span>Realized losses on sales</span><b class="cr">${money(Math.abs(losses))}</b></li></ul>
     ${selectBtn('inv-fees', 'Latest Fees', `${parts.length} records`)}
