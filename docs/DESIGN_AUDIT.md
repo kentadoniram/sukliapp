@@ -1,4 +1,4 @@
-# Sukli design and quality audit (updated 16.55)
+# Sukli design and quality audit (updated 16.57)
 
 History: first measured on the 16.50 code (audit written in 16.51), cleaned up in 16.55, bottom action bars unified in 16.55. Numbers come from `tests/ui_test_component_rules.py` (the ratchets) and a quick count script run on `design.css` + `styles.css` + `js/*.js`.
 
@@ -13,7 +13,11 @@ History: first measured on the 16.50 code (audit written in 16.51), cleaned up i
 | Hand-made label-and-figure `space-between` rules | 79 | **11** (two shared definitions; what is left are button-reset rows and grid layouts that need their own rule) | 12 |
 | Raw `px` `border-radius` values | 110 values (45 distinct) | **0**, all use `--r-xxs` to `--r-pill` | 0 |
 | `!important` | 59 | 59 (not touched) | 59 |
-| Selectors defined in both `styles.css` and `design.css` | 34 | **77** by the same kind of count (not touched; more rules now share a selector because the shared row and bar definitions sit in `design.css`) | none yet |
+| Selectors defined in both `styles.css` and `design.css` | 34 | **10** (16.57: was 77 after 16.55) | 10 |
+| Selectors written more than once in the same file | not counted (171 in `styles.css`) | **90** (16.57; the rest have another rule between them that changes the same property, so merging would change the look) | 92 |
+| Hard-coded px in margin, gap, padding | many | **0**, all `--sp-N` | 0 |
+| Hard-coded 1px/2px border widths | 140+ | **0**, `--bw` / `--bw-2` | 0 |
+| Distinct `box-shadow` values | 56 | **43** (the rest are focus rings, inset and multi-layer theme art that need their own value) | none yet |
 | "v16.N" override blocks appended to `design.css` | 19 | 28 | none yet |
 | Hand-written buttons, field labels, raw hex colours | 0 | 0 | 0 |
 
@@ -36,10 +40,13 @@ Cause: every change in the "Split into items" box (add item, quantity, discount,
 ## 5. Why screens still drift, and what is left
 Root cause in one line: new features were added as new classes and new CSS blocks, not as instances of a shared row, tile or section component. Still open:
 1. **Stat tile and section block** as shared components (`.facts`, `.nwcard`, analytics tiles). The row is done (`.kvrow` / `rowHtml()`).
-2. **Merge `design.css` and `styles.css`.** 77 selectors exist in both; `design.css` loads first, so the later file wins. Keep one definition each. This is what makes the `!important` count (59) go down.
+2. **Finish merging.** 10 selectors still exist in both files and 90 are written twice in one file, each because another rule sits between them. Resolving those means deciding which of the two looks is the intended one, screen by screen. That is also what makes the `!important` count (59) go down.
 3. **Fold the 28 "v16.N" blocks** at the end of `design.css` into the sections they belong to.
 4. **Padding** can go lower only by redesigning spacing per component (card, row, tile) rather than snapping numbers.
 5. **Tests by role, not by selector** (`aria-label`, role), so a restyle does not break them.
 
 ## 6. Has quality degraded?
 In structure, not in function. The specificity race and duplicated components (five row layouts, three segment styles, two form themes) were real. 16.55 reduces the duplication in sizes, spacing, radii and bars; the override layers (section 5, items 2 and 3) are the main thing left. No speed problem was found: the performance suite and the 20,000-entry test pass.
+
+## 7. 16.57 standardisation
+Method for merging: for every selector written more than once, the rules were combined into the last one (the one that already wins), and only when no rule in between sets the same property on a selector that can match the same element, including rules inside `@media`. 153 rules were merged this way; 102 pairs were skipped. Spacing: every `margin`, `gap` and `padding` pixel value was snapped to the `--sp-0` to `--sp-10` scale (so some gaps moved by 1 to 2 px). Borders: `--bw` and `--bw-2`. Shadows: simple one-colour shadows were mapped to the `--sh-xs`, `--sh-soft`, `--sh-float`, `--sh-pop` and `--sh-panel` steps by blur size. Still hard-coded on purpose: icon and avatar sizes, grid column widths, focus rings and the multi-layer button shadows of the themed styles. A pre-existing quirk noticed in passing: with no spending in the last 7 days, the Home 'Spent Each Day' card overlaps the card below it; not changed in this release.

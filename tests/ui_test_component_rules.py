@@ -59,6 +59,30 @@ _src=open('index.html').read()+''.join(js.values())
 _cls=set(c for c in re.findall(r'(?<![\w-])\.([a-zA-Z_][\w-]*)',re.sub(r'/\*.*?\*/','',css,flags=re.S)) if not re.match(r'(nf-|pvf-|pkh\d|ui-card--)',c))
 _dead=[c for c in _cls if not re.search(r'(?<![\w-])'+re.escape(c)+r'(?![\w-])',_src)]
 ok('class names in the CSS that nothing uses %d (limit 0) %s'%(len(_dead),_dead[:6]), len(_dead)==0)
+# v16.57 ratchets: no hard-coded spacing or border widths, and rules are not written twice
+_px=re.compile(r'(?<![\w.-])[1-9]\d*(?:\.\d+)?px')
+_hard=[p+': '+v for p,v in re.findall(r'(?<![-\w])((?:margin(?:-[a-z]+)?|gap|row-gap|column-gap|padding(?:-[a-z]+)?)):\s*([^;{}]+);',css) if _px.search(v)]
+ok('hard-coded px in margin/gap/padding: %d (limit 0, use --sp-N) %s'%(len(_hard),_hard[:3]), len(_hard)==0)
+_bw=re.findall(r'(?<![\w.-])[12]px\s+(?:solid|dashed|dotted)',css)
+ok('hard-coded 1px/2px border widths: %d (limit 0, use --bw / --bw-2)'%len(_bw), len(_bw)==0)
+def _top(t):
+    out=[];dp=0;cur=''
+    for ch in t:
+        cur+=ch
+        if ch=='{': dp+=1
+        elif ch=='}':
+            dp-=1
+            if dp==0: out.append(cur);cur=''
+    return out
+def _sels(t):
+    c={}
+    for b in _top(t):
+        h=re.sub(r'/\*.*?\*/','',b[:b.index('{')],flags=re.S).strip()
+        if h and not h.startswith('@'): c[h]=c.get(h,0)+1
+    return c
+_cd=_sels(open('design.css').read()); _cs=_sels(open('styles.css').read())
+_rep=sum(1 for v in _cs.values() if v>1)+sum(1 for v in _cd.values() if v>1); _both=len(set(_cd)&set(_cs))
+ok('selectors written more than once: %d (limit 92); in both files: %d (limit 10)'%(_rep,_both), _rep<=92 and _both<=10)
 # 3. the helpers produce the classes the CSS expects
 with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_context(service_workers='block').new_page(); errs=[]
