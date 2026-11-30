@@ -1,4 +1,4 @@
-# Sukli design and quality audit (updated 16.58)
+# Sukli design and quality audit (updated 16.59)
 
 History: first measured on the 16.50 code (audit written in 16.51), cleaned up in 16.55, bottom action bars unified in 16.55. Numbers come from `tests/ui_test_component_rules.py` (the ratchets) and a quick count script run on `design.css` + `styles.css` + `js/*.js`.
 
@@ -17,7 +17,7 @@ History: first measured on the 16.50 code (audit written in 16.51), cleaned up i
 | Selectors written more than once in the same file | not counted (171 in `styles.css`) | **90** (16.57; the rest have another rule between them that changes the same property, so merging would change the look) | 92 |
 | Hard-coded px in margin, gap, padding | many | **0**, all `--sp-N` | 0 |
 | Hard-coded 1px/2px border widths | 140+ | **0**, `--bw` / `--bw-2` | 0 |
-| Distinct `box-shadow` values | 56 | **43** (the rest are focus rings, inset and multi-layer theme art that need their own value) | none yet |
+| Distinct hard-coded shadow values (box-shadow, text-shadow, drop-shadow) outside the token blocks | 56 | **0** (v16.59: all are tokens: `--sh-*`, `--ring-1..4` with `--ring-c`, `--ic-sh-*`, `--fx-*`) | `ui_test_component_rules.py` |
 | "v16.N" override blocks appended to `design.css` | 19 | 28 | none yet |
 | Hand-written buttons, field labels, raw hex colours | 0 | 0 | 0 |
 
@@ -54,3 +54,7 @@ Method for merging: for every selector written more than once, the rules were co
 
 ## 8. 16.58 switches
 Two switch designs remain, on purpose: the sliding `.t1seg` (Theme 1) and the pill-style `.segm` / `.segi` (everything that used to be a plain `.seg`, built by `seg()` in `js/components.js`). The plain `.seg` switch and its size variants were removed (60 CSS rules). The entry form hides empty rows (`#entry > :empty`) so a hidden row can no longer push the form down on Transfer.
+
+
+## 9. 16.59 shadows
+Shadow tokens live in `design.css`. Those that read a per-element colour (`--ring-c`, `--c`) are declared on `*` so each element works out its own value; the rest are on `:root`. To change a shadow, change the token. A new test fails if a rule outside the token blocks writes its own shadow.

@@ -70,7 +70,9 @@ export function classCard(db, ym) {
   return `<ul class="calfacts">${['need', 'want', 'luxury'].map(row).join('')}</ul><p class="hint">Needs are essentials (food at home, bills, transport, health). Wants and luxury are the ones to watch. Change a category's kind in Budget setup.</p>`;
 }
 // after saving an entry: say so if it just pushed something past the warning line
-export function newAlertsSince(before, after) { const had = new Set(before.map((x) => x.key)); return after.filter((x) => !had.has(x.key)); }
+// an alert is new when its budget was not in the list before, or it has just got worse (near the limit -> over it); a budget that was already over is not announced again
+const alertState = (x) => `${x.key}|${x.over ? 'over' : 'near'}`;
+export function newAlertsSince(before, after) { const had = new Set(before.map(alertState)); return after.filter((x) => x.key && !had.has(alertState(x)) && (x.over || !before.some((y) => y.key === x.key))); }
 
 // what each category usually costs per month: the average of the last 3 months that had any spending, and a round amount just above it
 export function usualByCat(db) {

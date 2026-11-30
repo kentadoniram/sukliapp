@@ -209,6 +209,36 @@ li.ohr,
 :root { --sp-0: 2px; --sp-1: 4px; --sp-2: 6px; --sp-3: 8px; --sp-4: 10px; --sp-5: 12px; --sp-6: 16px; --sp-7: 20px; --sp-8: 24px; --sp-9: 32px; --sp-10: 40px; }
 
 /* ---- 5. Shadows used by more than one component, and colours used by more than one component ---- */
+:root {
+  --ring-c: var(--line);
+  --ring-still: 0 0 0 0 color-mix(in srgb, var(--line) 55%, transparent); --ring-pulse: 0 0 0 9px transparent;
+  --ring-c: var(--line);
+  --sh-inset: inset 0 1px 3px color-mix(in srgb, var(--ink) 14%, transparent);
+  --sh-lift: 0 1px 3px color-mix(in srgb, var(--ink) 26%, transparent);
+  --sh-side: 8px 0 30px color-mix(in srgb, var(--ink) 26%, transparent);
+  --sh-edge: 0 2px 0 color-mix(in srgb, var(--ink) 22%, transparent), inset 0 0 0 var(--bw-2) color-mix(in srgb, var(--on-color) 22%, transparent);
+  --sh-bar: 0 3px 6px color-mix(in srgb, var(--ink) 26%, transparent), inset 0 1px 0 color-mix(in srgb, var(--on-color) 45%, transparent);
+  --sh-bar-now: 0 4px 9px color-mix(in srgb, var(--ink) 32%, transparent), inset 0 1px 0 color-mix(in srgb, var(--on-color) 50%, transparent);
+  --sh-navon: inset 3px 0 0 var(--line), var(--sh-lift);
+  --fx-line: drop-shadow(0 3px 3px color-mix(in srgb, var(--ink) 26%, transparent));
+  --fx-dot: drop-shadow(0 3px 4px color-mix(in srgb, var(--ink) 36%, transparent));
+  --ic-sh-sticker: 2px 2px 0 var(--ink);
+  --ic-ds-gradient: drop-shadow(0 1.5px 1px color-mix(in srgb, var(--ink) 30%, transparent));
+  --ic-ds-clay: drop-shadow(0 1.5px 1px color-mix(in srgb, var(--ink) 25%, transparent));
+}
+/* these read a colour that is set on the element itself (--ring-c, --c), so they are worked out on each element, not once on :root */
+*, *::before, *::after {
+  --ring-1: 0 0 0 var(--bw) var(--ring-c);
+  --ring-2: 0 0 0 var(--bw-2) var(--ring-c);
+  --ring-3: 0 0 0 3px var(--ring-c);
+  --ring-4: 0 0 0 4px var(--ring-c);
+  --sh-bar-tint: 0 7px 9px -3px color-mix(in srgb, var(--c) 45%, transparent), 0 3px 5px color-mix(in srgb, var(--ink) 16%, transparent);
+  --sh-bar-tint-now: 0 8px 11px -3px color-mix(in srgb, var(--c) 55%, transparent), 0 3px 6px color-mix(in srgb, var(--ink) 20%, transparent);
+  --ic-sh-gradient: 0 5px 10px -4px color-mix(in srgb, var(--c) 70%, transparent), inset 0 1px 0 color-mix(in srgb, var(--on-color) 55%, transparent), inset 0 -2px 3px color-mix(in srgb, var(--ink) 18%, transparent);
+  --ic-sh-clay: 0 5px 8px -4px color-mix(in srgb, var(--c) 65%, transparent), inset -2px -3px 6px color-mix(in srgb, var(--ink) 22%, transparent), inset 2px 3px 5px color-mix(in srgb, var(--on-color) 45%, transparent);
+  --ic-sh-glass: 0 3px 8px -5px var(--c), inset 0 1px 0 color-mix(in srgb, var(--on-color) 45%, transparent);
+  --ic-ds-glass: drop-shadow(0 2px 2px color-mix(in srgb, var(--c) 40%, transparent));
+}
 :root { --sh-float: 0 4px 14px rgba(0,0,0,.28); --sh-glow: 0 6px 18px rgba(30, 90, 160, .14); --sh-soft: 0 2px 8px rgba(20, 40, 90, .08); --sh-xs: 0 1px 2px rgba(0,0,0,.04); --sh-pop: 0 6px 20px rgba(0,0,0,.22); --sh-chip: 0 2px 8px rgba(22, 32, 42, .06); --sh-fab: 0 4px 14px rgba(0,0,0,.2); --sh-menu: 0 6px 20px rgba(0,0,0,.28); --sh-panel: 0 12px 32px rgba(22, 32, 42, .18);
   --on-color: #FFFFFF; --ok-ink: #1F6B38; --amber: #D49A1A; --amber-ink: #8A5F00; --bad-ink: #A02A1D; --ok-strong: #1A7F4B; --warn-ink: #9A5B00; --on-bright: #0E141A; --alert: #D64545; --teal-ink: #0F6E6E; --navy: #1D4E89; --amber-dark: #B36B00; --bad-fixed: #B3261E;
   /* near-duplicates kept apart on purpose until a designer decides (ambers: --amber-ink, --warn-ink, --amber-dark) */ }
@@ -723,7 +753,7 @@ li.ohr,
 #adjf .taxrow input { flex: 1 1 auto; min-width: 0; }
 
 /* v16.37: suggestion list drawn by the app (js/suggest.js) instead of the phone's own strip */
-.sgpop { position: fixed; z-index: 90; background: var(--sheet); border: var(--bw) solid var(--rule); border-radius: var(--r-m); box-shadow: 0 6px 20px color-mix(in srgb, var(--ink) 20%, transparent); padding: var(--sp-2); display: grid; gap: var(--sp-1); max-height: 40vh; overflow-y: auto; }
+.sgpop { position: fixed; z-index: 90; background: var(--sheet); border: var(--bw) solid var(--rule); border-radius: var(--r-m); box-shadow: var(--sh-pop); padding: var(--sp-2); display: grid; gap: var(--sp-1); max-height: 40vh; overflow-y: auto; }
 
 .sgopt { all: unset; box-sizing: border-box; display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3); min-height: var(--h-34); padding: var(--sp-2) var(--sp-4); border-radius: var(--r-s); cursor: pointer; font-size: var(--fz-14); color: var(--ink); }
 
@@ -938,21 +968,21 @@ input[type=checkbox], .check input, #adjf .chk input[type=checkbox], #adjf .chec
 
 :is(html[data-icstyle="duotone"] [data-ic]:not([data-pv]), [data-ic][data-pv="duotone"]) > svg.cico { fill: color-mix(in srgb, var(--c) 30%, transparent); stroke-width: 1.7; }
 
-:is(html[data-icstyle="gradient"] [data-ic]:not([data-pv]), [data-ic][data-pv="gradient"]) { background: linear-gradient(145deg, color-mix(in srgb, var(--c) 70%, var(--on-color)), var(--c) 55%, color-mix(in srgb, var(--c) 75%, var(--ink))) !important; border-radius: 32% !important; position: relative; box-shadow: 0 5px 10px -4px color-mix(in srgb, var(--c) 70%, transparent), inset 0 1px 0 color-mix(in srgb, var(--on-color) 55%, transparent), inset 0 -2px 3px color-mix(in srgb, var(--ink) 18%, transparent) !important; }
+:is(html[data-icstyle="gradient"] [data-ic]:not([data-pv]), [data-ic][data-pv="gradient"]) { background: linear-gradient(145deg, color-mix(in srgb, var(--c) 70%, var(--on-color)), var(--c) 55%, color-mix(in srgb, var(--c) 75%, var(--ink))) !important; border-radius: 32% !important; position: relative; box-shadow: var(--ic-sh-gradient) !important; }
 
-:is(html[data-icstyle="gradient"] [data-ic]:not([data-pv]), [data-ic][data-pv="gradient"]) > svg.cico { filter: drop-shadow(0 1.5px 1px color-mix(in srgb, var(--ink) 30%, transparent)); }
+:is(html[data-icstyle="gradient"] [data-ic]:not([data-pv]), [data-ic][data-pv="gradient"]) > svg.cico { filter: var(--ic-ds-gradient); }
 
-:is(html[data-icstyle="sticker"] [data-ic]:not([data-pv]), [data-ic][data-pv="sticker"]) { background: color-mix(in srgb, var(--c) 22%, var(--sheet)) !important; color: var(--ink) !important; border-radius: 26% !important; border: var(--bw-2) solid var(--ink); box-shadow: 2px 2px 0 var(--ink) !important; }
+:is(html[data-icstyle="sticker"] [data-ic]:not([data-pv]), [data-ic][data-pv="sticker"]) { background: color-mix(in srgb, var(--c) 22%, var(--sheet)) !important; color: var(--ink) !important; border-radius: 26% !important; border: var(--bw-2) solid var(--ink); box-shadow: var(--ic-sh-sticker) !important; }
 
 :is(html[data-icstyle="sticker"] [data-ic]:not([data-pv]), [data-ic][data-pv="sticker"]) > svg.cico { fill: color-mix(in srgb, var(--c) 70%, var(--sheet)); }
 
-:is(html[data-icstyle="clay"] [data-ic]:not([data-pv]), [data-ic][data-pv="clay"]) { background: radial-gradient(circle at 32% 26%, color-mix(in srgb, var(--c) 45%, var(--on-color)), var(--c) 55%, color-mix(in srgb, var(--c) 70%, var(--ink))) !important; box-shadow: 0 5px 8px -4px color-mix(in srgb, var(--c) 65%, transparent), inset -2px -3px 6px color-mix(in srgb, var(--ink) 22%, transparent), inset 2px 3px 5px color-mix(in srgb, var(--on-color) 45%, transparent) !important; }
+:is(html[data-icstyle="clay"] [data-ic]:not([data-pv]), [data-ic][data-pv="clay"]) { background: radial-gradient(circle at 32% 26%, color-mix(in srgb, var(--c) 45%, var(--on-color)), var(--c) 55%, color-mix(in srgb, var(--c) 70%, var(--ink))) !important; box-shadow: var(--ic-sh-clay) !important; }
 
-:is(html[data-icstyle="clay"] [data-ic]:not([data-pv]), [data-ic][data-pv="clay"]) > svg.cico { fill: color-mix(in srgb, var(--on-color) 18%, transparent); stroke-width: 2.1; filter: drop-shadow(0 1.5px 1px color-mix(in srgb, var(--ink) 25%, transparent)); }
+:is(html[data-icstyle="clay"] [data-ic]:not([data-pv]), [data-ic][data-pv="clay"]) > svg.cico { fill: color-mix(in srgb, var(--on-color) 18%, transparent); stroke-width: 2.1; filter: var(--ic-ds-clay); }
 
-:is(html[data-icstyle="glass"] [data-ic]:not([data-pv]), [data-ic][data-pv="glass"]) { background: linear-gradient(160deg, color-mix(in srgb, var(--c) 26%, var(--sheet)), color-mix(in srgb, var(--c) 8%, var(--sheet))) !important; color: var(--c) !important; border: var(--bw) solid color-mix(in srgb, var(--c) 35%, transparent); border-radius: 32% !important; box-shadow: 0 3px 8px -5px var(--c), inset 0 1px 0 color-mix(in srgb, var(--on-color) 45%, transparent) !important; }
+:is(html[data-icstyle="glass"] [data-ic]:not([data-pv]), [data-ic][data-pv="glass"]) { background: linear-gradient(160deg, color-mix(in srgb, var(--c) 26%, var(--sheet)), color-mix(in srgb, var(--c) 8%, var(--sheet))) !important; color: var(--c) !important; border: var(--bw) solid color-mix(in srgb, var(--c) 35%, transparent); border-radius: 32% !important; box-shadow: var(--ic-sh-glass) !important; }
 
-:is(html[data-icstyle="glass"] [data-ic]:not([data-pv]), [data-ic][data-pv="glass"]) > svg.cico { filter: drop-shadow(0 2px 2px color-mix(in srgb, var(--c) 40%, transparent)); }
+:is(html[data-icstyle="glass"] [data-ic]:not([data-pv]), [data-ic][data-pv="glass"]) > svg.cico { filter: var(--ic-ds-glass); }
 
 :is(html[data-icstyle="ring"] [data-ic]:not([data-pv]), [data-ic][data-pv="ring"]) { background: transparent !important; color: var(--c) !important; border: var(--bw-2) solid color-mix(in srgb, var(--c) 55%, transparent); box-shadow: none !important; }
 

@@ -65,6 +65,13 @@ _hard=[p+': '+v for p,v in re.findall(r'(?<![-\w])((?:margin(?:-[a-z]+)?|gap|row
 ok('hard-coded px in margin/gap/padding: %d (limit 0, use --sp-N) %s'%(len(_hard),_hard[:3]), len(_hard)==0)
 _bw=re.findall(r'(?<![\w.-])[12]px\s+(?:solid|dashed|dotted)',css)
 ok('hard-coded 1px/2px border widths: %d (limit 0, use --bw / --bw-2)'%len(_bw), len(_bw)==0)
+# v16.59 ratchet: shadows come from tokens (--sh-*, --ring-*, --ic-sh-*); no rule outside the token blocks writes its own shadow
+_sh=set()
+for _m in re.finditer(r'([^{}]+)\{([^{}]*)\}',css):
+    if _m.group(1).strip().startswith((':root {','*,')) or _m.group(1).strip()==':root': continue
+    for _d in re.finditer(r'(?<![-\w])(?:box-shadow|text-shadow|filter)\s*:\s*([^;]+)',_m.group(2)):
+        if re.search(r'\d+(?:\.\d+)?px|rgba?\(|#[0-9a-fA-F]{3,6}',_d.group(1)) and 'blur(' not in _d.group(1): _sh.add(_d.group(1).strip())
+ok('hard-coded shadow values outside the token blocks: %d (limit 0, use --sh-* / --ring-*) %s'%(len(_sh),list(_sh)[:3]), len(_sh)==0)
 def _top(t):
     out=[];dp=0;cur=''
     for ch in t:

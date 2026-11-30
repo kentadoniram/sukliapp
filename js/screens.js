@@ -47,6 +47,7 @@ import { goalBanner, savingsCard } from './savings.js';
 import { outlookCard } from './views.js';
 import { openCurrencyPicker } from './curpicker.js';
 import { backupSection } from './backup.js';
+import { saveBackupFile } from './backupfolder.js';
 import { fetchRates, ratesStatus, RATE_CREDIT, hasLive } from './rates.js';
 import { liveRate, curName, rateFor as rateFor2 } from './core.js';
 export { accounts };
@@ -1077,7 +1078,7 @@ export function settings(db) {
         <label class="btn ghost filebtn">Import CSV (Bluecoins or Sukli)<input type="file" id="file-bc" accept=".csv,text/csv" hidden></label>
         ${button({ label: 'Export Sukli CSV (all details)', kind: 'ghost', act: 'export-sukli' })}
         ${button({ label: 'Export Bluecoins CSV', kind: 'ghost', act: 'export-csv' })}
-        ${button({ label: 'Download full backup (JSON)', kind: 'ghost', act: 'export-json' })}
+        ${button({ label: 'Save backup file (JSON)', kind: 'ghost', act: 'export-json' })}
         ${button({ label: 'Share backup (save to Google Drive or Files)', kind: 'ghost', act: 'export-share' })}
         <label class="btn ghost filebtn">Restore from backup (JSON)<input type="file" id="file-json" accept=".json,application/json" hidden></label></div>
       <p class="hint">The Sukli CSV keeps everything: posted dates, billing period, tags, fees, trips, items, statement and platform details. Only Sukli reads it back; use the Bluecoins CSV for Bluecoins. Importing the same file twice is safe: entries already here are skipped.</p></section>
@@ -1213,7 +1214,16 @@ ACT['fb-test'] = () => {
     : v ? `This is iOS ${v.major}.${v.minor}. If you felt nothing: Settings › Sounds & Haptics › System Haptics must be on, and Safari only ticks inside a tap. Try the real switch below.`
     : 'If you felt nothing: this browser may not support vibration. On iPhone, turn on Settings › Sounds & Haptics › System Haptics.', { ms: 11000 });
 };
-ACT['export-json'] = () => download(`sukli-backup-${fileStamp()}.json`, JSON.stringify({ ...get(), settings: { ...get().settings, driveClientId: '' } }), 'application/json');
+// saves into the remembered folder when there is one (see backupfolder.js); otherwise a save dialog that opens at the last place used, otherwise a plain download. Returns false when the person cancelled.
+ACT['export-json'] = async () => {
+  const name = `sukli-backup-${fileStamp()}.json`, json = JSON.stringify({ ...get(), settings: { ...get().settings, driveClientId: '' } });
+  const r = await saveBackupFile(name, json);
+  if (r.where === 'cancel') return false;
+  if (r.where === 'folder') toast(`Backup saved to "${r.folder}".`);
+  else if (r.where === 'picker') toast('Backup saved.');
+  else download(name, json, 'application/json');
+  return true;
+};
 ACT.exclude = (el) => commit((d) => {
   const set = new Set(d.settings.excludeGroups);
   el.checked ? set.add(el.dataset.g) : set.delete(el.dataset.g);

@@ -31,7 +31,7 @@ with sync_playwright() as p:
         pg.evaluate("document.querySelectorAll('.scrim').forEach(e=>e.remove())")
     pg.evaluate("import('/js/trades.js').then(m=>m.openTrade({side:'buy'}))"); pg.wait_for_timeout(800)
     pg.click('[data-fm=fixed]'); pg.wait_for_timeout(300)
-    ok('fee and fee responsibility are segmented controls', pg.locator('.t1seg [data-fm]').count() == 3 and pg.locator('.t1seg [data-resp]').count() == 3)
+    ok('fee and fee responsibility are segmented controls', pg.locator('.segm [data-fm]').count() == 3 and pg.locator('.segm [data-resp]').count() == 3)
     ok('no plain .seg switch left in the DOM', pg.evaluate("document.querySelectorAll('.seg').length") == 0)
     ok('no page errors %s' % errs, not errs)
     b.close()

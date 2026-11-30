@@ -11,6 +11,7 @@ SETUP="""async()=>{const c=await import('/js/core.js');const d=c.get();
   db.settings.bills=[{id:'t-bill',name:'Test Phone Bill',amount:900,due:add(1),every:'month',left:0}];
   const cat=db.categories.find(x=>!x.deleted&&x.kind==='expense');
   db.budgets.push({id:'t-bud',cat:cat.id,amount:1,off:false});
+  db.txs.push({id:'t-spend',kind:'expense',amount:50,cur:db.settings.base,acct:bank.id,cat:cat.id,date:tdy+' 09:00:00',updatedAt:Date.now()});
  });
  return true}"""
 with sync_playwright() as p:
