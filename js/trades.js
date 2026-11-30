@@ -14,14 +14,14 @@ import { TOP_TOKENS, ensureAsset, ensureUsdt } from './tokens.js';
 import { openDatePicker } from './datepicker.js';
 import { tradeFacts } from './tradefacts.js';
 
-import { bgStyle, selStyle } from './dyn.js';
+import { bgStyle } from './dyn.js';
 const money = (n, cur = HOME) => fmt(n, cur);
 const num = (v) => { const n = parseFloat(String(v == null ? '' : v).replace(/,/g, '')); return Number.isFinite(n) ? n : 0; };
 const live = (l) => l.filter((x) => !x.deleted && !x.archived);
 const r6 = (n) => Math.round(n * 1e6) / 1e6;
 
 // the Theme 1 sliding segmented control (.t1seg), with a data-<name> on each slot so the form can read it
-const t1Seg = (name, options, value, aria) => `<div class="t1seg wide" role="group" aria-label="${esc(aria)}" data-sel="${options.findIndex((o) => o.value === value)}"${selStyle(options.length, Math.max(0, options.findIndex((o) => o.value === value)))}>${options.map((o) => button({ html: esc(o.label), kind: 'plain', cls: `t1s-slot${o.value === value ? ' on' : ''}`, pressed: o.value === value, attr: { [`data-${name}`]: o.value, ...(o.title ? { title: o.title } : {}) } })).join('')}</div>`;
+const t1Seg = (name, options, value, aria) => seg({ options: options.map((o) => ({ ...o, attr: { [`data-${name}`]: o.value, ...(o.title ? { title: o.title } : {}) } })), value, aria });
 const COIN = { BTC: ['#F7931A', '₿'], ETH: ['#627EEA', 'Ξ'], USDT: ['#26A17B', '₮'], USDC: ['#2775CA', '$'], BNB: ['#F0B90B', 'B'], SOL: ['#9945FF', 'S'], XRP: ['#23292F', 'X'], DOGE: ['#C2A633', 'Ð'] };
 const coinBadge = (cur) => { const [c, g] = COIN[cur] || ['#6B7886', String(cur || '?')[0]]; return `<span class="tr-coin"${bgStyle(c)} aria-hidden="true">${esc(g)}</span>`; };
 const shortQty = (n) => (+n || 0).toLocaleString('en-US', { maximumFractionDigits: 8 });

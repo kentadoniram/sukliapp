@@ -2820,7 +2820,7 @@ img.cimg { width: 100%; height: 100%; border-radius: inherit; object-fit: cover;
 
 .iadj input, .taxrow input { height: var(--h-42); box-sizing: border-box; border-radius: var(--r-ctl); min-width: 0; width: 100%; }
 
-.iadj .segm, .iadj .t1seg.tfull, .taxrow .segm, .taxrow .t1seg.tfull { margin: 0; }
+.iadj .segm, .iadj .t1seg, .taxrow .segm, .taxrow .t1seg { margin: 0; }
 
 .taxrow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--sp-3); align-items: center; }
 
@@ -2918,13 +2918,13 @@ img.cimg { width: 100%; height: 100%; border-radius: inherit; object-fit: cover;
 .tokrow .ramt small { white-space: nowrap; }
 
 /* segmented control, any number selected (components.js segChoice): rounded outer corners; the selected segment is a rounded pill */
-.segm { --ct-shadow: none; --ct-pad: var(--sp-1); --ct-r: var(--r-l); --ct-bd: transparent; --ct-bg: var(--rule); display: flex; flex-wrap: nowrap; gap: 0; margin: var(--sp-2) 0 var(--sp-4); padding: var(--ct-pad); border: 0; border-radius: var(--ct-r); background: var(--ct-bg); box-shadow: inset 0 1px 2px rgba(20, 40, 90, .14); }
+.segm { --ct-shadow: none; --ct-pad: var(--sp-1); --ct-r: var(--r-l); --ct-bd: var(--rule); --ct-bg: var(--sheet); display: flex; flex-wrap: nowrap; gap: var(--sp-1); margin: var(--sp-2) 0 var(--sp-4); padding: var(--ct-pad); border: var(--bw) solid var(--ct-bd); border-radius: var(--ct-r); background: var(--ct-bg); }
 
-.segm > button, .segi { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; min-height: var(--h-36); min-width: 0; padding: 0 var(--sp-3); border: 0; border-radius: var(--r-m); background: transparent; color: var(--ink2); font: inherit; font-weight: 650; text-align: center; cursor: pointer; white-space: nowrap; }
+.segm > button, .segi { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; min-height: var(--h-36); min-width: 0; padding: 0 var(--sp-3); border: 0; border-radius: var(--r-m); background: transparent; color: var(--ink2); font: inherit; font-weight: 600; text-align: center; cursor: pointer; white-space: nowrap; }
 
-.segm > button.on, .segi.on { background: var(--card-bg, var(--sheet)); color: var(--ink); font-weight: 750; box-shadow: 0 1px 3px rgba(20, 40, 90, .28), 0 0 0 .5px rgba(20, 40, 90, .08); }
+.segm > button.on, .segi.on { background: var(--line); color: var(--line-ink); font-weight: 700; }
 
-.segm > button:focus-visible, .segi:focus-visible { outline: var(--bw-2) solid var(--accent); outline-offset: 1px; }
+.segm > button:focus-visible, .segi:focus-visible { outline: var(--bw-2) solid var(--line); outline-offset: 1px; }
 
 .segm > button small, .segi small { opacity: .75; font-weight: 500; }
 
@@ -3731,8 +3731,6 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 .avgcard { padding: var(--sp-9) var(--sp-6) var(--sp-5); gap: var(--sp-0); }
 
 .avgcard .avghead { gap: var(--sp-4); flex-wrap: wrap; }
-
-.t1seg.tfull { display: grid; width: 100%; margin: var(--sp-2) 0 var(--sp-4); }
 
 .t1seg { position: relative; display: inline-grid; grid-template-columns: repeat(var(--n, 3), 1fr); padding: var(--sp-1); border-radius: var(--r-l); background: var(--rule); box-shadow: inset 0 1px 2px rgba(20, 40, 90, .14); }
 

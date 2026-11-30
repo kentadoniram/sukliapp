@@ -54,10 +54,10 @@ with sync_playwright() as p:
     else: ok('(no performance block for this data)', True)
     # 4. fee toggle
     pg.evaluate("async()=>{const t=await import('/js/trades.js');t.openTrade({});}"); pg.wait_for_timeout(600)
-    ok('fee toggle is the .t1seg', pg.locator('.tr-fee .t1seg').count() >= 1 and pg.locator('.tr-fee .t1seg [data-fm]').count() == 3)
+    ok('fee toggle is the pill-style segmented control', pg.locator('.tr-fee .segm').count() >= 1 and pg.locator('.tr-fee .segm [data-fm]').count() == 3)
     pg.click('[data-fm=fixed]'); pg.wait_for_timeout(200)
-    ok('selected slot is marked and the pill moves', pg.locator('[data-fm=fixed].on').count() == 1 and pg.locator('.tr-fee .t1seg').first.get_attribute('data-sel') == '2')
-    ok('fee responsibility is a .t1seg too', pg.locator('.tr-fee .t1seg [data-resp]').count() == 3)
+    ok('selected part is marked', pg.locator('[data-fm=fixed].on').count() == 1)
+    ok('fee responsibility is a pill-style segmented control too', pg.locator('.tr-fee .segm [data-resp]').count() == 3)
     # 6. value format
     r = pg.evaluate("""async()=>{const m=await import('/js/tradefacts.js');const db={accounts:[{id:'a',cur:'BTC'}],settings:{},txs:[]};const f=m.tradeFacts(db,{trade:{side:'buy',asset:'a',qty:1,paidCur:'USDC',paidAmt:21.53,valueHome:1362.83},date:'2026-11-01'});return [f.homeText,f.rateText]}""")
     ok('value line reads "≈ ₱… · @ ₱…" %s' % r, r[0].startswith('≈ ₱1,362.83') and r[1] == '@ ₱63.30' or r[1].startswith('@ ₱'))

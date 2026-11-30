@@ -18,10 +18,14 @@ export function button({ label = '', html = null, kind = 'secondary', size = '',
   return `<button type="${submit ? 'submit' : 'button'}"${cls ? ` class="${cls}"` : ''}${aria || (kind === 'icon' ? label : '') ? ` aria-label="${esc(aria || label)}"` : ''}${dataOf({ ...rest, pressed })}>${lab}</button>`;
 }
 
-// seg({ options: [{ label, value, title }], value, e|act|data, aria, cls }): THE segmented control. Equal parts; one pill slides under the chosen part (none chosen = pill hidden).
-export function seg({ options = [], value, e, act, data, aria = '', cls = '', pack = (v) => v } = {}) {
-  const idx = options.findIndex((o) => o.value === value);
-  return `<div class="t1seg wide tfull ${cls}" role="group"${aria ? ` aria-label="${esc(aria)}"` : ''} data-sel="${idx}"${selStyle(options.length, Math.max(0, idx))}>${options.map((o) => button({ html: esc(o.label), kind: 'plain', cls: `t1s-slot ${o.value === value ? 'on' : ''}`, e, act, data, v: pack(o.value), pressed: o.value === value, title: o.title, attr: o.attr })).join('')}</div>`;
+// seg({ options: [{ label, value, title }], value, e|act|data, aria, cls, t1 }): a switch with one option on, equal widths, drawn as the pill-style segmented control (.segm).
+// t1: true → under Theme 1 the same switch is drawn as the sliding .t1seg instead
+export function seg({ options = [], value, e, act, data, aria = '', cls = '', pack = (v) => v, t1 = false } = {}) {
+  if (t1 && look().design !== 'legacy') {
+    const idx = options.findIndex((o) => o.value === value);
+    return `<div class="t1seg ${cls}" role="group"${aria ? ` aria-label="${esc(aria)}"` : ''} data-sel="${idx}"${selStyle(options.length, Math.max(0, idx))}>${options.map((o) => button({ html: esc(o.label), kind: 'plain', cls: `t1s-slot ${o.value === value ? 'on' : ''}`, e, act, data, v: pack(o.value), pressed: o.value === value, title: o.title, attr: o.attr })).join('')}</div>`;
+  }
+  return `<div class="segm ${cls}" role="group"${aria ? ` aria-label="${esc(aria)}"` : ''}>${options.map((o) => segChoice({ label: o.label, on: o.value === value, e, act, data, v: pack(o.value), title: o.title, attr: o.attr, aria: o.aria || '' })).join('')}</div>`;
 }
 
 // toggle({ label, on, e|act, v }): a small pill that is on or off

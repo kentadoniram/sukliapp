@@ -47,7 +47,7 @@ with sync_playwright() as p:
     pg.evaluate("document.querySelectorAll('.scrim').forEach(e=>e.remove())")
     pg.evaluate("""async()=>{const a=await import('/js/appearance.js');a.setLook({design:'legacy'});const m=await import('/js/entry.js');m.openEntry({});return true}"""); pg.wait_for_selector('#f-amount'); pg.wait_for_timeout(400)
     pg.fill('#f-amount','1000'); pg.click('.adjlink'); pg.wait_for_selector('#aj-base'); pg.wait_for_timeout(200)
-    ok('legacy uses the same segmented control', pg.locator('#aj-tseg .t1seg').count()==1)
+    ok('legacy uses the pill-style segmented control', pg.locator('#aj-tseg .segm').count()==1 and pg.locator('#aj-tseg .t1seg').count()==0)
     ok('no page errors %s'%errs, not errs)
     b.close()
 print('\n%d/%d passed'%(sum(res),len(res))); raise SystemExit(0 if all(res) else 1)
