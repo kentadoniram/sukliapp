@@ -3,6 +3,7 @@
 import { button, textField, selectField } from './components.js';
 import { get, commitQuiet } from './core.js';
 import { ACT, esc } from './ui.js';
+import { folderName, folderSupported, loadFolder } from './backupfolder.js';
 
 const DEF = { mode: 'daily', time: '20:00' };
 export const backupCfg = (db) => ({ ...DEF, ...(db.settings.backupRemind || {}) });
@@ -29,6 +30,7 @@ function nudge() {
   document.body.appendChild(el);
 }
 export function initBackup() {
+  loadFolder().then((h) => { if (h) window.dispatchEvent(new Event('sukli-render')); });   // the remembered folder (backupfolder.js)
   const orig = ACT['export-json'];
   ACT['export-json'] = (...a) => { if (orig) orig(...a); commitQuiet((d) => { d.settings.lastLocalBackup = Date.now(); }); nudge(); };
   ACT['backup-later'] = () => { commitQuiet((d) => { d.settings.backupSnooze = Date.now() + 3 * 3600e3; }); nudge(); };
@@ -45,5 +47,7 @@ export const backupSection = (db) => {
   const c = backupCfg(db), last = db.settings.lastLocalBackup;
   return `<section><h2>Backup Reminder</h2><p class="hint">${last ? 'Last download: ' + esc(new Date(last).toLocaleString()) + '. ' : 'No backup downloaded yet. '}A reminder appears when the app is open after the time you choose.</p>
     <div class="bkrow">${selectField({ label: 'Remind me', cls: 'inline', aria: null, attr: { 'data-bk': 'mode' }, optionsHtml: [['daily', 'Every day'], ['weekly', 'Every week'], ['off', 'Never']].map(([v, l]) => `<option value="${v}" ${c.mode === v ? 'selected' : ''}>${l}</option>`).join('') })}
-    ${textField({ label: 'At', type: 'time', value: c.time, cls: 'inline', attr: { 'data-bk': 'time', 'data-noclear': '1' } })}</div></section>`;
+    ${textField({ label: 'At', type: 'time', value: c.time, cls: 'inline', attr: { 'data-bk': 'time', 'data-noclear': '1' } })}</div>
+    <div id="bkfolder" class="bkrow"><p class="hint">${folderName() ? `Backups are saved to the folder <b>${esc(folderName())}</b>.` : folderSupported() ? 'No backup folder chosen. Choose one (for example a Google Drive folder) and every backup goes straight into it.' : 'This browser cannot remember a folder. Use Save backup file or Share.'}</p>
+      ${folderSupported() ? button({ label: folderName() ? 'Change folder' : 'Choose backup folder', kind: 'ghost', act: 'backup-folder' }) : ''}${folderName() ? button({ label: 'Forget folder', kind: 'ghost', act: 'backup-folder-forget' }) : ''}</div></section>`;
 };

@@ -4615,3 +4615,18 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 .dsel-tiles .dsel-i.on { background: color-mix(in srgb, var(--iv-rec) 18%, transparent); color: var(--iv-rec); }
 
 .dt-ic { font-size: var(--fz-20); }
+/* Crypto Loan (Overview of an exchange) */
+.cloan { display: flex; flex-direction: column; gap: var(--sp-3); margin: var(--sp-4) 0; padding: var(--sp-5); border: var(--bw) solid var(--rule); border-radius: var(--r-card); background: var(--sheet); }
+.cloan .clhead, .clrow { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); }
+.clrow { padding: var(--sp-3) 0; border-top: var(--bw) solid var(--rule); }
+.clrow .rmain { display: flex; flex-direction: column; min-width: 0; }
+.clrow .ramt { display: flex; align-items: center; gap: var(--sp-3); flex: 0 0 auto; }
+.clrow.bad { border-left: var(--bw-2) solid var(--bad); padding-inline-start: var(--sp-3); }
+.ltvchip { display: inline-flex; align-items: center; min-height: var(--h-chip); padding: 0 var(--sp-4); border-radius: var(--r-pill); border: var(--bw) solid var(--rule); font-size: var(--fz-12); font-weight: 700; }
+.ltvchip.bad { color: var(--bad); border-color: var(--bad); background: color-mix(in srgb, var(--bad) 12%, transparent); }
+.clwarn { color: var(--bad); font-size: var(--fz-12); font-weight: 600; margin: var(--sp-0); }
+.clcoll { display: flex; align-items: center; gap: var(--sp-3); margin: var(--sp-2) 0; }
+.clcoll select { flex: 1 1 auto; min-width: 0; }
+.clcoll input { flex: 1 1 auto; min-width: 0; width: 40%; }
+.clsum { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-3); }
+.clclosed summary { cursor: pointer; font-size: var(--fz-12); }

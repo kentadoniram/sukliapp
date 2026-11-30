@@ -371,7 +371,7 @@ export const stamp = (rec) => { rec.updatedAt = Date.now(); return rec; };
 export const live = (arr) => arr.filter((x) => !x.deleted);
 // Investments are Platform (Binance, Bybit, KuCoin…) > wallet inside it (Spot, Funding, Futures, Margin, Earn) > asset (BTC, USDT, SOL).
 // One account is one asset in one wallet of one platform. accLabel always says where it is, whatever the account was named.
-export const WALLETS = ['Spot', 'Margin', 'Futures', 'Options', 'Earn', 'Funding', 'ETF', 'TradFi', 'Other'];
+export const WALLETS = ['Spot', 'Margin', 'Futures', 'Options', 'Earn', 'Loan', 'Funding', 'ETF', 'TradFi', 'Other'];
 // what each trading account inside a platform is for (a platform such as Binance, Bitget or Bybit has several; the same coin can sit in more than one)
 export const WALLET_INFO = {
   Spot: 'Spot: buy and sell coins directly, with your own money and no borrowing.',
@@ -382,6 +382,7 @@ export const WALLET_INFO = {
   Options: 'Options: trade option contracts (the right to buy or sell at a set price). Risky.',
   ETF: 'ETF: exchange-traded fund products offered by the platform.',
   TradFi: 'TradFi: traditional-finance products such as stocks, indices, gold and forex contracts.',
+  Loan: 'Loan: coins locked as collateral for a Crypto Loan. They return to Spot when the loan is repaid.',
   Other: 'Other: any other account or product on the platform.',
 };
 export const walletOf = (a) => (a && a.exchange ? a.wallet || 'Spot' : '');
