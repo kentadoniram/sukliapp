@@ -25,7 +25,7 @@ with sync_playwright() as p:
     SET("g.freq='daily';g.last='';g.on=false"); reopen(); ok('switched off: nothing appears', pg.locator('.glancesheet').count()==0)
     SET("g.on=true;g.last='';g.topics={spending:false,bills:false,invest:false,goals:false,trends:false}"); reopen(); ok('every topic off: nothing appears', pg.locator('.glancesheet').count()==0)
     SET("g.topics={spending:true,bills:true,invest:true,goals:true,trends:true};g.last='';g.log={}"); reopen()
-    kind=pg.evaluate("document.querySelector('[data-g=mute]').dataset.k"); pg.click('[data-g=mute]'); pg.wait_for_timeout(300)
+    pg.wait_for_selector('[data-g=mute]', timeout=8000); kind=pg.evaluate("document.querySelector('[data-g=mute]').dataset.k"); pg.click('[data-g=mute]'); pg.wait_for_timeout(300)
     ok('Stop showing: that kind is remembered and the card closes', pg.locator('.glancesheet').count()==0 and pg.evaluate("window.sukli.get().settings.glance.mute['%s']"%kind))
     SET("g.last=''"); reopen(); shown=[]
     for i in range(6):

@@ -78,6 +78,20 @@ for _m in re.finditer(r'([^{}]+)\{([^{}]*)\}',css):
     if _m.group(1).strip().startswith((':root {','*,')) or _m.group(1).strip()==':root': continue
     for _d in re.finditer(r'(?<![-\w])(?:min-|max-)?(?:width|height)\s*:\s*([^;]+)',_m.group(2)): _box+=len(re.findall(r'(?<![\w.-])\d+(?:\.\d+)?px',_d.group(1)))
 ok('hard-coded px in width/height/min/max: %d (limit 30, use var(--box-N); lower it each release)'%_box, _box<=30)
+# v16.65 ratchets: overlays, layers, motion, offsets and font px all come from tokens in design.css
+_body=''
+for _m in re.finditer(r'([^{}@]+)\{([^{}]*)\}',re.sub(r'/\*.*?\*/','',css,flags=re.S)):
+    if _m.group(1).strip().startswith((':root','*')): continue
+    _body+=_m.group(2)+';\n'
+_cnt=lambda rx: len(re.findall(rx,_body))
+_nums={
+ 'rgb()/rgba() outside tokens': _cnt(r'(?<![-\w])rgba?\('),
+ 'numeric z-index': len([v for v in re.findall(r'z-index\s*:\s*([^;]+)',_body) if v.strip() not in ('0','auto','-1') and 'var(' not in v]),
+ 'duration literals in transition/animation': len([x for d in re.findall(r'(?<![-\w])(?:transition|animation)(?:-duration|-delay)?\s*:\s*([^;]+)',_body) for x in re.findall(r'(?<![\w.-])\.?\d*\.?\d+m?s\b(?![-\w])',re.sub(r'var\([^)]*\)','',d)) if x not in ('0s','0ms')]),
+ 'cubic-bezier outside tokens': _cnt(r'cubic-bezier\('),
+ 'px in top/left/right/bottom/inset': len([1 for d in re.findall(r'(?<![-\w])(?:top|left|right|bottom|inset(?:-inline|-block)?)\s*:\s*([^;]+)',_body) for x in re.findall(r'(?<![\w.-])-?[1-9]\d*(?:\.\d+)?px',d)]),
+ 'px in font-size/line-height': len([1 for d in re.findall(r'(?<![-\w])(?:font-size|line-height)\s*:\s*([^;]+)',_body) for x in re.findall(r'(?<![\w.-])\d+(?:\.\d+)?px',d)])}
+for _k,_v in _nums.items(): ok('%s: %d (limit 0; use the tokens in design.css)'%(_k,_v), _v==0)
 _hx=re.compile(r'#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b(?![\w-])'); _HEX_OK={'js/palette.js':10**9,'js/appearance.js':165,'js/platicons.js':51}   # the last two are still to be moved into palette.js
 _bad={f:len(_hx.findall(t)) for f,t in js.items() if len(_hx.findall(t))>_HEX_OK.get(f,0)}
 ok('hex colours written outside js/palette.js (above the allowance): %s (limit none)'%_bad, not _bad)

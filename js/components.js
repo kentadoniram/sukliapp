@@ -90,6 +90,18 @@ export function card({ body = '', cls = '', tone = '', design = '', kind = '', t
   return `<${tag} class="ui-card${tone ? ' ui-card--' + tone : ''}${CARD_DESIGNS.includes(design) ? ' ui-card--' + design : ''}${CARD_KINDS.includes(kind) ? ' ' + kind : ''}${cls ? ' ' + cls : ''}"${a}>${body}</${tag}>`;
 }
 
+// Shared blocks for lists of records (loans, deposits, debts...). New screens use these instead of adding their own classes.
+// statTile: one figure with a caption (the existing .tile, never a button here); statTiles puts two or three side by side.
+export const statTile = ({ label = '', value = '', sub = '', tone = '' } = {}) => card({ kind: 'tile', tag: 'div', cls: 'static', body: `<span>${esc(label)}</span><b${tone ? ` class="${esc(tone)}"` : ''}>${value}</b>${sub ? `<small class="muted">${sub}</small>` : ''}` });
+export const statTiles = (list) => `<div class="tiles">${list.map(statTile).join('')}</div>`;
+// listRow: title (left) and an aside such as a chip (right), then one small line per fact, then the actions. tone 'bad' draws the red edge.
+export const listRow = ({ title = '', aside = '', lines = [], actions = '', tone = '', attr = {} } = {}) => {
+  const a = Object.entries(attr).map(([k, v]) => ` ${k}="${String(v).replace(/"/g, '&quot;')}"`).join('');
+  return `<div class="lrow${tone === 'bad' ? ' lrow--bad' : ''}"${a}><div class="lrow-top"><strong>${title}</strong>${aside}</div>${lines.filter(Boolean).map((l) => `<small>${l}</small>`).join('')}${actions ? `<div class="lrow-acts">${actions}</div>` : ''}</div>`;
+};
+// sectionBlock: a heading with an optional action on the right, then the content.
+export const sectionBlock = ({ title = '', aside = '', body = '' } = {}) => `<section class="sblock"><div class="sblock-head"><h3>${esc(title)}</h3>${aside}</div>${body}</section>`;
+
 // Home and Investments are two areas of the app. This is the one switch between them, shown at the top of both (Theme 1):
 // the area you are in is filled, the other one is a link. areaSwitch('home') or areaSwitch('invest').
 export const AREAS = [['home', 'Home', 'home'], ['invest', 'Investments', 'spark']];

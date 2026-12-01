@@ -3,9 +3,9 @@ from tests.invnavhelp import go_invest
 from playwright.sync_api import sync_playwright
 R = []
 def ok(n, c): R.append(bool(c)); print(('PASS ' if c else 'FAIL ') + n)
-def expand(pg):
-    pg.wait_for_selector('.cloan')
-    if pg.locator('.cloan [data-act=cl-repay]').count() == 0 and pg.locator('[data-act=cl-toggle]').count(): pg.click('[data-act=cl-toggle]'); pg.wait_for_timeout(300)
+def expand(pg):   # open the Loan sheet from the Loan button beside the currency selector
+    if pg.locator('.cloan [data-act=cl-repay]').count() == 0:
+        pg.wait_for_selector('[data-act=cl-open]'); pg.click('[data-act=cl-open]'); pg.wait_for_selector('.cloan'); pg.wait_for_timeout(250)
 with sync_playwright() as p:
     b = p.chromium.launch(); ctx = b.new_context(viewport={'width': 402, 'height': 874}, service_workers='block'); pg = ctx.new_page(); errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
@@ -21,8 +21,9 @@ with sync_playwright() as p:
     ok('0 h at the start, 1 h at the next hour mark (08:59:59 to 09:00), 2 h at 10:00 %s' % m, m['t0'] == 0 and m['t1'] == 1 and m['t2'] == 2)
     ok('interest = collateral x ((1 + APR/(365x24))^t - 1)', abs(m['i'] - m['exp']) < 1e-15 and m['ltv'] == 80)
     go_invest(pg, 'ZzEx'); pg.wait_for_timeout(600)
-    ok('Crypto Loan section is in the Overview', pg.locator('.cloan').count() == 1 and pg.locator('[data-act=cl-new]').count() == 1)
-    pg.click('[data-act=cl-new]'); pg.wait_for_selector('#clf')
+    ok('Loan button is in the header beside the currency selector', pg.locator('.invpage [data-act=cl-open]').count() == 1 and pg.locator('.curchip').count() == 1)
+    pg.click('[data-act=cl-open]'); pg.wait_for_selector('.cloan'); ok('the Loan sheet has New loan', pg.locator('.cloan [data-act=cl-new]').count() == 1)
+    pg.click('.cloan [data-act=cl-new]'); pg.wait_for_selector('#clf')
     cols = pg.locator('#clf .clcoll select option').all_inner_texts()
     ok('collateral list holds only this platform\'s Spot coins %s' % cols, any('BTC' in x for x in cols) and any('USDC' in x for x in cols) and len(cols) <= 2)
     pg.fill('#clf [name=apr]', '10'); pg.fill('#clf [name=amt]', '1000'); pg.fill('#clf .clcoll input', '1000')
@@ -39,7 +40,7 @@ with sync_playwright() as p:
     s = pg.evaluate("""(async()=>{const c=await import('/js/core.js'),d=c.get(),b=c.balances(d),l=d.settings.cryptoLoans;const sp=d.accounts.find(a=>a.cur==='USDT'&&a.exchange==='ZzEx'&&(a.wallet||'Spot')==='Spot');
       return {n:l.length,usdt:sp&&b.get(sp.id),usdcSpot:b.get('lu'),btcSpot:b.get('lb'),loan:d.accounts.filter(a=>a.exchange==='ZzEx'&&a.wallet==='Loan').length,debt:d.accounts.filter(a=>a.type==='loan'&&a.cryptoLoan).length}})()""")
     ok('loan saved: USDT arrived, collateral left Spot %s' % s, s['n'] == 1 and abs(s['usdt'] - 900) < 1e-6 and abs(s['usdcSpot']) < 1e-6 and abs(s['btcSpot'] - 0.99) < 1e-9 and s['loan'] == 2 and s['debt'] == 1)
-    pg.wait_for_timeout(400); expand(pg); ok('open loan card is listed', pg.locator('.clrow [data-act=cl-repay]').count() == 1)
+    pg.wait_for_timeout(400); expand(pg); ok('open loan card is listed', pg.locator('.lrow [data-act=cl-repay]').count() == 1)
     # first hour is charged at once: repaying within seconds already owes it
     m = pg.evaluate("(async()=>{const l=await import('/js/cryptoloan.js'),c=await import('/js/core.js'),d=c.get(),ln=d.settings.cryptoLoans[0];const st=Date.UTC(2026,0,1,8,59,59);return {t:l.chargedHours(st,st),t2:l.chargedHours(st,Date.UTC(2026,0,1,9,0,0)),t3:l.chargedHours(st,Date.UTC(2026,0,1,10,0,0)),acc:l.accrued(d,ln,l.startMsOf(ln)).owed,p:ln.principal}})()")
     ok('first hour charged at once (t=1 at the start, 2 at the next hour mark) %s' % m, m['t'] == 1 and m['t2'] == 2 and m['t3'] == 3 and m['acc'] > m['p'])
@@ -50,7 +51,7 @@ with sync_playwright() as p:
         if sw[0] > sw[1]: print('OFFENDERS', pg.evaluate("[...document.querySelectorAll('body *')].filter(e=>e.getBoundingClientRect().right>window.innerWidth+0.4).slice(0,8).map(e=>e.tagName+'.'+e.className+' '+e.getBoundingClientRect().right)"))
         ok('no sideways overflow at %d px with the loan open %s' % (w, sw), sw[0] <= sw[1] + 2 and sw[2] <= sw[1] + 1)
     pg.set_viewport_size({'width': 402, 'height': 874})
-    ok('the loan row sits above the first coin', pg.evaluate("(()=>{const a=document.querySelector('.cloan'),b=document.querySelector('.ovlist');return !!a&&!!b&&(a.compareDocumentPosition(b)&4)>0})()"))
+    ok('the Loan button sits in the top bar, before the currency selector', pg.evaluate("(()=>{const a=document.querySelector('.loanchip'),b=document.querySelector('.curchip');return !!a&&!!b&&(a.compareDocumentPosition(b)&4)>0&&a.getBoundingClientRect().top<120})()"))
     for h in ['#/accounts', '#/debts', '#/home']:
         pg.evaluate("location.hash='%s'" % h); pg.wait_for_timeout(600)
     pg.evaluate("(async()=>{const c=await import('/js/core.js');const l=c.get().settings.cryptoLoans[0];await 0})()")
@@ -61,7 +62,7 @@ with sync_playwright() as p:
     pg.fill('[name=apr]', '12'); pg.fill('[name=when]', '2026-11-29 12:00:00'); pg.click('#cl-usave'); pg.wait_for_timeout(600)
     r = pg.evaluate("(async()=>{const c=await import('/js/core.js'),l=c.get().settings.cryptoLoans[0],m=await import('/js/cryptoloan.js');return {n:(l.snaps||[]).length,apr:l.apr,bal:(l.snaps||[])[0]&&l.snaps[0].balance,owed:m.accrued(c.get(),l).owed,err:(l.snaps||[])[0]&&m.errPct(l.snaps[0].est,l.snaps[0].balance)}})()")
     ok('snapshot saved, new APR kept, estimate restarts from 902 %s' % r, r['n'] == 1 and r['apr'] == 12 and r['bal'] == 902 and 902 <= r['owed'] < 910)
-    ok('card shows the accuracy of the estimate', 'accuracy' in pg.inner_text('.cloan'))
+    expand(pg); ok('card shows the accuracy of the estimate', 'accuracy' in pg.inner_text('.cloan')); pg.keyboard.press('Escape'); pg.evaluate("document.querySelectorAll('.scrim').forEach(e=>e.remove());document.body.classList.remove('noscroll')")
     # the interest is on the LOAN coin: 1000 USDT at 91% APR for 48 h = 1004.9985 (not on the collateral)
     m = pg.evaluate("(async()=>{const l=await import('/js/cryptoloan.js');return [1000*(1+l.growth(91,48)), l.interestOf(1000,91,48)]})()")
     ok('loan interest formula on the loan amount %s' % m, abs(m[0] - 1004.99849339) < 1e-6 and abs(m[1] - 4.99849339) < 1e-6)

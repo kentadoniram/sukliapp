@@ -21,7 +21,7 @@ import { pendingReview } from './tradereview.js';
 import { tokenPerformance, earnedUnits, openCost, earnedPred } from './tokenperf.js';
 import { apyAt } from './earn.js';
 import { PLAT_COLORS, PIE_COLORS } from './palette.js';
-import { loanSection } from './cryptoloanui.js';
+import { loanChip } from './cryptoloanui.js';
 import { button, tabs, segChoice, textField, selectField, areaSwitch } from './components.js';
 import { ensureUsdt, TRADING_WALLETS } from './tokens.js';
 import { INV, invTabs, CATS, categoryCards, levelTwo, platformCard, productCard, txList, invCalendar } from './invnav.js';
@@ -327,7 +327,7 @@ export function investments(db) {
   const unitPx = (a) => `@ ${px(homeFx(db, a.cur) || 0)}`;
   const platOverview = (list, ex) => { const by = new Map(); for (const a of list) { if (!by.has(a.cur)) by.set(a.cur, []); by.get(a.cur).push(a); }
     const rows = [...by.entries()].map(([cur, l]) => ({ cur, l, q: l.reduce((t, a) => t + (bal.get(a.id) || 0), 0), v: exSum(l) })).sort((x, y) => y.v - x.v), tot = exSum(list);
-    return `<div class="wblock" data-w="Overview"><p class="hint wtsum"><b>Overview</b> ${money(tot)} · every wallet on ${esc(ex)} added together</p>${loanSection(db, ex, money)}<div class="ovlist">${rows.map((r) => { const a0 = r.l[0], ic = assetIcon(a0, tickers), nm = (tickers[r.cur] && tickers[r.cur].ticker) || r.cur, key = `ov-${ex}-${r.cur}`; if (ui.collapsed[key] === undefined) ui.collapsed[key] = true;
+    return `<div class="wblock" data-w="Overview"><p class="hint wtsum"><b>Overview</b> ${money(tot)} · every wallet on ${esc(ex)} added together</p><div class="ovlist">${rows.map((r) => { const a0 = r.l[0], ic = assetIcon(a0, tickers), nm = (tickers[r.cur] && tickers[r.cur].ticker) || r.cur, key = `ov-${ex}-${r.cur}`; if (ui.collapsed[key] === undefined) ui.collapsed[key] = true;
       const parts = r.l.slice().sort((x, y) => val(db, y, bal.get(y.id) || 0) - val(db, x, bal.get(x.id) || 0)).map((a) => button({ html: `<span class="rmain"><strong>${esc(walletOf(a) || 'Other')}</strong><small>${qty(bal.get(a.id) || 0, a.cur)}</small></span><span class="ramt"><b>${priced(db, a) ? money(val(db, a, bal.get(a.id) || 0)) : '<small class="muted">no price</small>'}</b></span>`, kind: 'plain', cls: 'row acct hold ovpart', act: 'acct', attr: { 'data-id': a.id } })).join('');
       return `<div class="ovrow">${coll(key, `<i class="badge sm ${ic.coin ? 'coinbadge' : ''}"${bgStyle(ic.coin ? 'transparent' : ic.manual ? groupColor(a0.type) : 'var(--xfer)')}>${ic.html}</i> <span class="ovname"><b>${esc(nm)}</b> <small class="muted">${qty(r.q, r.cur)}${priced(db, a0) && a0.cur !== HOME ? ` · ${unitPx(a0)}` : ''}</small></span> <span class="gsum2"><b>${priced(db, a0) ? money(r.v) : '<small class="muted">no price</small>'}</b>${tot > 0 && priced(db, a0) ? ` <small class="muted">${Math.round((r.v / tot) * 100)}%</small>` : ''}</span>`, `<div class="rows plain">${parts}</div>`)}</div>`; }).join('')}</div></div>`; };
   const walletBlocks = (list, t) => { const srt = (l) => l.slice().sort((a, b) => val(db, b, bal.get(b.id) || 0) - val(db, a, bal.get(a.id) || 0));
@@ -453,7 +453,7 @@ export function investments(db) {
   setTimeout(() => { if (ensureUsdt()) window.dispatchEvent(new Event('sukli-render')); }, 30);
   setTimeout(() => { const el = document.getElementById('ivmini'); if (el) el.innerHTML = miniSvg(valueSeries(get())); }, 40);
   const enter = INV.fresh; INV.fresh = false;
-  return `<div class="invpage sec-${INV.sec}${enter ? ' enter' : ''}">${(INV.sec === 'platform' ? backHdr : hdr)(INV.sec === 'platform' ? platCatLabel() : 'Investments', `${button({ label: `${invC} ▾`, kind: 'ghost', size: 'sm', cls: 'curchip', act: 'inv-cur', aria: `Show Investments in ${invC}. Tap to change.`, title: 'Currency shown in Investments' })}`, { bar: look().design !== 'legacy' && INV.sec !== 'platform' })}${secBody}</div>`;
+  return `<div class="invpage sec-${INV.sec}${enter ? ' enter' : ''}">${(INV.sec === 'platform' ? backHdr : hdr)(INV.sec === 'platform' ? platCatLabel() : 'Investments', `${INV.sec === 'platform' && sel ? loanChip(db, sel) : ''}${button({ label: `${invC} ▾`, kind: 'ghost', size: 'sm', cls: 'curchip', act: 'inv-cur', aria: `Show Investments in ${invC}. Tap to change.`, title: 'Currency shown in Investments' })}`, { bar: look().design !== 'legacy' && INV.sec !== 'platform' })}${secBody}</div>`;
 }
 
 // manual tickers: any coin, token, stock or fund, on any platform or market (Tokyo, Korea, NASDAQ...), kept apart from real currencies

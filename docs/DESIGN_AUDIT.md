@@ -1,4 +1,4 @@
-# Sukli design and quality audit (updated 16.63)
+# Sukli design and quality audit (updated 16.65)
 
 History: first measured on the 16.50 code (audit written in 16.51), cleaned up in 16.55, bottom action bars unified in 16.55. Numbers come from `tests/ui_test_component_rules.py` (the ratchets) and a quick count script run on `design.css` + `styles.css` + `js/*.js`.
 
@@ -100,3 +100,18 @@ Rule for new work, effective now: a new feature may add no new hard-coded px siz
 | Hex colours still allowed | | `appearance.js` 165, `platicons.js` 51 | per-file allowance, to be moved into `palette.js` |
 
 Method for sizes: for each integer px value that appears twice or more in a size property, one token `--box-N: Npx` was added to `design.css` and the rule now says `var(--box-N)`; values that appear once stay literal (they are the 30). Nothing was rounded, so the look is unchanged: the width, height, min and max of every element on four screens was compared before and after, with 0 differences, and screenshots of ten screens were identical apart from a timing toast. Next in the plan: step 3 (scrim and overlay tokens), then z-index scale, motion tokens, position offsets, then moving `appearance.js` and `platicons.js` into `palette.js`.
+
+
+## 13. 16.65: steps 3 to 8 of the plan
+| Step | What changed | 16.63 | 16.65 | Guard |
+|---|---|---|---|---|
+| 3 | Overlay tokens: `--scrim`, `--grey-a08/12/18/25`, `--white-a08/16/22/28/70` | 15 `rgba()` | **0** (one `hsl(var(--gh) ...)` per-hue tint stays; it is computed) | ratchet |
+| 4 | Layer scale: `--z-raised`, `--z-over`, `--z-pop`, `--z-sticky`, `--z-bar`, `--z-scrim`, `--z-sheet`, `--z-drawer`, `--z-top`, `--z-max` (+ `--z-3/4/6/8/9`) | 37 uses, 15 values | **0** numbers | ratchet |
+| 5 | Motion: `--t-fast .12s`, `--t-base .15s`, `--t-mid .2s`, `--t-slow .3s`, `--t-slower .6s`, `--t-loop-1..4`; `--ease-std/emph/pop/out/inout` | 62 uses, 26 durations, 5 cubic-beziers | **0** | ratchet |
+| 6 | Offsets: on-scale values use `--sp-N` (negative as `calc(var(--sp-N) * -1)`), the rest `--off-N` (3, 5, 7, 14, 17, 18, 30, 38, 46, 58, 60, 70, 72, 96); px fonts use `--fz-input` (the 16px no-zoom floor for fields), `--fz-N`; px line-heights use `--box-N` | 57 offsets, 14 px fonts/line-heights | **0** | ratchet |
+| 7 | Fold: the v16.37 Tax / Discount row flex rules removed (all overridden by the later grid rules) | 29 blocks | **28** | screenshots before and after identical |
+| 8 | Shared `statTile(s)`, `listRow`, `sectionBlock` in `components.js`; Crypto Loan rebuilt on them | 14 own CSS rules | **6** | dead-class ratchet |
+
+Offsets were first snapped (3 to 4, 5 to 6, 14 to 16, 18 to 20); the pixel comparison showed the sliding switch pill and a badge moving by 1 to 2px, so off-scale values kept their exact size as `--off-N` tokens instead. Only the Investments status line moved (0.1px; font range 9 to 11.5px became 10 to 12px).
+
+What is left: `appearance.js` (165 hex) and `platicons.js` (51) into `palette.js`; the remaining 28 `v16.N` blocks, one or two per release with before and after screenshots (the next easy ones: v16.32 tax check box, v16.52 Investments cards, v16.50 swap button, v16.54 inline-style classes; the v16.55 action bar and v16.50 checkbox are tangled with `!important` and `html.kb` rules in `styles.css`, so they need a visual test of every sheet); `!important` (59) goes down as those fold; the 30 one-off sizes left in `width` / `height`; migrating the older screens (Earn, Debts, Accounts rows) onto `listRow` / `statTiles`.
