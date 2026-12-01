@@ -1,8 +1,8 @@
 // Crypto Loan screens: the section at the top of an exchange's Overview, the "New loan" sheet and the "Repay" sheet. The maths and the entries are in cryptoloan.js.
 import { get, HOME, nowStamp, homeFx, exactAmt, qtyR, fmt } from './core.js';
 import { ACT, sheet, esc, toast } from './ui.js';
-import { button, selectField, textField } from './components.js';
-import { LIMIT, RECORD_MAX, loansFor, loanCoins, collateralChoices, accrued, check, startLoan, repayPlan, repayLoan, ltvPct, collValue } from './cryptoloan.js';
+import { button, selectField, textField, segChoice } from './components.js';
+import { LIMIT, RECORD_MAX, loansFor, loanCoins, collateralChoices, accrued, check, startLoan, repayPlan, repayLoan, ltvPct, collValue, paysOf } from './cryptoloan.js';
 
 const num = (v) => { const n = parseFloat(String(v == null ? '' : v).replace(/,/g, '')); return Number.isFinite(n) ? n : 0; };
 const r8 = (n) => Math.round(n * 1e8) / 1e8;
@@ -14,12 +14,13 @@ const chip = (pct) => `<span class="ltvchip${pct > LIMIT ? ' bad' : ''}" title="
 export function loanSection(db, ex, money) {
   MONEY = money || MONEY;
   const open = loansFor(db, ex, 'open'), closed = loansFor(db, ex, 'closed');
-  const card = (l) => { const a = accrued(db, l); return `<div class="clrow${a.ltv > LIMIT ? ' bad' : ''}" data-loan="${esc(l.id)}">
-    <span class="rmain"><strong>${exactAmt(r8(l.principal))} ${esc(l.loanCur)}</strong><small>${l.collateral.map((c) => `${exactAmt(r8(c.qty))} ${esc(c.cur)}`).join(' + ')} · ${+l.apr}% APR · ${a.t} h</small>
-      <small class="cl-int">Interest so far ${a.ints.map((i) => `${exactAmt(r8(i.units))} ${esc(i.cur)}`).join(' + ')}</small></span>
+  const card = (l) => { const a = accrued(db, l), np = paysOf(l).length; return `<div class="clrow${a.ltv > LIMIT ? ' bad' : ''}" data-loan="${esc(l.id)}">
+    <span class="rmain"><strong>${exactAmt(r8(a.owed))} ${esc(l.loanCur)} <small class="muted">owed now</small></strong><small>Borrowed ${exactAmt(r8(l.principal))} ${esc(l.loanCur)}${np ? ` · paid ${exactAmt(r8(a.paid))} in ${np} payment${np === 1 ? '' : 's'}` : ''}</small>
+      <small>${l.collateral.map((c) => `${exactAmt(r8(c.qty))} ${esc(c.cur)}`).join(' + ')} collateral · ${+l.apr}% APR · ${a.t} h</small>
+      <small class="cl-int">Interest so far ${exactAmt(r8(a.interest))} ${esc(l.loanCur)} (not spending until fully repaid)</small></span>
     <span class="ramt">${chip(a.ltv)}${button({ label: 'Repay', kind: 'secondary', size: 'sm', act: 'cl-repay', v: l.id })}</span></div>
     ${a.ltv > LIMIT ? `<p class="clwarn" role="alert">LTV is above ${LIMIT}%. The exchange may ask for more collateral or close the loan.</p>` : ''}`; };
-  const done = (l) => `<div class="clrow done"><span class="rmain"><strong>${exactAmt(r8(l.principal))} ${esc(l.loanCur)}</strong><small>${esc((l.start || '').slice(0, 10))} to ${esc((l.end || '').slice(0, 10))} · interest ${((l.paid && l.paid.interest) || []).map((i) => `${exactAmt(r8(i.units))} ${esc(i.cur)}`).join(' + ') || '0'}</small></span><span class="ramt muted">Closed</span></div>`;
+  const done = (l) => `<div class="clrow done"><span class="rmain"><strong>${exactAmt(r8(l.principal))} ${esc(l.loanCur)}</strong><small>${esc((l.start || '').slice(0, 10))} to ${esc((l.end || '').slice(0, 10))} · interest ${exactAmt(r8((l.paid && +l.paid.interest) || 0))} ${esc(l.loanCur)}</small></span><span class="ramt muted">Closed</span></div>`;
   return `<div class="cloan" data-ex="${esc(ex)}"><div class="clhead"><b>Crypto Loan</b>${button({ label: 'New loan', kind: 'primary', size: 'sm', act: 'cl-new', v: ex })}</div>
     ${open.length ? open.map(card).join('') : '<p class="hint">No open loan. Lock coins as collateral and borrow another coin.</p>'}
     ${closed.length ? `<details class="clclosed"><summary>Closed loans (${closed.length})</summary>${closed.map(done).join('')}</details>` : ''}</div>`;
@@ -30,7 +31,7 @@ export function openNewLoan(ex) {
   const db0 = get(), coins = loanCoins(db0, ex), have = collateralChoices(db0, ex);
   if (!have.length) { toast(`${ex} has no coin in Spot to use as collateral. Buy or move some into Spot first.`); return; }
   let rows = [{ cur: have[0].cur, qty: '' }];
-  const s = sheet(`<div id="clf" class="clf"><p class="hint">Inside <b>${esc(ex)}</b>. You do not need to own the coin you borrow. Interest is charged every hour, compounding, in the collateral's own coin.</p>
+  const s = sheet(`<div id="clf" class="clf"><p class="hint">Inside <b>${esc(ex)}</b>. You do not need to own the coin you borrow. Interest is charged every hour, compounding, on the loan amount, in the loan coin.</p>
     ${selectField({ label: 'Loan asset', name: 'lcur', aria: null, optionsHtml: coins.map((c) => `<option value="${esc(c)}"${c === 'USDT' ? ' selected' : ''}>${esc(c)}</option>`).join('') })}
     <div class="iadj">${textField({ label: 'APR (%)', name: 'apr', inputmode: 'decimal', placeholder: '0' })}${textField({ label: 'Loan amount', name: 'amt', inputmode: 'decimal', placeholder: '0' })}</div>
     <div class="field"><span>Collateral (only coins in your ${esc(ex)} Spot)</span><div id="cl-rows"></div>${button({ label: '+ Add collateral', kind: 'ghost', id: 'cl-add' })}</div>
@@ -66,19 +67,30 @@ export function openNewLoan(ex) {
   q('lcur').addEventListener('change', info); draw();
 }
 
-// ---- Repay ----
+// ---- Repay (partial or full) ----
 export function openRepay(id) {
   const db = get(), l = (db.settings.cryptoLoans || []).find((x) => x.id === id); if (!l || l.status !== 'open') return;
-  const a = accrued(db, l);
-  const s = sheet(`<div class="clf"><p class="hint">Collateral ${l.collateral.map((c) => `${exactAmt(r8(c.qty))} ${esc(c.cur)}`).join(' + ')} comes back to Spot. The interest is taken from it, in the same coin, and saved as an expense.</p>
-    ${textField({ label: `Current Loan (${l.loanCur}): the loan plus the interest so far`, name: 'cur', inputmode: 'decimal', value: String(r8(a.owed)) })}
-    ${textField({ label: `Loaned Asset (Equivalent) (${l.loanCur}): the borrowed part`, name: 'lo', inputmode: 'decimal', value: String(r8(l.principal)) })}
+  const a = accrued(db, l), cols = l.collateral.filter((c) => c.qty > 0);
+  const s = sheet(`<div class="clf"><p class="hint">Pay part of the loan or all of it. <b>Nothing is recorded as spending until the loan is fully repaid</b>; then all the interest is saved as one expense.</p>
+    ${textField({ label: `Current Loan (${l.loanCur}): the loan plus interest so far`, name: 'cur', inputmode: 'decimal', value: String(r8(a.owed)) })}
+    ${textField({ label: `Payment now (${l.loanCur}): all of it closes the loan`, name: 'pay', inputmode: 'decimal', value: String(r8(a.owed)) })}
+    <div class="segm" role="group" aria-label="Pay with">${segChoice({ label: 'Collateral', on: true, attr: { 'data-src': 'collateral' } })}${segChoice({ label: `${l.loanCur} in Spot`, on: false, attr: { 'data-src': 'spot' } })}</div>
+    <div id="cl-cbox" class="iadj">${selectField({ label: 'Collateral used', name: 'ccur', aria: null, optionsHtml: cols.map((c) => `<option value="${esc(c.cur)}">${esc(c.cur)} · ${exactAmt(r8(c.qty))}</option>`).join('') })}${textField({ label: 'Loaned Asset (Equivalent)', name: 'eq', inputmode: 'decimal' })}</div>
     <p id="cl-rint" class="hint"></p>${textField({ label: 'Paid on (your clock)', name: 'when', value: nowStamp() })}
-    <div class="btnrow">${button({ label: 'Repay and release collateral', kind: 'primary', id: 'cl-pay' })}</div></div>`, { title: 'Repay Crypto Loan' });
-  const q = (n) => s.el.querySelector(`[name=${n}]`);
-  const info = () => { const p = repayPlan(get(), l, { current: q('cur').value, loaned: q('lo').value }); s.el.querySelector('#cl-rint').textContent = `Interest ${p.ints.map((i) => `${exactAmt(r8(i.units))} ${i.cur}`).join(' + ')} · ${a.t} hour${a.t === 1 ? '' : 's'}`; };
-  s.el.addEventListener('input', info); info();
-  s.el.querySelector('#cl-pay').addEventListener('click', () => { const r = repayLoan(id, { current: q('cur').value, loaned: q('lo').value, when: q('when').value.trim() || nowStamp() }); if (!r.ok) { toast(r.msg); return; } s.close(); toast(r.msg); rerender(); });
+    <div class="btnrow">${button({ label: 'Pay', kind: 'primary', id: 'cl-pay' })}</div></div>`, { title: 'Repay Crypto Loan' });
+  const q = (n) => s.el.querySelector(`[name=${n}]`); let src = 'collateral', eqTouched = false;
+  const args = () => ({ current: q('cur').value, pay: q('pay').value, collCur: q('ccur').value, collUsed: eqTouched ? q('eq').value : '', src });
+  const info = () => {
+    const p = repayPlan(get(), l, args()); if (!eqTouched) q('eq').value = String(r8(p.eq));
+    s.el.querySelector('#cl-cbox').hidden = src !== 'collateral';
+    s.el.querySelector('#cl-rint').textContent = p.full ? `Closes the loan. Interest in total ${exactAmt(r8(Math.max(0, p.paid + p.pay - l.principal)))} ${l.loanCur}; the rest of the collateral returns to Spot.` : `${exactAmt(r8(p.left))} ${l.loanCur} left to pay after this.`;
+    s.el.querySelector('#cl-pay').textContent = p.full ? 'Pay and close the loan' : 'Make partial payment';
+  };
+  s.el.addEventListener('input', (e) => { if (e.target.name === 'eq') eqTouched = true; if (e.target.name === 'pay' || e.target.name === 'cur') eqTouched = false; info(); });
+  s.el.addEventListener('change', (e) => { if (e.target.name === 'ccur') eqTouched = false; info(); });
+  s.el.addEventListener('click', (e) => { const b = e.target.closest('[data-src]'); if (!b) return; src = b.dataset.src; s.el.querySelectorAll('[data-src]').forEach((x) => x.classList.toggle('on', x === b)); info(); });
+  info();
+  s.el.querySelector('#cl-pay').addEventListener('click', () => { const r = repayLoan(id, { ...args(), when: q('when').value.trim() || nowStamp() }); if (!r.ok) { toast(r.msg); return; } s.close(); toast(r.msg); rerender(); });
 }
 
 ACT['cl-new'] = (el) => openNewLoan(el.dataset.v);

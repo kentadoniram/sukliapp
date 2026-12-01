@@ -6,6 +6,7 @@ import { get, HOME, fmt, monthLabel, thisMonth, accountMap, live } from './core.
 import { forecastNext, fixedItems, groupSplit, calendarEffects, categoryTrends, accuracy, safeToSpend, feeModels, monthlySeries, FIXED, SHRINK, CAL, HOLIDAYS, FEE_MODELS } from './finance.js';
 import { SHIFT, CHOOSE, RANGE, METHODS } from './stats.js';
 import { paceProfile, pace, PACE } from './insights.js';
+import { growth, HOUR_COMP } from './cryptoloan.js';
 
 const R = (n) => (n == null || !isFinite(n) ? '–' : fmt(n, HOME, { round: true }));
 const pct = (n, d = 0) => (n == null || !isFinite(n) ? '–' : `${(n * 100).toFixed(d)}%`);
@@ -64,6 +65,14 @@ export function modelguide() {
   out.push(sec('12. Calendar effects', `Month-of-year index: each month against the average of the 3 months on each side; median of those ratios per calendar month; needs ${CAL.minMonths}+ months and ${CAL.minLooks}+ looks; halved toward 1 and kept between ${CAL.lo} and ${CAL.hi}. Only then does it adjust the forecast. Weekday index: your spending on each weekday over the last ${CAL.weeks} weeks against the all-day average (shown, not applied). Payday: the day your largest income usually arrives, if steady (spread of 3 days or less).`,
     table(null, [['Months of history', `${ce.months} (${ce.active ? 'month index is on' : `month index needs ${CAL.minMonths}`})`], ['Payday', ce.payday ? `day ${ce.payday.day} (from ${ce.payday.months} months)` : 'not steady or not enough income entries'], ['Next month', `${esc(monthLabel(f.next))}${ce.holiday ? ' · ' + esc(ce.holiday) : ''}`]])
     + table(['Weekday', ...dn], [['Index', ...ce.dowIndex.map((v) => v.toFixed(2))]], 'Weekday index') + (Object.keys(ce.idx).length ? table(['Month', 'Raw', 'Used', 'Looks'], Object.entries(ce.idx).map(([c, x]) => [HOLIDAYS[c] ? `${c} · ${esc(HOLIDAYS[c])}` : c, x.raw.toFixed(2), x.index.toFixed(2), x.looks]), 'Month index') : '')));
+  // 13. crypto loan worked example (computed live with the same functions the app uses)
+  { const P = 1000, apr = 91, t1 = 48, t2 = 24, r = apr / 100 / HOUR_COMP, b1 = P * (1 + growth(apr, t1)), i1 = b1 - P, pay = 500, left = b1 - pay, b2 = left * (1 + growth(apr, t2)), tot = pay + b2, intT = tot - P, f4 = (n) => n.toFixed(4);
+    out.push(sec('13. Crypto Loan (worked example)', 'Borrow 1,000 USDT against 1,500 USDC collateral. Interest runs on the LOAN (USDT), every hour, compounding. Spending is recorded only when the loan is fully repaid.',
+      table(null, [['Loan amount', `${P} USDT`], ['Collateral', '1,500 USDC (LTV = 1,000 / 1,500 = 66.7%, under the 80% limit)'], ['APR', `${apr}%  (hourly rate = ${apr}% / (365 x 24) = ${r.toFixed(8)})`],
+        [`After ${t1} hours (2 days)`, `1,000 x (1 + ${r.toFixed(8)})^${t1} = ${f4(b1)} USDT, so interest so far = ${f4(i1)} USDT`], ['Partial payment', `${pay} USDT, paid with about ${pay} USDC of the collateral (equivalent at 1 USDC = 1 USDT). Not spending.`],
+        ['Remaining loan', `${f4(b1)} - ${pay} = ${f4(left)} USDT (collateral left: ${1500 - pay} USDC)`], [`${t2} hours later`, `${f4(left)} x (1 + ${r.toFixed(8)})^${t2} = ${f4(b2)} USDT`],
+        ['Final payment', `${f4(b2)} USDT: the loan is fully repaid and the collateral that is left returns to Spot`], ['Interest saved as an expense (once)', `${f4(pay)} + ${f4(b2)} - ${P} = ${f4(intT)} USDT, under Financial loss > Crypto loan interest`]]) +
+      '<p class="hint">First hour mark: a loan taken at 08:59:59 has t = 1 at 09:00, t = 2 at 10:00 (Earn is the opposite). The loan card and the Repay window use the same numbers; you can correct Current Loan to match your exchange.</p>')); }
   out.unshift(`<h2 class="mdh">Model documentation</h2>${modelDocsHtml()}<h2 class="mdh">Live numbers</h2>`);
   return `<header class="pagehead"><h2>Model Computation Guide</h2></header><p class="hint">The numbers every forecast uses right now, with how each is computed, so you can check them by hand. Nothing here leaves your device and nothing is guessed by an outside service.</p>${out.join('')}`;
 }
