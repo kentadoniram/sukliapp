@@ -1,4 +1,5 @@
 // Receipt scanner: photo -> text (Tesseract in the browser, nothing uploaded) -> parseReceipt -> you confirm -> new entry.
+import { CANVAS_WHITE } from './palette.js';
 import { button } from './components.js';
 import { get, commitQuiet } from './core.js';
 import { esc, ic, ACT, sheet, toast } from './ui.js';
@@ -209,7 +210,7 @@ export function tileCanvas(c) {
   const hb = Math.round(c.width * 1.5), ov = Math.round(hb * 0.18), step = hb - ov, out = [];
   for (let y = 0; ; y += step) {
     const y1 = Math.min(c.height, y + hb), t = document.createElement('canvas'); t.width = c.width; t.height = y1 - y;
-    const g = t.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, t.width, t.height); g.drawImage(c, 0, y, c.width, y1 - y, 0, 0, c.width, y1 - y);
+    const g = t.getContext('2d'); g.fillStyle = CANVAS_WHITE; g.fillRect(0, 0, t.width, t.height); g.drawImage(c, 0, y, c.width, y1 - y, 0, 0, c.width, y1 - y);
     out.push({ c: t, y0: y, y1, ov, first: y === 0, last: y1 >= c.height });
     if (y1 >= c.height) break;
   }

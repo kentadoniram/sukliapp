@@ -316,6 +316,8 @@ li.ohr,
    override them in styles.css. */
 :root {
   --h-26: 26px; --h-28: 28px; --h-30: 30px; --h-31: 31px; --h-32: 32px; --h-34: 34px; --h-36: 36px; --h-38: 38px; --h-40: 40px; --h-42: 42px; --h-44: 44px; --h-46: 46px; --h-48: 48px; --h-50: 50px; --h-52: 52px; --h-56: 56px; --h-58: 58px; --h-60: 60px; --h-62: 62px;
+  /* Box sizes (width / height / min / max of icons, avatars, badges, dots, bars, cards): one token per size in use. Icons 14-24, avatars and badges 26-44, dots and bars 3-12, panels and cards 52+ (--box-560 is the sheet width). A size in a rule is written with its box token, never as px. */
+  --box-3: 3px; --box-4: 4px; --box-5: 5px; --box-6: 6px; --box-7: 7px; --box-8: 8px; --box-9: 9px; --box-10: 10px; --box-11: 11px; --box-12: 12px; --box-13: 13px; --box-14: 14px; --box-15: 15px; --box-16: 16px; --box-17: 17px; --box-18: 18px; --box-20: 20px; --box-21: 21px; --box-22: 22px; --box-23: 23px; --box-24: 24px; --box-26: 26px; --box-28: 28px; --box-30: 30px; --box-32: 32px; --box-34: 34px; --box-36: 36px; --box-38: 38px; --box-40: 40px; --box-44: 44px; --box-52: 52px; --box-54: 54px; --box-58: 58px; --box-70: 70px; --box-80: 80px; --box-84: 84px; --box-90: 90px; --box-110: 110px; --box-120: 120px; --box-140: 140px; --box-150: 150px; --box-190: 190px; --box-200: 200px; --box-240: 240px; --box-260: 260px; --box-320: 320px; --box-560: 560px; --box-680: 680px;
   /* roles */
   --h-field: var(--h-46);      /* inputs, selects, textareas, pickers (date, account) */
   --h-pick: var(--h-48);       /* the big picker rows (category, account) */
@@ -340,10 +342,10 @@ li.ohr,
 :root[data-design="theme1"] #view[data-screen="invest"] .invpage .nwcard.one div.nwmain { position: relative; overflow: hidden; border: 0; border-radius: var(--hero-r); background: var(--hero-bg); box-shadow: var(--hero-shadow); color: var(--hero-ink); }
 
 :is(.sumcard, .ui-card--hero)::before,
-:root[data-design="theme1"] #view[data-screen="invest"] .invpage .nwcard.one div.nwmain::before { content: ""; position: absolute; right: -46px; top: -58px; width: 190px; height: 190px; border-radius: 50%; background: var(--gchip); pointer-events: none; }
+:root[data-design="theme1"] #view[data-screen="invest"] .invpage .nwcard.one div.nwmain::before { content: ""; position: absolute; right: -46px; top: -58px; width: var(--box-190); height: var(--box-190); border-radius: 50%; background: var(--gchip); pointer-events: none; }
 
 :is(.sumcard, .ui-card--hero)::after,
-:root[data-design="theme1"] #view[data-screen="invest"] .invpage .nwcard.one div.nwmain::after { content: ""; position: absolute; right: 38px; bottom: -70px; width: 150px; height: 150px; border-radius: 50%; background: var(--gchip); opacity: .6; pointer-events: none; }
+:root[data-design="theme1"] #view[data-screen="invest"] .invpage .nwcard.one div.nwmain::after { content: ""; position: absolute; right: 38px; bottom: -70px; width: var(--box-150); height: var(--box-150); border-radius: 50%; background: var(--gchip); opacity: .6; pointer-events: none; }
 
 :is(.sumcard, .ui-card--hero) > *,
 :root[data-design="theme1"] #view[data-screen="invest"] .invpage .nwcard.one div.nwmain > * { position: relative; z-index: 1; }
@@ -471,9 +473,9 @@ li.ohr,
 
 .sgtile > b { font-weight: 700; }
 
-.pv { display: grid; place-items: center; min-height: 54px; padding: var(--sp-2); border-radius: var(--r-s); background: var(--paper); overflow: hidden; }
+.pv { display: grid; place-items: center; min-height: var(--box-54); padding: var(--sp-2); border-radius: var(--r-s); background: var(--paper); overflow: hidden; }
 
-.pv-dot { width: 34px; height: var(--h-34); border-radius: 50%; }
+.pv-dot { width: var(--box-34); height: var(--h-34); border-radius: 50%; }
 
 .pv-bg-white { background: var(--white); }
 
@@ -501,7 +503,7 @@ li.ohr,
 
 .pv-card { width: 76px; height: var(--h-38); background: var(--sheet); border-radius: var(--r-m); border: var(--bw) solid transparent; box-shadow: var(--sh-soft); display: grid; align-content: center; gap: var(--sp-1); padding: 0 var(--sp-3); }
 
-.pv-card i { display: block; height: 5px; border-radius: var(--r-xxs); background: var(--ink2); opacity: .5; }
+.pv-card i { display: block; height: var(--box-5); border-radius: var(--r-xxs); background: var(--ink2); opacity: .5; }
 
  .pv-card i + i { width: 60%; background: var(--line); opacity: .9; }
 
@@ -531,11 +533,11 @@ li.ohr,
 
 .pv-nav { display: flex; gap: var(--sp-4); align-items: center; justify-content: center; width: 100%; padding: var(--sp-2); background: var(--sheet); border-top: var(--bw) solid var(--rule); }
 
-.pv-nav i { width: 14px; height: 14px; border-radius: var(--r-xxs); background: var(--ink2); opacity: .6; }
+.pv-nav i { width: var(--box-14); height: var(--box-14); border-radius: var(--r-xxs); background: var(--ink2); opacity: .6; }
 
  .pv-nav i.on { background: var(--line); opacity: 1; }
 
-.pv-nav small { display: block; height: 3px; width: 14px; margin-top: var(--sp-0); border-radius: var(--r-xxs); background: var(--ink2); opacity: .4; }
+.pv-nav small { display: block; height: var(--box-3); width: var(--box-14); margin-top: var(--sp-0); border-radius: var(--r-xxs); background: var(--ink2); opacity: .4; }
 
  .pv-nav.icons small { display: none; }
 
@@ -543,13 +545,13 @@ li.ohr,
 
 .pv-bars { display: flex; align-items: flex-end; gap: var(--sp-2); height: var(--h-40); }
 
-.pv-bars i { display: block; width: 11px; background: var(--ink2); opacity: .55; border-radius: var(--r-xs) var(--r-xs) var(--r-xxs) var(--r-xxs); }
+.pv-bars i { display: block; width: var(--box-11); background: var(--ink2); opacity: .55; border-radius: var(--r-xs) var(--r-xs) var(--r-xxs) var(--r-xxs); }
 
  .pv-bars i:nth-child(3n) { background: var(--line); opacity: 1; }
 
 .pv-bars.square i { border-radius: 0; }
 
- .pv-bars.slim i { width: 5px; border-radius: var(--r-pill); }
+ .pv-bars.slim i { width: var(--box-5); border-radius: var(--r-pill); }
 
  .pv-bars.accent i { background: var(--line); opacity: 1; }
 
@@ -654,9 +656,9 @@ li.ohr,
 
  .nf-review { --nfc: var(--nf-review); }
 
-.nf-ic { flex: none; display: grid; place-items: center; width: 36px; height: var(--h-36); border-radius: var(--r-s); color: var(--nfc); background: color-mix(in srgb, var(--nfc) 14%, transparent); }
+.nf-ic { flex: none; display: grid; place-items: center; width: var(--box-36); height: var(--h-36); border-radius: var(--r-s); color: var(--nfc); background: color-mix(in srgb, var(--nfc) 14%, transparent); }
 
-.nf-ic .ic { width: 20px; height: 20px; }
+.nf-ic .ic { width: var(--box-20); height: var(--box-20); }
 
 .nf-b { min-width: 0; flex: 1; }
 
@@ -706,7 +708,7 @@ li.ohr,
 .rtags { color: color-mix(in srgb, var(--line) 62%, var(--ink2)); font-weight: 400; }
 
 /* v16.32 tax sheet: smaller check box */
-#adjf .chk input[type=checkbox], #adjf .check input[type=checkbox], .taxbox .check input[type=checkbox] { width: 16px; height: 16px; min-height: 16px; flex: none; accent-color: var(--line); }
+#adjf .chk input[type=checkbox], #adjf .check input[type=checkbox], .taxbox .check input[type=checkbox] { width: var(--box-16); height: var(--box-16); min-height: var(--box-16); flex: none; accent-color: var(--line); }
 
 #adjf .chk, #adjf .check { gap: var(--sp-2); font-size: var(--fz-13); }
 
@@ -726,7 +728,7 @@ li.ohr,
 
 .nfgsum { flex: 1; min-width: 0; font-size: var(--fz-12); color: var(--ink2); }
 
-.nfghead .chev { width: 18px; height: 18px; color: var(--ink2); transition: transform .15s; }
+.nfghead .chev { width: var(--box-18); height: var(--box-18); color: var(--ink2); transition: transform .15s; }
 
 .nfgroup.closed .nfghead .chev { transform: rotate(-90deg); }
 
@@ -802,15 +804,15 @@ details.sgroup[open] > summary::after { content: "›"; transform: rotate(-90deg
 
 details.sgroup[open] > summary { border-bottom: var(--bw) solid var(--rule); }
 
-.sgico { display: grid; place-items: center; width: 40px; height: var(--h-40); border-radius: var(--r-ctl); background: var(--tint); color: var(--accent); font-style: normal; }
+.sgico { display: grid; place-items: center; width: var(--box-40); height: var(--h-40); border-radius: var(--r-ctl); background: var(--tint); color: var(--accent); font-style: normal; }
 
-.sgico .ic { width: 20px; height: 20px; }
+.sgico .ic { width: var(--box-20); height: var(--box-20); }
 
 .sgtx { display: grid; gap: var(--sp-0); min-width: 0; }
 
 .sgtx small { font-size: var(--fz-12); }
 
-.sgn { font-style: normal; font-size: var(--fz-12); font-weight: 700; min-width: 24px; text-align: center; padding: var(--sp-0) var(--sp-3); border-radius: var(--r-pill); background: var(--tint); color: var(--ink2); }
+.sgn { font-style: normal; font-size: var(--fz-12); font-weight: 700; min-width: var(--box-24); text-align: center; padding: var(--sp-0) var(--sp-3); border-radius: var(--r-pill); background: var(--tint); color: var(--ink2); }
 
 details.sgroup > section { border-top: 0; padding: var(--sp-5) var(--sp-6); }
 
@@ -828,7 +830,7 @@ details.sgroup[hidden], details.sgroup > section[hidden] { display: none; }
 
 .sgcolours .pv { min-height: var(--h-40); }
 
-.sgcolours .pv-dot { width: 28px; height: var(--h-28); }
+.sgcolours .pv-dot { width: var(--box-28); height: var(--h-28); }
 
 .sgcolours .sgtile > b { font-size: var(--fz-12); }
 
@@ -852,7 +854,7 @@ details.sgroup[hidden], details.sgroup > section[hidden] { display: none; }
 
 .itemsumbtn:not(:has(.ic)) { grid-template-columns: 1fr auto; }
 
-.itemsumbtn .ic { width: 20px; height: 20px; color: var(--accent); }
+.itemsumbtn .ic { width: var(--box-20); height: var(--box-20); color: var(--accent); }
 
 .itemsumbtn .sumtx { display: grid; gap: var(--sp-0); min-width: 0; }
 
@@ -868,7 +870,7 @@ details.sgroup[hidden], details.sgroup > section[hidden] { display: none; }
 
 .popback { position: absolute; inset: 0; background: color-mix(in srgb, var(--ink) 50%, transparent); }
 
-.popcard, .popwin .popcard.items { position: relative; width: 100%; max-width: 560px; max-height: 92dvh; display: flex; flex-direction: column; background: var(--paper); border: 0; border-radius: var(--r-xl) var(--r-xl) 0 0; padding: 0; gap: 0; box-shadow: var(--shadow); }
+.popcard, .popwin .popcard.items { position: relative; width: 100%; max-width: var(--box-560); max-height: 92dvh; display: flex; flex-direction: column; background: var(--paper); border: 0; border-radius: var(--r-xl) var(--r-xl) 0 0; padding: 0; gap: 0; box-shadow: var(--shadow); }
 
 .popcard.fresh { animation: up .18s ease-out; }
 
@@ -997,7 +999,7 @@ input[type=checkbox], .check input, #adjf .chk input[type=checkbox], #adjf .chec
 .icstile .icrow { display: flex; gap: var(--sp-1); }
 
 /* v16.47 checkboxes: a light empty box, and the lighter fill when ticked (switches keep their own look) */
-:where(input[type=checkbox]:not([switch])) { width: 18px; height: 18px; min-height: 0; }
+:where(input[type=checkbox]:not([switch])) { width: var(--box-18); height: var(--box-18); min-height: 0; }
 
 input[type=checkbox]:not([switch]):not(.switch input), #acct-form .check input[type=checkbox]:not([switch]), .taxbox .check input[type=checkbox] {
   -webkit-appearance: none; appearance: none; flex: none; display: inline-grid; place-content: center; margin: 0; padding: 0; box-sizing: border-box; min-width: 0; cursor: pointer; vertical-align: middle;
@@ -1072,7 +1074,7 @@ input[type=checkbox]:not([switch]):disabled { opacity: .5; cursor: default; }
 :root .wsstick .btn.ghost { background: var(--sheet); }
 
 /* v16.50: one checkbox everywhere: 20px square, 6px corners, same tick, same gap to its label (overrides the older 16/18/22px variants) */
-:root input[type=checkbox]:not([switch]):not(.switch input) { width: 20px !important; height: 20px !important; min-width: 20px !important; min-height: 20px !important; max-width: 20px !important; flex: none; margin: 0; padding: 0; border-radius: var(--r-xs); -webkit-appearance: none; appearance: none; }
+:root input[type=checkbox]:not([switch]):not(.switch input) { width: var(--box-20) !important; height: var(--box-20) !important; min-width: var(--box-20) !important; min-height: var(--box-20) !important; max-width: var(--box-20) !important; flex: none; margin: 0; padding: 0; border-radius: var(--r-xs); -webkit-appearance: none; appearance: none; }
 
 :root input[type=checkbox]:not([switch]):not(.switch input):checked::after { content: ""; box-sizing: border-box; width: 6px; height: 11px; border: solid var(--on-color); border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg); }
 

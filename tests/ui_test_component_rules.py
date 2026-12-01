@@ -72,6 +72,15 @@ for _m in re.finditer(r'([^{}]+)\{([^{}]*)\}',css):
     for _d in re.finditer(r'(?<![-\w])(?:box-shadow|text-shadow|filter)\s*:\s*([^;]+)',_m.group(2)):
         if re.search(r'\d+(?:\.\d+)?px|rgba?\(|#[0-9a-fA-F]{3,6}',_d.group(1)) and 'blur(' not in _d.group(1): _sh.add(_d.group(1).strip())
 ok('hard-coded shadow values outside the token blocks: %d (limit 0, use --sh-* / --ring-*) %s'%(len(_sh),list(_sh)[:3]), len(_sh)==0)
+# v16.63 ratchets: box sizes come from --box-N (design.css); colours written in js come from js/palette.js
+_box=0
+for _m in re.finditer(r'([^{}]+)\{([^{}]*)\}',css):
+    if _m.group(1).strip().startswith((':root {','*,')) or _m.group(1).strip()==':root': continue
+    for _d in re.finditer(r'(?<![-\w])(?:min-|max-)?(?:width|height)\s*:\s*([^;]+)',_m.group(2)): _box+=len(re.findall(r'(?<![\w.-])\d+(?:\.\d+)?px',_d.group(1)))
+ok('hard-coded px in width/height/min/max: %d (limit 30, use var(--box-N); lower it each release)'%_box, _box<=30)
+_hx=re.compile(r'#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b(?![\w-])'); _HEX_OK={'js/palette.js':10**9,'js/appearance.js':165,'js/platicons.js':51}   # the last two are still to be moved into palette.js
+_bad={f:len(_hx.findall(t)) for f,t in js.items() if len(_hx.findall(t))>_HEX_OK.get(f,0)}
+ok('hex colours written outside js/palette.js (above the allowance): %s (limit none)'%_bad, not _bad)
 def _top(t):
     out=[];dp=0;cur=''
     for ch in t:

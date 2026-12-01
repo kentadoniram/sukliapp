@@ -1,4 +1,5 @@
 // Style guide (15.23): every component the app is built from, on one page, so a look can be checked in one place (light, dark, Simple, Advanced).
+import { CANVAS_WHITE, PREVIEW_DARK } from './palette.js';
 import { esc, sheet, toast, ACT } from './ui.js';
 import { look, applyLook, ACCENTS, FONTS, SIZES } from './appearance.js';
 import { DSTYLES, platOf } from './invest.js';
@@ -34,7 +35,7 @@ const studio = () => {
   const sel = (c, on) => `<div class="pv-sel ${c}">${['Perf', 'Fees', 'Gains'].map((x, i) => `<span class="${i === on ? 'on' : ''}">${x}</span>`).join('')}</div>`;
   return [
     grp('Design', 'Theme 1 is the newer look. Legacy Theme is the original.', 'design', [['theme1', 'Theme 1', cardPv('')], ['legacy', 'Legacy', cardPv('outline')]], lk.design === 'legacy' ? 'legacy' : 'theme1'),
-    grp('Light or dark', 'Automatic follows your phone.', 'theme', [['auto', 'Automatic', { cls: 'pv-bg-white', html: '◐' }], ['light', 'Light', { cls: 'pv-bg-white', html: '☀' }], ['dark', 'Dark', { cls: 'pv-bg-black', html: '<span style="color:#fff">☾</span>' }]], lk.theme),
+    grp('Light or dark', 'Automatic follows your phone.', 'theme', [['auto', 'Automatic', { cls: 'pv-bg-white', html: '◐' }], ['light', 'Light', { cls: 'pv-bg-white', html: '☀' }], ['dark', 'Dark', { cls: 'pv-bg-black', html: `<span style="color:${CANVAS_WHITE}">☾</span>` }]], lk.theme),
     grp('Colour palette', 'The accent colour used for buttons, links and highlights. Match the mode uses teal in Simple and blue in Advanced.', 'accent', [['auto', 'Match mode', { html: '<span class="pv-dot" style="background:conic-gradient(' + ACCENTS.teal.l[0] + ' 50%,' + ACCENTS.blue.l[0] + ' 0)"></span>' }], ...Object.entries(ACCENTS).map(([k, a]) => [k, a.n, { html: `<span class="pv-dot"${bgStyle(a[dark ? 'd' : 'l'][0])}></span>` }])], lk.accent),
     grp('Page background', 'The colour behind the cards. Pure black only shows in dark mode, and warm or cool only in light mode.', 'bg', [['auto', 'Standard', { cls: 'pv-bg-white', html: '' }], ['warm', 'Warm paper', { cls: 'pv-bg-warm', html: '' }], ['cool', 'Cool blue', { cls: 'pv-bg-cool', html: '' }], ['black', 'True black', { cls: 'pv-bg-black', html: '' }]], lk.bg),
     grp('Font', 'Letter shapes. Serif has small feet like a book, Mono gives every digit the same width, Humanist is a friendly sans-serif.', 'font', FONTS.map(([v, l]) => [v, l, { html: `<span class="pv-type pvf-${v}">Aa 1,234</span>` }]), ['rounded', 'standard', 'system', 'serif', 'humanist', 'mono'].includes(lk.font) ? lk.font : 'auto'),
@@ -55,7 +56,7 @@ ACT['sg-reset-look'] = () => { try { localStorage.removeItem('sukli-look'); } ca
 // ---- Platform logos: upload your own files (nothing from the companies is bundled) ----
 const logoNames = () => [...new Set(get().accounts.filter((a) => !a.deleted).map(platOf).filter((n) => n && n !== 'Wallets and other'))].sort((a, b) => a.localeCompare(b));
 const platLogos = () => `<p class="hint">Sukli does not ship company logos, because they are trademarks. Upload the ones you want (a PNG, JPG or SVG you downloaded from the company’s own brand page) and they are used everywhere that platform appears. Files are shrunk and kept on this device only.</p>
-  <div class="sgtiles">${[['initials', 'Brand colour + letters', { html: platIcon('Binance') + platIcon('GCash') + platIcon('OKX') }], ['symbol', 'Sukli symbols', { html: `<span class="pv-dot" style="background:#555"></span>` }]].map(([v, l, pv]) => tile('logo', v, l, pv, look().logo === 'symbol' ? 'symbol' : 'initials')).join('')}</div>
+  <div class="sgtiles">${[['initials', 'Brand colour + letters', { html: platIcon('Binance') + platIcon('GCash') + platIcon('OKX') }], ['symbol', 'Sukli symbols', { html: `<span class="pv-dot" style="background:${PREVIEW_DARK}"></span>` }]].map(([v, l, pv]) => tile('logo', v, l, pv, look().logo === 'symbol' ? 'symbol' : 'initials')).join('')}</div>
   <p class="hint">Upload several at once: name each file after its platform (bybit.png, gcash.svg, binance.jpg) and choose them all together.</p>
   <label class="btn sm ghost sglogo-up">Upload many logos<input type="file" accept="image/*" multiple hidden data-sg-logo="*"></label>
   <div class="sglogos">${logoNames().length ? platLogoRows(logoNames()) : '<p class="muted">Platforms you add under Investments appear here.</p>'}</div>`;

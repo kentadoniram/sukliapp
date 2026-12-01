@@ -1,4 +1,4 @@
-# Sukli design and quality audit (updated 16.59)
+# Sukli design and quality audit (updated 16.63)
 
 History: first measured on the 16.50 code (audit written in 16.51), cleaned up in 16.55, bottom action bars unified in 16.55. Numbers come from `tests/ui_test_component_rules.py` (the ratchets) and a quick count script run on `design.css` + `styles.css` + `js/*.js`.
 
@@ -58,3 +58,45 @@ Two switch designs remain, on purpose: the sliding `.t1seg` (Theme 1) and the pi
 
 ## 9. 16.59 shadows
 Shadow tokens live in `design.css`. Those that read a per-element colour (`--ring-c`, `--c`) are declared on `*` so each element works out its own value; the rest are on `:root`. To change a shadow, change the token. A new test fails if a rule outside the token blocks writes its own shadow.
+
+
+## 10. 16.62 re-measure (Crypto Loan added, 16.60 to 16.62)
+Measured on 16.62 with `tests/ui_test_component_rules.py` and a count script over `design.css` (1,247 lines), `styles.css` (4,634 lines) and `js/*.js`. Everything the ratchets guard is unchanged: font sizes 16, padding values 99, `!important` 59, inline `style=` 32, space-between rules 12, selectors written twice 89 (both files 10), and 0 for hard-coded px in margin/gap/padding, 1px/2px borders, shadows, radii, raw hex in CSS and unused class names. The Crypto Loan screens (`.cloan`, `.clrow`, `.ltvchip`, `.clcoll`) use only tokens (`--sp-N`, `--bw`, `--r-card`, `--bad`, `--fz-N`, `--h-chip`); the one ratchet they touched (space-between rules 13 to 12) was fixed by sharing one rule.
+
+What the ratchets do **not** cover yet, measured now:
+
+| Still hard-coded | Count (16.62) | Where | Comment |
+|---|---|---|---|
+| `width` / `height` / `min-` / `max-` in px | 334 uses, 92 distinct values | `styles.css` | Mostly icon, avatar and badge boxes (22, 18, 40, 24, 44 px) and `max-width: 360px` cards. The biggest remaining hard-coded group. |
+| Hex colours in `js/*.js` | 257 uses, 199 distinct | `appearance.js` 165 (theme and colour presets), `platicons.js` 50 (exchange brand colours), `invest.js` 17, `core.js` 12, `trades.js` 9, `screens.js` 4 | Theme presets and brand colours are data, but they are not in one table; `#FFFFFF` alone appears 28 times. |
+| `rgb()` / `rgba()` outside token blocks | 15 | `styles.css` (scrims, mode-switch animation, a few fallbacks) | Scrims and white overlays can be `--scrim`, `--on-dark-1..3` tokens. |
+| `top` / `left` / `right` / `bottom` / `inset` in px | 57 | `styles.css` | Mostly badge dots and sticky offsets. |
+| `z-index` | 37 uses, 15 distinct values | both files | There is no layer scale; 50 and 60 (scrims, drawer) and a handful of 1, 2, 5 and 40. |
+| `transition` / `animation` durations | 62 uses, 26 distinct | `styles.css` | Same few timings written 26 ways. |
+| `font-size` / `line-height` in px | 8 and 6 | `styles.css` | Left over from before the `--fz-N` scale. |
+| Hand-made override blocks `v16.N` in `design.css` | 29 (28 in 16.59) | `design.css` | Each is a layer that wins by order or `!important`. |
+| `!important` | 59 | both | Not touched since 16.50. |
+| Selectors written in both files | 10 | both | Same as 16.57. |
+
+## 11. Plan to reduce hard-coding (in order of payoff)
+1. **Size tokens for boxes (biggest group, 334 uses).** Add `--box-xs`, `--box-sm`, `--box-md`, `--box-lg` (18, 22, 24, 40, 44 px collapse to four icon/avatar/badge sizes) and `--maxw-card`, `--maxw-sheet`. Replace width/height pairs that are really "an icon box" with one `--box-*`. Then add a ratchet "hard-coded px in width/height" starting at the current 334 and lowering it each release. Expect 334 to fall to about 100 (the real exceptions: chart sizes, map and receipt images).
+2. **One colour table for JavaScript.** Move the 199 hex values in `appearance.js` and `platicons.js` into a single `js/palette.js` (named presets, brand colours, `WHITE`, `INK`) and have the other files import from it. Then a ratchet "hex literals outside `palette.js`" (now 257 minus the 215 in those two files) goes to 0 for the other four files first.
+3. **Scrim and overlay tokens.** `--scrim`, `--on-dark-1`, `--on-dark-2`, `--on-dark-3` in `design.css` for the 15 `rgba()` uses; add them to the existing "no raw colour outside tokens" rule.
+4. **Layer scale.** `--z-raised`, `--z-sticky`, `--z-sheet`, `--z-drawer`, `--z-toast` replace the 15 distinct `z-index` values; ratchet "z-index number outside tokens".
+5. **Motion tokens.** `--t-fast`, `--t-base`, `--t-slow` and `--ease` for the 26 distinct durations; ratchet likewise.
+6. **Position offsets (57) and last px font sizes (14).** Snap to `--sp-N` and `--fz-N` in one pass; add both to the existing spacing and font ratchets.
+7. **Fold the 29 `v16.N` blocks** into the sections they belong to, one block per release, checking each screen visually. This is what lowers `!important` (59) and the 10 selectors that exist in both files; every merge needs a screenshot comparison because it changes which look wins.
+8. **Shared stat tile and section block** (section 5, item 1), so new features such as Crypto Loan reuse a component instead of adding `.cloan`-style classes. Crypto Loan is the newest example of the drift: it adds 14 new rules that a shared "list card with a status chip" would have covered.
+
+Rule for new work, effective now: a new feature may add no new hard-coded px size, colour, z-index or duration; if the token does not exist yet, add the token first. Steps 1 to 5 each take one release and one new ratchet; after step 5 the scoreboard has no unguarded hard-coded category left except icon artwork and chart geometry.
+
+
+## 12. 16.63: steps 1 and 2 of the plan done
+| What | 16.62 | 16.63 | Guard |
+|---|---|---|---|
+| Hard-coded px in `width` / `height` / `min-` / `max-` | 334 uses, 92 distinct | **30** (one-off sizes; 50 `--box-N` tokens now cover the rest, 1px and 2px use `--bw` / `--bw-2`) | ratchet, limit 30, lower each release |
+| Hex colours in `core.js`, `invest.js`, `trades.js`, `screens.js` | 42 | **0** (moved to `js/palette.js`; `screens.js` uses `var(--ok)`, `var(--accent)`, `var(--muted)`, `var(--warn)`) | ratchet: no hex outside `palette.js` |
+| Hex colours in `receiptimg.js`, `scan.js`, `styleguide.js` | 6 | **0** (`CANVAS_WHITE`, `CANVAS_GREY`, `PREVIEW_DARK` in `palette.js`) | same ratchet |
+| Hex colours still allowed | | `appearance.js` 165, `platicons.js` 51 | per-file allowance, to be moved into `palette.js` |
+
+Method for sizes: for each integer px value that appears twice or more in a size property, one token `--box-N: Npx` was added to `design.css` and the rule now says `var(--box-N)`; values that appear once stay literal (they are the 30). Nothing was rounded, so the look is unchanged: the width, height, min and max of every element on four screens was compared before and after, with 0 differences, and screenshots of ten screens were identical apart from a timing toast. Next in the plan: step 3 (scrim and overlay tokens), then z-index scale, motion tokens, position offsets, then moving `appearance.js` and `platicons.js` into `palette.js`.

@@ -1,6 +1,7 @@
 // Buy / sell / convert for crypto, stocks and other investments. Recorded as a movement between your cash account and the holding,
 // marked as a trade (not ordinary spending), with fees saved as a financial loss and gains or losses worked out by average cost.
 import { typeNames } from './accpage.js';
+import { COIN_COLORS, COIN_FALLBACK } from './palette.js';
 import { accLabel, assetName, isEarnAcct, get, commit, uid, stamp, nowStamp, rateFor, homeFx, walletOf, fmt, HOME, balances, findOrAddCategory, softDelete, exactAmt } from './core.js';
 import { seg, button, textField, selectField } from './components.js';
 import { look } from './appearance.js';
@@ -22,8 +23,8 @@ const r6 = (n) => Math.round(n * 1e6) / 1e6;
 
 // the Theme 1 sliding segmented control (.t1seg), with a data-<name> on each slot so the form can read it
 const t1Seg = (name, options, value, aria) => seg({ options: options.map((o) => ({ ...o, attr: { [`data-${name}`]: o.value, ...(o.title ? { title: o.title } : {}) } })), value, aria });
-const COIN = { BTC: ['#F7931A', '₿'], ETH: ['#627EEA', 'Ξ'], USDT: ['#26A17B', '₮'], USDC: ['#2775CA', '$'], BNB: ['#F0B90B', 'B'], SOL: ['#9945FF', 'S'], XRP: ['#23292F', 'X'], DOGE: ['#C2A633', 'Ð'] };
-const coinBadge = (cur) => { const [c, g] = COIN[cur] || ['#6B7886', String(cur || '?')[0]]; return `<span class="tr-coin"${bgStyle(c)} aria-hidden="true">${esc(g)}</span>`; };
+const GLYPH = { BTC: '₿', ETH: 'Ξ', USDT: '₮', USDC: '$', BNB: 'B', SOL: 'S', XRP: 'X', DOGE: 'Ð' };
+const coinBadge = (cur) => { const c = COIN_COLORS[cur] || COIN_FALLBACK, g = GLYPH[cur] || String(cur || '?')[0]; return `<span class="tr-coin"${bgStyle(c)} aria-hidden="true">${esc(g)}</span>`; };
 const shortQty = (n) => (+n || 0).toLocaleString('en-US', { maximumFractionDigits: 8 });
 
 export function openTrade(pre = {}) {

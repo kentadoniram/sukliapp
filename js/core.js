@@ -2,6 +2,7 @@
 // Every record has an id and updatedAt so two phones can merge their copies.
 
 import { iconSvg, ICONS } from './caticons.js';
+import { BADGE_COLORS } from './palette.js';
 import { GICONS, gsvg, guessGroupG } from './pictures.js';
 
 const DB_NAME = 'sukli';
@@ -107,8 +108,7 @@ export function compact(n, cur = BASE) {
 }
 
 // ---------- palette for category badges (white text on each) ----------
-const BADGE = ['#1D4E89', '#16774E', '#9A4A00', '#7B3FA0', '#A8261F', '#006D77',
-  '#5A5A1E', '#8C2F5F', '#3D5A80', '#6B4F2A', '#2E6B2E', '#7A2E2E'];
+const BADGE = BADGE_COLORS;
 export function groupColor(g) {
   let h = 0;
   for (const ch of String(g)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;

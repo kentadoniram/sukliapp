@@ -1,5 +1,6 @@
 // Gets a phone photo of a receipt ready for the reader: find the paper, crop to it, remove the table and shadows, sharpen to black on white.
 // The old step only stretched contrast, so a wood-grain table or a crumpled receipt confused the reader.
+import { CANVAS_WHITE, CANVAS_GREY } from './palette.js';
 function otsu(hist, total) {
   let sum = 0; for (let i = 0; i < 256; i++) sum += i * hist[i];
   let wB = 0, sB = 0, best = 0, th = 128;
@@ -131,13 +132,13 @@ export async function prepareReceipt(file, { target = 1500, k = 0.86, crop = tru
     tilt = skewAngle(lum, aw, ah, box);
     if (tilt) {
       const r = document.createElement('canvas'); r.width = bmp.width; r.height = bmp.height; const rg = r.getContext('2d');
-      rg.fillStyle = '#777'; rg.fillRect(0, 0, r.width, r.height); rg.translate(r.width / 2, r.height / 2); rg.rotate((-tilt * Math.PI) / 180); rg.drawImage(bmp, -bmp.width / 2, -bmp.height / 2);
+      rg.fillStyle = CANVAS_GREY; rg.fillRect(0, 0, r.width, r.height); rg.translate(r.width / 2, r.height / 2); rg.rotate((-tilt * Math.PI) / 180); rg.drawImage(bmp, -bmp.width / 2, -bmp.height / 2);
       mine.push(r); bmp = r; ({ aw, ah, lum } = look(bmp)); box = paperBox(lum, aw, ah);
     }
   }
   const sx = bmp.width / aw, sw = box.w * sx, sh = box.h * sx, k2 = Math.min(4, target / sw);
   const W = Math.round(sw * k2), H = Math.round(sh * k2), c = document.createElement('canvas'); c.width = W + 40; c.height = H + 40;
-  const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+  const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = CANVAS_WHITE; g.fillRect(0, 0, c.width, c.height);
   g.drawImage(bmp, box.x * sx, box.y * sx, sw, sh, 20, 20, W, H);
   const im = g.getImageData(0, 0, c.width, c.height), d = im.data, gray = new Uint8Array(c.width * c.height);
   for (let i = 0; i < gray.length; i++) gray[i] = (d[i * 4] * 0.299 + d[i * 4 + 1] * 0.587 + d[i * 4 + 2] * 0.114) | 0;
@@ -151,7 +152,7 @@ export async function prepareReceipt(file, { target = 1500, k = 0.86, crop = tru
   }
   for (let i = 0; i < bw.length; i++) d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = bw[i];
   g.putImageData(im, 0, 0);
-  if (box.found) { g.fillStyle = '#fff'; const m = Math.round(Math.min(W, H) * 0.02) + 20; g.fillRect(0, 0, c.width, m); g.fillRect(0, c.height - m, c.width, m); g.fillRect(0, 0, m, c.height); g.fillRect(c.width - m, 0, m, c.height); }   // table showing at the edge
+  if (box.found) { g.fillStyle = CANVAS_WHITE; const m = Math.round(Math.min(W, H) * 0.02) + 20; g.fillRect(0, 0, c.width, m); g.fillRect(0, c.height - m, c.width, m); g.fillRect(0, 0, m, c.height); g.fillRect(c.width - m, 0, m, c.height); }   // table showing at the edge
   for (const m of mine) releaseSource(m);
   c.paperFound = box.found; c.tilt = tilt; return c;
 }

@@ -20,6 +20,7 @@ import { tradeBook } from './tradecalc.js';
 import { pendingReview } from './tradereview.js';
 import { tokenPerformance, earnedUnits, openCost, earnedPred } from './tokenperf.js';
 import { apyAt } from './earn.js';
+import { PLAT_COLORS, PIE_COLORS } from './palette.js';
 import { loanSection } from './cryptoloanui.js';
 import { button, tabs, segChoice, textField, selectField, areaSwitch } from './components.js';
 import { ensureUsdt, TRADING_WALLETS } from './tokens.js';
@@ -155,7 +156,6 @@ ACT['inv-cur'] = () => {
 };
 
 // ---------- market value over time (recorded values only) ----------
-const PLAT_COLORS = ['#2F6FDE', '#1F9D6B', '#C2410C', '#7C3AED', '#0E7490', '#BE185D', '#A16207', '#4D7C0F'];
 const platColor = (n) => { let h = 0; for (const c of String(n).toLowerCase()) h = (h * 31 + c.charCodeAt(0)) >>> 0; return PLAT_COLORS[h % PLAT_COLORS.length]; };
 const localDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 // the price of a coin in the home currency on a given day: the last price recorded on or before that day (quote currencies at today's rate)
@@ -245,7 +245,6 @@ ACT['inv-graph'] = () => {
 };
 
 // ---------- pie: where your money is (the same donut and legend as the Home pie) ----------
-const PIE_COLORS = ['#2F6FDE', '#1F9D6B', '#C2410C', '#7C3AED', '#0E7490', '#BE185D', '#A16207', '#4D7C0F', '#64748B'];
 function distribution(db, mode) {
   const bal = balances(db), items = live(db.accounts).filter(inInvest), groups = new Map(); let negSum = 0;
   for (const a of items) {
