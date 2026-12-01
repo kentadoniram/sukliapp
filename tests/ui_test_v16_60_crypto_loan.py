@@ -3,6 +3,9 @@ from tests.invnavhelp import go_invest
 from playwright.sync_api import sync_playwright
 R = []
 def ok(n, c): R.append(bool(c)); print(('PASS ' if c else 'FAIL ') + n)
+def expand(pg):
+    pg.wait_for_selector('.cloan')
+    if pg.locator('.cloan [data-act=cl-repay]').count() == 0 and pg.locator('[data-act=cl-toggle]').count(): pg.click('[data-act=cl-toggle]'); pg.wait_for_timeout(300)
 with sync_playwright() as p:
     b = p.chromium.launch(); ctx = b.new_context(viewport={'width': 402, 'height': 874}, service_workers='block'); pg = ctx.new_page(); errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
@@ -36,12 +39,23 @@ with sync_playwright() as p:
     s = pg.evaluate("""(async()=>{const c=await import('/js/core.js'),d=c.get(),b=c.balances(d),l=d.settings.cryptoLoans;const sp=d.accounts.find(a=>a.cur==='USDT'&&a.exchange==='ZzEx'&&(a.wallet||'Spot')==='Spot');
       return {n:l.length,usdt:sp&&b.get(sp.id),usdcSpot:b.get('lu'),btcSpot:b.get('lb'),loan:d.accounts.filter(a=>a.exchange==='ZzEx'&&a.wallet==='Loan').length,debt:d.accounts.filter(a=>a.type==='loan'&&a.cryptoLoan).length}})()""")
     ok('loan saved: USDT arrived, collateral left Spot %s' % s, s['n'] == 1 and abs(s['usdt'] - 900) < 1e-6 and abs(s['usdcSpot']) < 1e-6 and abs(s['btcSpot'] - 0.99) < 1e-9 and s['loan'] == 2 and s['debt'] == 1)
-    pg.wait_for_timeout(400); ok('open loan card is listed', pg.locator('.clrow [data-act=cl-repay]').count() == 1)
+    pg.wait_for_timeout(400); expand(pg); ok('open loan card is listed', pg.locator('.clrow [data-act=cl-repay]').count() == 1)
+    # first hour is charged at once: repaying within seconds already owes it
+    m = pg.evaluate("(async()=>{const l=await import('/js/cryptoloan.js'),c=await import('/js/core.js'),d=c.get(),ln=d.settings.cryptoLoans[0];const st=Date.UTC(2026,0,1,8,59,59);return {t:l.chargedHours(st,st),t2:l.chargedHours(st,Date.UTC(2026,0,1,9,0,0)),t3:l.chargedHours(st,Date.UTC(2026,0,1,10,0,0)),acc:l.accrued(d,ln,l.startMsOf(ln)).owed,p:ln.principal}})()")
+    ok('first hour charged at once (t=1 at the start, 2 at the next hour mark) %s' % m, m['t'] == 1 and m['t2'] == 2 and m['t3'] == 3 and m['acc'] > m['p'])
+    # the section is one compact row at the top of the list and never makes the page wider (phones zoom out when it does)
+    for w in (402, 360):
+        pg.set_viewport_size({'width': w, 'height': 874}); pg.wait_for_timeout(300)
+        sw = pg.evaluate("[document.documentElement.scrollWidth, window.innerWidth, document.querySelector('.cloan').getBoundingClientRect().right]")
+        if sw[0] > sw[1]: print('OFFENDERS', pg.evaluate("[...document.querySelectorAll('body *')].filter(e=>e.getBoundingClientRect().right>window.innerWidth+0.4).slice(0,8).map(e=>e.tagName+'.'+e.className+' '+e.getBoundingClientRect().right)"))
+        ok('no sideways overflow at %d px with the loan open %s' % (w, sw), sw[0] <= sw[1] + 2 and sw[2] <= sw[1] + 1)
+    pg.set_viewport_size({'width': 402, 'height': 874})
+    ok('the loan row sits above the first coin', pg.evaluate("(()=>{const a=document.querySelector('.cloan'),b=document.querySelector('.ovlist');return !!a&&!!b&&(a.compareDocumentPosition(b)&4)>0})()"))
     for h in ['#/accounts', '#/debts', '#/home']:
         pg.evaluate("location.hash='%s'" % h); pg.wait_for_timeout(600)
     pg.evaluate("(async()=>{const c=await import('/js/core.js');const l=c.get().settings.cryptoLoans[0];await 0})()")
     # manual input: what the exchange really shows replaces the estimate and the gap is kept as an error %
-    go_invest(pg, 'ZzEx'); pg.click('[data-act=cl-update]'); pg.wait_for_selector('#cl-usave')
+    go_invest(pg, 'ZzEx'); expand(pg); pg.click('[data-act=cl-update]'); pg.wait_for_selector('#cl-usave')
     pg.fill('[name=bal]', '902'); pg.wait_for_timeout(150)
     ok('interest follows the typed balance (borrowed 900, so 2)', abs(float(pg.input_value('[name=int]')) - 2) < 1e-6 and 'accuracy' in pg.inner_text('#cl-uacc'))
     pg.fill('[name=apr]', '12'); pg.fill('[name=when]', '2026-11-29 12:00:00'); pg.click('#cl-usave'); pg.wait_for_timeout(600)
@@ -51,7 +65,7 @@ with sync_playwright() as p:
     # the interest is on the LOAN coin: 1000 USDT at 91% APR for 48 h = 1004.9985 (not on the collateral)
     m = pg.evaluate("(async()=>{const l=await import('/js/cryptoloan.js');return [1000*(1+l.growth(91,48)), l.interestOf(1000,91,48)]})()")
     ok('loan interest formula on the loan amount %s' % m, abs(m[0] - 1004.99849339) < 1e-6 and abs(m[1] - 4.99849339) < 1e-6)
-    go_invest(pg, 'ZzEx'); pg.click('[data-act=cl-repay]'); pg.wait_for_selector('[name=cur]')
+    go_invest(pg, 'ZzEx'); expand(pg); pg.click('[data-act=cl-repay]'); pg.wait_for_selector('[name=cur]')
     cur = float(pg.input_value('[name=cur]')); lo = float(pg.input_value('[name=pay]'))
     ok('Current Loan starts from the balance you typed (902) %s' % cur, abs(lo - cur) < 1e-6 and 902 <= cur < 903)
     pg.select_option('[name=ccur]', 'USDC'); pg.fill('[name=pay]', '400'); pg.wait_for_timeout(200)
@@ -60,8 +74,8 @@ with sync_playwright() as p:
     r = pg.evaluate("""(async()=>{const c=await import('/js/core.js'),d=c.get(),b=c.balances(d),l=d.settings.cryptoLoans[0];const lw=d.accounts.find(a=>a.cur==='USDC'&&a.wallet==='Loan'),debt=d.accounts.find(a=>a.id===l.debtId);
       return {st:l.status,n:(l.pays||[]).length,exp:d.txs.filter(t=>!t.deleted&&t.kind==='expense'&&t.cryptoLoan).length,usdcLoan:b.get(lw.id),debt:b.get(debt.id),coll:l.collateral.find(x=>x.cur==='USDC').qty}})()""")
     ok('partial payment: loan still open, no spending recorded, collateral used %s' % r, r['st'] == 'open' and r['n'] == 1 and r['exp'] == 0 and abs(r['usdcLoan'] - 600) < 1e-6 and abs(r['coll'] - 600) < 1e-6 and abs(r['debt'] + 500) < 1e-6)
-    go_invest(pg, 'ZzEx'); ok('card shows what is left to pay', 'paid 400' in pg.inner_text('.cloan'))
-    pg.click('[data-act=cl-repay]'); pg.wait_for_selector('[name=cur]'); pg.select_option('[name=ccur]', 'USDC'); pg.fill('[name=when]', '2026-11-30 13:00:00'); pg.click('#cl-pay'); pg.wait_for_timeout(700)
+    go_invest(pg, 'ZzEx'); expand(pg); ok('card shows what is left to pay', 'paid 400' in pg.inner_text('.cloan'))
+    expand(pg); pg.click('[data-act=cl-repay]'); pg.wait_for_selector('[name=cur]'); pg.select_option('[name=ccur]', 'USDC'); pg.fill('[name=when]', '2026-11-30 13:00:00'); pg.click('#cl-pay'); pg.wait_for_timeout(700)
     r = pg.evaluate("""(async()=>{const c=await import('/js/core.js'),d=c.get(),b=c.balances(d),l=d.settings.cryptoLoans[0],ex=d.txs.filter(t=>!t.deleted&&t.kind==='expense'&&t.cryptoLoan);
       return {st:l.status,exp:ex.length,amt:ex.map(t=>t.cur),usdc:b.get('lu'),btc:b.get('lb'),interest:l.paid&&l.paid.interest}})()""")
     ok('full repayment: closed, ONE interest expense, collateral back %s' % r, r['st'] == 'closed' and r['exp'] == 1 and 90 < r['usdc'] < 100 and abs(r['btc'] - 1) < 1e-6 and r['interest'] > 0)

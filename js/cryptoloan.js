@@ -1,6 +1,6 @@
 // Crypto Loan: borrow one coin against coins you lock on the SAME platform.
 // Interest is charged by the hour and compounds every hour, on the LOAN (the coin you borrowed, never the collateral):  interest = loan × ((1 + APR / (365 × 24))^t − 1)
-// t counts the hour marks passed since the loan began (or since the last payment). The first mark is the one right after the start (08:59:59 → 09:00 is t = 1), the opposite of Earn.
+// t = charged hours: the hour you borrow in is charged at once (t = 1 at 08:59:59, so repaying within seconds still owes that hour), t = 2 at 09:00, 3 at 10:00… (the opposite of Earn). After a payment or an update from the exchange, hours count from that moment.
 // Partial payments lower the loan; nothing is recorded as spending until the loan is fully repaid. Then the interest (everything paid above the borrowed amount) is saved as ONE expense.
 // Loans live in settings.cryptoLoans. The ledger gets ordinary entries: collateral moves Spot → Loan (Internal Transfer), the borrowed coin arrives in Spot from a debt
 // account, repaying (in parts or at once) pays that debt off, and the interest becomes an expense in Financial loss when the loan is closed.
@@ -15,6 +15,8 @@ const num = (v) => { const n = parseFloat(String(v == null ? '' : v).replace(/,/
 
 // ---- pure maths (unit-tested) ----
 export const hoursSince = (startMs, nowMs) => Math.max(0, Math.floor(nowMs / H) - Math.floor(startMs / H));
+// charged hours: the hour you borrow in is charged AT ONCE (repay within seconds and that first hour is owed), then one more at every hour mark
+export const chargedHours = (startMs, nowMs) => hoursSince(startMs, nowMs) + 1;
 export const growth = (apr, t) => Math.pow(1 + (+apr || 0) / 100 / HOUR_COMP, Math.max(0, t)) - 1;
 export const interestOf = (qty, apr, t) => (+qty || 0) * growth(apr, t);
 export const ltvPct = (loanValue, collValue) => (collValue > 0 ? (loanValue / collValue) * 100 : 0);
@@ -53,7 +55,7 @@ const eventsOf = (l) => [...paysOf(l).map((p) => ({ ms: p.atMs, amt: Math.max(0,
 export const checksOf = (l) => [...paysOf(l).filter((p) => p.est > 0).map((p) => ({ at: p.at, est: p.est, actual: p.owedBefore })), ...snapsOf(l).map((x) => ({ at: x.at, est: x.est, actual: x.balance }))].filter((c) => c.est > 0).sort((a, b) => (a.at < b.at ? -1 : 1));
 export function accrued(db, l, nowMs = Date.now()) {
   const pays = paysOf(l), ev = eventsOf(l), last = ev[ev.length - 1], base = last ? { amt: last.amt, ms: last.ms } : { amt: l.principal, ms: startMsOf(l) };
-  const end = l.status === 'closed' && l.endMs ? l.endMs : nowMs, t = hoursSince(base.ms, end), owed = Math.max(0, base.amt) * (1 + growth(l.apr, t)), paid = pays.reduce((x, y) => x + y.pay, 0);
+  const end = l.status === 'closed' && l.endMs ? l.endMs : nowMs, t = last ? hoursSince(base.ms, end) : chargedHours(base.ms, end), owed = Math.max(0, base.amt) * (1 + growth(l.apr, t)), paid = pays.reduce((x, y) => x + y.pay, 0);
   const fxL = homeFx(db, l.loanCur) || 0, collHome = collValue(db, l.collateral || []);
   return { t, principal: l.principal, owed, paid, interest: Math.max(0, owed + paid - l.principal), collHome, ltv: ltvPct(owed * fxL, collHome) };
 }
