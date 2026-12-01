@@ -4630,3 +4630,5 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 .clcoll input { flex: 1 1 auto; min-width: 0; width: 40%; }
 .clsum { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-3); }
 .clclosed summary { cursor: pointer; font-size: var(--fz-12); }
+.clrow .clbtns { display: inline-flex; gap: var(--sp-2); }
+.cl-acc { color: var(--ink2); }

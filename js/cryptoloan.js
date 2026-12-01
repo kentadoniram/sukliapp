@@ -43,11 +43,30 @@ export const collValue = (db, coll) => coll.reduce((t, c) => t + (+c.qty || 0) *
 // what the loan owes now. The balance starts at the borrowed amount; every payment restarts it from what was left, and it grows by the hour. Payments store the balance they were
 // made against (owedBefore), so a balance you corrected to match the exchange stays corrected.
 export const paysOf = (l) => (Array.isArray(l.pays) ? l.pays : []);
+export const snapsOf = (l) => (Array.isArray(l.snaps) ? l.snaps : []);
+// the app's numbers are only estimates (the exchange rounds and times interest its own way, and the APR can change). Every time you type what the exchange really shows,
+// the gap is kept: error % = (actual - estimate) / estimate x 100, accuracy % = 100 - |error|.
+export const errPct = (est, actual) => (est > 0 && Number.isFinite(actual) ? ((actual - est) / est) * 100 : 0);
+export const accuracyPct = (est, actual) => Math.max(0, 100 - Math.abs(errPct(est, actual)));
+// every time the balance was fixed: after a payment (what was left) or by you typing the exchange's balance. The newest one is where the estimate restarts.
+const eventsOf = (l) => [...paysOf(l).map((p) => ({ ms: p.atMs, amt: Math.max(0, p.owedBefore - p.pay) })), ...snapsOf(l).map((x) => ({ ms: x.atMs, amt: x.balance }))].sort((a, b) => a.ms - b.ms);
+export const checksOf = (l) => [...paysOf(l).filter((p) => p.est > 0).map((p) => ({ at: p.at, est: p.est, actual: p.owedBefore })), ...snapsOf(l).map((x) => ({ at: x.at, est: x.est, actual: x.balance }))].filter((c) => c.est > 0).sort((a, b) => (a.at < b.at ? -1 : 1));
 export function accrued(db, l, nowMs = Date.now()) {
-  const pays = paysOf(l), last = pays[pays.length - 1], base = last ? { amt: last.owedBefore - last.pay, ms: last.atMs } : { amt: l.principal, ms: startMsOf(l) };
+  const pays = paysOf(l), ev = eventsOf(l), last = ev[ev.length - 1], base = last ? { amt: last.amt, ms: last.ms } : { amt: l.principal, ms: startMsOf(l) };
   const end = l.status === 'closed' && l.endMs ? l.endMs : nowMs, t = hoursSince(base.ms, end), owed = Math.max(0, base.amt) * (1 + growth(l.apr, t)), paid = pays.reduce((x, y) => x + y.pay, 0);
   const fxL = homeFx(db, l.loanCur) || 0, collHome = collValue(db, l.collateral || []);
   return { t, principal: l.principal, owed, paid, interest: Math.max(0, owed + paid - l.principal), collHome, ltv: ltvPct(owed * fxL, collHome) };
+}
+// type what the exchange shows (balance, or the interest so far, and the APR if it changed): the estimate restarts from it and the gap is kept as the error %
+export function updateFromExchange(id, { balance, interest, apr, when } = {}) {
+  const db = get(), l = loansOf(db).find((x) => x.id === id); if (!l || l.status !== 'open') return { ok: false, msg: 'This loan is already closed.' };
+  const at = when || nowStamp(), atMs = localMs(at), a = accrued(db, l, atMs);
+  let bal = balance == null || balance === '' ? NaN : num(balance); if (!(bal >= 0) || Number.isNaN(bal)) { if (interest != null && interest !== '') bal = l.principal + num(interest) - a.paid; else return { ok: false, msg: 'Enter the loan balance or the interest shown by the exchange.' }; }
+  if (!(bal >= 0)) return { ok: false, msg: 'That balance is below zero.' };
+  const newApr = apr == null || apr === '' ? l.apr : num(apr);
+  commit((d) => { const r = (d.settings.cryptoLoans || []).find((x) => x.id === id); r.snaps = [...snapsOf(r), { atMs, at, balance: qtyR(bal), est: qtyR(a.owed), apr: newApr, interest: qtyR(bal + a.paid - l.principal) }]; r.apr = newApr; });
+  const e = errPct(a.owed, bal);
+  return { ok: true, err: e, msg: `Saved. The app estimated ${qtyR(a.owed)} ${l.loanCur}; yours is ${qtyR(bal)} (${e >= 0 ? '+' : ''}${e.toFixed(2)}%, accuracy ${accuracyPct(a.owed, bal).toFixed(2)}%).` };
 }
 
 // ---- checks shared by the form and the saving code ----
@@ -88,18 +107,18 @@ export function repayPlan(db, l, { current, pay, collCur, collUsed, src } = {}, 
   const a = accrued(db, l, nowMs), cur = current == null || current === '' ? a.owed : num(current), pp = pay == null || pay === '' ? cur : num(pay);
   const cc = collCur || (l.collateral[0] && l.collateral[0].cur), fxL = homeFx(db, l.loanCur) || 0, fxC = homeFx(db, cc) || 0, source = src === 'spot' ? 'spot' : 'collateral';
   const eq = fxC > 0 ? qtyR(pp * fxL / fxC) : 0, used = collUsed == null || collUsed === '' ? eq : num(collUsed);
-  return { ...a, current: cur, pay: pp, full: pp + 1e-9 >= cur, left: Math.max(0, cur - pp), collCur: cc, collUsed: used, eq, src: source };
+  return { ...a, est: a.owed, err: errPct(a.owed, cur), current: cur, pay: pp, full: pp + 1e-9 >= cur, left: Math.max(0, cur - pp), collCur: cc, collUsed: used, eq, src: source };
 }
 export function repayLoan(id, o = {}) {
   const db = get(), l = loansOf(db).find((x) => x.id === id); if (!l || l.status !== 'open') return { ok: false, msg: 'This loan is already closed.' };
-  const pl = repayPlan(db, l, o), at = o.when || nowStamp(), atMs = localMs(at), debt = db.accounts.find((x) => x.id === l.debtId);
+  const at = o.when || nowStamp(), atMs = localMs(at), pl = repayPlan(db, l, o, atMs), debt = db.accounts.find((x) => x.id === l.debtId);
   if (!(pl.pay > 0)) return { ok: false, msg: 'Enter how much you are paying.' };
   const bal = balances(db), coll = l.collateral.find((c) => c.cur === pl.collCur), cAcct = findWalletAcct(db, l.platform, pl.collCur, 'Loan'), spot = findWalletAcct(db, l.platform, l.loanCur, 'Spot');
   if (pl.src === 'collateral') { if (!coll || !cAcct) return { ok: false, msg: 'Choose a collateral coin.' }; if (!(pl.collUsed > 0)) return { ok: false, msg: 'Enter the collateral used for this payment.' }; if (pl.collUsed > coll.qty + 1e-9) return { ok: false, msg: `Only ${qtyR(coll.qty)} ${pl.collCur} of collateral is left.` }; }
   else if (!spot || (bal.get(spot.id) || 0) + 1e-9 < pl.pay) return { ok: false, msg: `Spot needs ${qtyR(pl.pay)} ${l.loanCur} to pay this. Add or buy it first.` };
   const owedLedger = (() => { let o2 = 0; for (const t of db.txs) if (!t.deleted && t.cryptoLoan === id) { if (t.acct === l.debtId && t.kind === 'transfer') o2 += t.amount; if (t.toAcct === l.debtId && t.debtPay) o2 -= (t.toAmount != null ? t.toAmount : t.amount); } return o2; })();
   const toDebt = qtyR(Math.min(pl.pay, Math.max(0, owedLedger)));
-  const rec0 = { atMs, at, owedBefore: pl.current, pay: pl.pay, collCur: pl.src === 'collateral' ? pl.collCur : '', collUsed: pl.src === 'collateral' ? pl.collUsed : 0, src: pl.src };
+  const rec0 = { atMs, at, est: qtyR(pl.est), owedBefore: pl.current, pay: pl.pay, collCur: pl.src === 'collateral' ? pl.collCur : '', collUsed: pl.src === 'collateral' ? pl.collUsed : 0, src: pl.src };
   const totalPaid = paysOf(l).reduce((x, y) => x + y.pay, 0) + pl.pay, interest = pl.full ? Math.max(0, qtyR(totalPaid - l.principal)) : 0;
   // 1 money out: from the collateral (collateral coin → the debt, in loan-coin units) or from Spot
   commit((d) => {
