@@ -637,11 +637,11 @@ li.ohr,
 :root { --white: #ffffff; --ink-fixed: #111111; }
 
 /* v16.29 notification bell: one card layout per kind (icon + written label + colour) so budget alerts, debts, cards, bills and the rest are told apart without relying on colour alone */
-:root { --nf-budget: #A8620B; --nf-debt: #B3261E; --nf-card: #2A47A8; --nf-owed: #1E7F4E; --nf-goal: #6B3FA0; --nf-bill: #0F766E; --nf-safe: #8F1F18; --nf-review: #5C6670; --nf-glance: #7A5C00; }
+:root { --nf-budget: #A8620B; --nf-debt: #B3261E; --nf-card: #2A47A8; --nf-owed: #1E7F4E; --nf-goal: #6B3FA0; --nf-bill: #0F766E; --nf-safe: #8F1F18; --nf-review: #5C6670; --nf-glance: #7A5C00; --nf-loan: #0B5FA5; }
 
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --nf-budget: #E0A04A; --nf-debt: #F2877F; --nf-card: #8DA2F5; --nf-owed: #4CC38A; --nf-goal: #C3A2F2; --nf-bill: #5CCFC2; --nf-safe: #FF9E92; --nf-review: #A9B5BF; --nf-glance: #E6C96A; }}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --nf-budget: #E0A04A; --nf-debt: #F2877F; --nf-card: #8DA2F5; --nf-owed: #4CC38A; --nf-goal: #C3A2F2; --nf-bill: #5CCFC2; --nf-safe: #FF9E92; --nf-review: #A9B5BF; --nf-glance: #E6C96A; --nf-loan: #6CB4F0; }}
 
-:root[data-theme="dark"] { --nf-budget: #E0A04A; --nf-debt: #F2877F; --nf-card: #8DA2F5; --nf-owed: #4CC38A; --nf-goal: #C3A2F2; --nf-bill: #5CCFC2; --nf-safe: #FF9E92; --nf-review: #A9B5BF; --nf-glance: #E6C96A; }
+:root[data-theme="dark"] { --nf-budget: #E0A04A; --nf-debt: #F2877F; --nf-card: #8DA2F5; --nf-owed: #4CC38A; --nf-goal: #C3A2F2; --nf-bill: #5CCFC2; --nf-safe: #FF9E92; --nf-review: #A9B5BF; --nf-glance: #E6C96A; --nf-loan: #6CB4F0; }
 
 .nflist { display: grid; gap: var(--sp-3); margin-bottom: var(--sp-3); }
 
@@ -662,6 +662,7 @@ li.ohr,
  .nf-safe { --nfc: var(--nf-safe); }
 
  .nf-review { --nfc: var(--nf-review); }
+ .nf-loan { --nfc: var(--nf-loan); }
 
 .nf-ic { flex: none; display: grid; place-items: center; width: var(--box-36); height: var(--h-36); border-radius: var(--r-s); color: var(--nfc); background: color-mix(in srgb, var(--nfc) 14%, transparent); }
 

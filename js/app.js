@@ -144,6 +144,8 @@ const queue = () => { if (!pending) { pending = true; requestAnimationFrame(rend
   await load();
   const oauthMsg = await handleOAuthReturn();
   runInterest();
+  const sweepNow = () => import('./cryptoloan.js').then((m) => { if (m.sweepLoans().length) queue(); }).catch(() => {});
+  sweepNow(); setInterval(sweepNow, 60000);
   import('./tokens.js').then((m) => { if (m.ensureUsdt()) queue(); }).catch(() => {});
   setTimeout(() => { import('./geo.js').then((m) => m.backfillAddresses(6)).then((n) => { if (n) queue(); }).catch(() => {}); }, 6000);
   initBackup();

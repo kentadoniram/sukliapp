@@ -4620,6 +4620,7 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 .ltvchip { display: inline-flex; align-items: center; flex: 0 0 auto; min-height: var(--h-chip-sm); padding: 0 var(--sp-3); border-radius: var(--r-pill); border: var(--bw) solid var(--rule); font-size: var(--fz-12); font-weight: 700; }
 .ltvchip.bad, .loanchip.bad { color: var(--bad); border-color: var(--bad); }
 .ltvchip.bad { background: color-mix(in srgb, var(--bad) 12%, transparent); }
+.clliq { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fz-13); }
 .clwarn { color: var(--bad); font-size: var(--fz-12); font-weight: 600; margin: var(--sp-0); }
 .clcoll { display: flex; align-items: center; gap: var(--sp-3); margin: var(--sp-2) 0; min-width: 0; }
 .clcoll select, .clcoll input { flex: 1 1 auto; min-width: 0; }

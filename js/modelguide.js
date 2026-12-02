@@ -6,7 +6,7 @@ import { get, HOME, fmt, monthLabel, thisMonth, accountMap, live } from './core.
 import { forecastNext, fixedItems, groupSplit, calendarEffects, categoryTrends, accuracy, safeToSpend, feeModels, monthlySeries, FIXED, SHRINK, CAL, HOLIDAYS, FEE_MODELS } from './finance.js';
 import { SHIFT, CHOOSE, RANGE, METHODS } from './stats.js';
 import { paceProfile, pace, PACE } from './insights.js';
-import { growth, HOUR_COMP } from './cryptoloan.js';
+import { growth, HOUR_COMP, fixedGrowth, LIQ_LTV, PENALTY_PCT } from './cryptoloan.js';
 
 const R = (n) => (n == null || !isFinite(n) ? '–' : fmt(n, HOME, { round: true }));
 const pct = (n, d = 0) => (n == null || !isFinite(n) ? '–' : `${(n * 100).toFixed(d)}%`);
@@ -73,6 +73,13 @@ export function modelguide() {
         ['Remaining loan', `${f4(b1)} - ${pay} = ${f4(left)} USDT (collateral left: ${1500 - pay} USDC)`], [`${t2} hours later`, `${f4(left)} x (1 + ${r.toFixed(8)})^${t2} = ${f4(b2)} USDT`],
         ['Final payment', `${f4(b2)} USDT: the loan is fully repaid and the collateral that is left returns to Spot`], ['Interest saved as an expense (once)', `${f4(pay)} + ${f4(b2)} - ${P} = ${f4(intT)} USDT, under Financial loss > Crypto loan interest`]]) +
       `<p class="hint">First hour: the hour you borrow in is charged at once. A loan taken at 08:59:59 already has t = 1 (so repaying within seconds owes ${f4(P * (1 + growth(apr, 1)))} USDT instead of 1,000), t = 2 at 09:00, t = 3 at 10:00 (Earn is the opposite). The loan card and the Repay window use the same numbers; you can correct Current Loan to match your exchange. These are estimates: exchanges round and time interest their own way and the APR can change. Tap Update on the loan card and type the balance (or interest) and APR your exchange shows; the estimate restarts from it and the gap is kept as error % = (exchange − app) / app × 100 (accuracy = 100 − |error|). The amounts you type for payments and balances are always the ones recorded.</p>`)); }
+  // 14. fixed-term crypto loan and liquidation (computed live)
+  { const P = 1000, apr = 36.5, d = 3, due = P * (1 + fixedGrowth(apr, d)), f4 = (n) => n.toFixed(4), pen = due * PENALTY_PCT / 100;
+    out.push(sec('14. Crypto Loan: fixed term and liquidation (worked example)', 'A fixed term is priced once, by the day. The app finishes it by itself at the end of the term; a liquidation is something you record.',
+      table(null, [['Loan / term / APR', `${P} USDT, ${d} days, ${apr}%`], ['Total due (fixed)', `${P} x (1 + ${apr}% / 365)^${d} = ${f4(due)} USDT, so interest = ${f4(due - P)} USDT. It does not grow after day one, and repaying early still owes it.`],
+        ['At day 3', 'The app pays the amount due from the collateral at that day\'s prices, returns the rest of the collateral to Spot, and puts a "Crypto Loan finished" item on the bell. Open it to type what the exchange really charged.'],
+        [`Liquidation (${LIQ_LTV}% LTV, ${PENALTY_PCT}% fee)`, `You tick Liquidated in Repay. The loan is paid from the collateral and the penalty = ${f4(due)} x ${PENALTY_PCT}% = ${f4(pen)} USDT is saved as its own expense (Financial loss > Crypto loan penalty). The app never liquidates by itself.`]])));
+  }
   out.unshift(`<h2 class="mdh">Model documentation</h2>${modelDocsHtml()}<h2 class="mdh">Live numbers</h2>`);
   return `<header class="pagehead"><h2>Model Computation Guide</h2></header><p class="hint">The numbers every forecast uses right now, with how each is computed, so you can check them by hand. Nothing here leaves your device and nothing is guessed by an outside service.</p>${out.join('')}`;
 }
