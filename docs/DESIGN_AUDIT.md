@@ -115,3 +115,43 @@ Method for sizes: for each integer px value that appears twice or more in a size
 Offsets were first snapped (3 to 4, 5 to 6, 14 to 16, 18 to 20); the pixel comparison showed the sliding switch pill and a badge moving by 1 to 2px, so off-scale values kept their exact size as `--off-N` tokens instead. Only the Investments status line moved (0.1px; font range 9 to 11.5px became 10 to 12px).
 
 What is left: `appearance.js` (165 hex) and `platicons.js` (51) into `palette.js`; the remaining 28 `v16.N` blocks, one or two per release with before and after screenshots (the next easy ones: v16.32 tax check box, v16.52 Investments cards, v16.50 swap button, v16.54 inline-style classes; the v16.55 action bar and v16.50 checkbox are tangled with `!important` and `html.kb` rules in `styles.css`, so they need a visual test of every sheet); `!important` (59) goes down as those fold; the 30 one-off sizes left in `width` / `height`; migrating the older screens (Earn, Debts, Accounts rows) onto `listRow` / `statTiles`.
+
+## 14. 16.66 audit: design, formulas and repeated code (2026-12-02)
+
+**QA result.** Full suite 183 scripts, QA 117/117 pass, static 7/7, golden numbers 11/11, component rules all pass. Intermittent only under load (pass when re-run): `ui_test_v15_50_glance`, `ui_test_outlook_forecast`, `ui_test_v16_2_review_calendar_spend`, `ui_test_fee_asset_interest_dest_item_tax`. One performance note: analytics at 20k rows draws in about 1.1 s (limit 2 s).
+
+**Design: clean at the ratchets.** 0 hard-coded px in margin/padding/gap, 0 rgba, 0 numeric z-index, 0 duration or easing literals, 0 px fonts, 0 hex in JS outside `palette.js`/`appearance.js`/`platicons.js`. What is left:
+
+| Item | Count | Fix |
+|---|---|---|
+| px in width/height (ratchet limit 30; 8 are one-offs like `.row` 36px, `.fab`, switches 50/51px, inputs 64/74/104/130px) | 30 | `--box-N` for each, limit to 0 |
+| `appearance.js` / `platicons.js` hex | 165 / 51 | move into `palette.js` |
+| v16.N override blocks in `styles.css` | 22 | fold one per release |
+| Selectors in both CSS files | 11 | remove the `styles.css` copy |
+| `!important` | 25 (18 + 7) | falls with the folds |
+| inline `style="font-size:12px;..."` in `styleguide.js` | 3 | tokens |
+
+**Formulas and constants: the real remaining hard-coding.**
+
+| Item | Where | Fix |
+|---|---|---|
+| Day, hour length `864e5` (58 uses in 30 files), `3600e3` (14 in 10 files), `/ 365` (13 in 7 files) | everywhere | one `time.js`: `DAY_MS`, `HOUR_MS`, `DAYS_PER_YEAR` |
+| Compounding written four ways: `cryptoloan.js` (hourly, daily), `interest.js` (`compInterest`, `PER_YEAR`), `debtplan.js` (`monthlyRate`), `loancalc.js` and `debts.js` (`/12`), `accpage.js` (`/100/365`) | 6 files | one `compound(rate, periodsPerYear, n)` in `interest.js`; others call it |
+| Tolerances `1e-9`, `1e-12`, `1e-6`, written 41 times | 12 files | `EPS` constants in one file (`mlkit.js` keeps its own numeric ones) |
+| Japan consumption tax `0.08 / 0.1` typed twice | `receipt.js` 288, 292 | `TAX_STD`, `TAX_REDUCED` in `config.js` |
+| Rounding `Math.round(n * 100) / 100` | 16 uses, 12 files | `round(n, dp)` |
+| Crypto Loan levels 80 / 92 / 2 % / 3 days | `cryptoloan.js` | already named constants; move to `config.js` with the other limits |
+
+**Repeated instead of reusable.**
+
+| Helper | Copies | Fix |
+|---|---|---|
+| `num` (identical parse-with-comma) | 9 identical, 17 total | export one `num` from `core.js` |
+| `money = fmt(n, HOME[, {round}])` | 15 | `money(n)` / `moneyR(n)` from `screens.js` |
+| `sum` | 9 identical, 12 total (`stats.js` already exports it) | import `sum` |
+| `addDays` | 4 different implementations (UTC, local, noon) | one in `rolling.js` or `time.js`, tested on DST |
+| `r8` | 3 | one in `core.js` |
+| `r2`, `pct` | 3, 6 | shared |
+| Raw `<button` strings | 3 (vs 769 `button()` calls) | convert |
+
+**Order of payoff.** (1) `time.js` constants and `compound()` (one formula source for every interest model); (2) shared `num/sum/money/r8/round`; (3) tax constants; (4) the 30 box sizes to 0; (5) palette for `appearance.js`; (6) fold v16.N blocks. Each step gets a ratchet like the CSS ones (count of `864e5`, of `const num =`, of `const sum =`).
