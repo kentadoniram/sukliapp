@@ -397,7 +397,8 @@ export function investments(db) {
       : `<section class="nwcard one plat-hero"${pcStyle(platColor(sel))}><div class="nwmain nwsplit"><div class="nwl"><div class="phead">${platIcon(sel, 'xs')}<b>${esc(sel)}</b></div><span>Total asset value</span><b>${money(tot)}</b>${eqLine(db, tot)}
           <small class="dpnl-l ${dp.pnl >= 0 ? 'cg' : 'cr'}"><em>Daily PnL</em> ${dp.base > 0 ? `${dsgn}${dpct ? ` · ${dpct}` : ''}` : 'no earlier price yet'}</small>
           <small class="opnl-l ${cl(pnl)}"><em>Overall PnL</em> ${sgn(pnl)}${pct === null ? '' : ` · ${pct >= 0 ? '+' : '−'}${Math.abs(pct).toFixed(2)}% open`}</small></div><span class="ivgraph"><span class="ivmini">${miniSvg(sSeries)}</span></span></div></section>`;
-    return `<div class="platpage">${hero}<section class="ui-card invcard platmain${one ? ' platcard' : ''}"${pcStyle(platColor(sel))}>
+    const top = `<div class="btnrow left invact ">${button({ html: '<span aria-hidden="true">‹</span><span>Home</span>', kind: 'plain', cls: 'navjump nj-home iv-home', act: 'go-home', aria: 'Back to Home' })} ${button({ label: 'Record activity', kind: 'primary', size: 'sm', act: 'inv-add', data: 'ex', v: sel, cls: 'iv-rec', aria: `Record activity on ${sel}` })}${sel !== 'Wallets and other' ? ` ${loanChip(db, sel)}` : ''} ${button({ label: 'Add asset', kind: 'ghost', size: 'sm', act: 'inv-new', cls: 'iv-add' })} ${button({ label: 'Recent transactions', kind: 'ghost', size: 'sm', act: 'plat-tx', cls: 'iv-tx', aria: `Jump to recent transactions on ${sel}` })}</div>`;
+    return `<div class="platpage">${top}${hero}<section class="ui-card invcard platmain${one ? ' platcard' : ''}"${pcStyle(platColor(sel))}>
         ${secO('perf')}<h2 class="invh">Performance</h2>${graph}${secC}
         ${secO('')}${coll('pl-pnl', 'Profit and Loss', `<ul class="calfacts">
         <li><span>Unrealized <small class="muted">still held</small></span><b class="${cl(unrealP)}">${sgn(unrealP)}</b></li>
@@ -411,7 +412,7 @@ export function investments(db) {
         <li><span>Assets held</span><b>${coins.size}</b></li><li><span>Wallets</span><b>${wl.size}</b></li><li><span>Transactions</span><b>${txN}</b></li></ul>${secC}</section>
       <section class="ui-card invcard ivplat"${pcStyle(platColor(sel))}><div class="holdhead"><h2 class="invh">Holdings</h2>${sel !== 'Wallets and other' ? button({ label: 'Platform Settings', kind: 'link', size: 'sm', cls: 'holdset', act: 'plat-open', data: 'ex', v: sel, aria: `Settings for the platform ${sel}` }) : ''}</div>${list.length ? walletBlocks(list, tot) : '<p class="hint">Nothing in this platform yet.</p>'}${(() => { const n = cryptoAll.filter((a) => platOf(a) === sel).length - list.length; return n > 0 || showEmpty ? `<p class="hint">${showEmpty ? 'Showing empty assets.' : `${n} empty asset${n === 1 ? '' : 's'} hidden.`} ${button({ label: showEmpty ? 'Hide them' : 'Show them', kind: 'link', act: 'inv-empty' })}</p>` : ''; })()}
         ${sel !== 'Wallets and other' ? platActs(sel) : ''}</section>
-      <section class="ui-card invcard"><div class="holdhead"><h2 class="invh">Transactions on ${esc(sel)}</h2>${sel !== 'Wallets and other' ? loanChip(db, sel) : ''}</div>${txList(db, ids, sel)}</section></div>`;
+      <section class="ui-card invcard" id="plattx"><h2 class="invh">Transactions on ${esc(sel)}</h2>${txList(db, ids, sel)}</section></div>`;
   };
   const cats = CATS.map(([id, title, subt]) => { const l = id === 'crypto' ? [...platMap.values()].flat() : catItems[id], count = id === 'crypto' ? platMap.size : l.length; return { id, title, sub: subt, count, total: money(exSum(l)), one: id === 'crypto' ? 'platform' : 'product', many: id === 'crypto' ? 'platforms' : 'products' }; });
   // v16.23: every category is a collapsible card with its own gradient; its platforms are plain rows that open the platform's tab (nothing expands inside a platform)
@@ -453,7 +454,7 @@ export function investments(db) {
   setTimeout(() => { if (ensureUsdt()) window.dispatchEvent(new Event('sukli-render')); }, 30);
   setTimeout(() => { const el = document.getElementById('ivmini'); if (el) el.innerHTML = miniSvg(valueSeries(get())); }, 40);
   const enter = INV.fresh; INV.fresh = false;
-  return `<div class="invpage sec-${INV.sec}${enter ? ' enter' : ''}">${(INV.sec === 'platform' ? backHdr : hdr)(INV.sec === 'platform' ? platCatLabel() : 'Investments', `${INV.sec === 'platform' && sel ? loanChip(db, sel) : ''}${button({ label: `${invC} ▾`, kind: 'ghost', size: 'sm', cls: 'curchip', act: 'inv-cur', aria: `Show Investments in ${invC}. Tap to change.`, title: 'Currency shown in Investments' })}`, { bar: look().design !== 'legacy' && INV.sec !== 'platform' })}${secBody}</div>`;
+  return `<div class="invpage sec-${INV.sec}${enter ? ' enter' : ''}">${(INV.sec === 'platform' ? backHdr : hdr)(INV.sec === 'platform' ? platCatLabel() : 'Investments', `${button({ label: `${invC} ▾`, kind: 'ghost', size: 'sm', cls: 'curchip', act: 'inv-cur', aria: `Show Investments in ${invC}. Tap to change.`, title: 'Currency shown in Investments' })}`, { bar: look().design !== 'legacy' && INV.sec !== 'platform' })}${secBody}</div>`;
 }
 
 // manual tickers: any coin, token, stock or fund, on any platform or market (Tokyo, Korea, NASDAQ...), kept apart from real currencies
@@ -859,6 +860,7 @@ export function invEntryMenu({ id = '', ex = '' } = {}) {
     if (k === 'internal') return (await import('./internal.js')).openInternal({ asset: first && first.id, platform: plat || undefined });
     const { openEntry } = await import('./entry.js'); openEntry({ preset: k === 'transfer' ? { kind: 'transfer', acct: first ? first.id : '' } : { kind: 'expense', acct: first ? first.id : '' } }); }; });
 }
+ACT['plat-tx'] = () => { const el = document.getElementById('plattx'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
 ACT['go-home'] = () => { location.hash = '#/home'; };
 ACT['go-home-acc'] = () => { location.hash = '#/accounts'; };
 ACT['inv-add'] = (el) => invEntryMenu({ id: el && el.dataset ? el.dataset.id : '', ex: el && el.dataset ? el.dataset.ex : '' });

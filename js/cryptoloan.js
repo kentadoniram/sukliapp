@@ -59,13 +59,22 @@ export const snapsOf = (l) => (Array.isArray(l.snaps) ? l.snaps : []);
 export const errPct = (est, actual) => (est > 0 && Number.isFinite(actual) ? ((actual - est) / est) * 100 : 0);
 export const accuracyPct = (est, actual) => Math.max(0, 100 - Math.abs(errPct(est, actual)));
 // every time the balance was fixed: after a payment (what was left) or by you typing the exchange's balance. The newest one is where the estimate restarts.
-const eventsOf = (l) => [...paysOf(l).map((p) => ({ ms: p.atMs, amt: Math.max(0, p.owedBefore - p.pay) })), ...snapsOf(l).map((x) => ({ ms: x.atMs, amt: x.balance }))].sort((a, b) => a.ms - b.ms);
+export const adjsOf = (l) => (Array.isArray(l.adjs) ? l.adjs : []);
+// extra borrowing re-bases the balance too: from that time the interest runs on (what was owed + what was added)
+const eventsOf = (l) => [...paysOf(l).map((p) => ({ ms: p.atMs, amt: Math.max(0, p.owedBefore - p.pay) })), ...snapsOf(l).map((x) => ({ ms: x.atMs, amt: x.balance })), ...adjsOf(l).filter((a) => a.kind === 'borrow').map((a) => ({ ms: a.atMs, amt: a.after }))].sort((a, b) => a.ms - b.ms);
+// what is owed at a moment, from the newest balance fixed before it (the start, a payment, an update or extra borrowing)
+export function owedAt(l, ms) {
+  const ev = eventsOf(l).filter((e) => e.ms <= ms), last = ev[ev.length - 1], days = termDays(l);
+  if (days) return Math.max(0, last ? last.amt : l.principal * (1 + fixedGrowth(l.apr, days)));
+  const base = last || { amt: l.principal, ms: startMsOf(l) };
+  return Math.max(0, base.amt) * (1 + growth(l.apr, last ? hoursSince(base.ms, ms) : chargedHours(base.ms, ms)));
+}
 export const checksOf = (l) => [...paysOf(l).filter((p) => p.est > 0).map((p) => ({ at: p.at, est: p.est, actual: p.owedBefore })), ...snapsOf(l).map((x) => ({ at: x.at, est: x.est, actual: x.balance }))].filter((c) => c.est > 0).sort((a, b) => (a.at < b.at ? -1 : 1));
 export function accrued(db, l, nowMs = Date.now()) {
   const pays = paysOf(l), ev = eventsOf(l), last = ev[ev.length - 1], base = last ? { amt: last.amt, ms: last.ms } : { amt: l.principal, ms: startMsOf(l) };
   const days = termDays(l), end = l.status === 'closed' && l.endMs ? l.endMs : nowMs;
   // fixed term: the total due is set on day one and stays; flexible: grows every charged hour
-  const t = days ? days : last ? hoursSince(base.ms, end) : chargedHours(base.ms, end), owed = days ? Math.max(0, last ? last.amt : l.principal * (1 + fixedGrowth(l.apr, days))) : Math.max(0, base.amt) * (1 + growth(l.apr, t)), paid = pays.reduce((x, y) => x + y.pay, 0);
+  const t = days ? days : last ? hoursSince(base.ms, end) : chargedHours(base.ms, end), owed = owedAt(l, end), paid = pays.reduce((x, y) => x + y.pay, 0);
   const fxL = homeFx(db, l.loanCur) || 0, collHome = collValue(db, l.collateral || []);
   return { t, days, fixed: days > 0, principal: l.principal, owed, paid, interest: Math.max(0, owed + paid - l.principal), collHome, ltv: ltvPct(owed * fxL, collHome) };
 }
@@ -110,6 +119,64 @@ export function startLoan({ platform, loanCur, apr, amount, collateral, when, te
     d.settings.cryptoLoans.push({ id, platform: (spot && spot.exchange) || platform, loanCur, apr: num(apr), principal: amt, collateral: coll, start: at, startMs: localMs(at), status: 'open', debtId, ...(num(td) > 0 ? { term: { days: Math.round(num(td)) } } : {}) });
   });
   return { ok: true, id, ltv: c.ltv, over: c.over, msg: `Loan recorded: ${amt} ${loanCur} against ${coll.map((x) => `${x.qty} ${x.cur}`).join(' + ')}.` };
+}
+
+// ---- change collateral or borrow more, at a date and time you choose ----
+// kind: 'coll+' lock more collateral (Spot → Loan), 'coll-' take collateral back (Loan → Spot), 'borrow' borrow more of the loan coin.
+// The change must be dated after the loan started and after the latest payment, update or change, so the balance stays in order.
+export const ADJ_KINDS = ['coll+', 'coll-', 'borrow'];
+const lastEventMs = (l) => Math.max(startMsOf(l), ...eventsOf(l).map((e) => e.ms), ...adjsOf(l).map((a) => a.atMs));
+export function adjustPlan(db, l, { kind, cur, qty, amount, when } = {}, nowMs = Date.now()) {
+  const at = when || nowStamp(), atMs = localMs(at) || nowMs, owedNow = owedAt(l, atMs), fxL = homeFx(db, l.loanCur) || 0;
+  let coll = (l.collateral || []).map((c) => ({ cur: c.cur, qty: c.qty })), add = 0, after = owedNow;
+  if (kind === 'coll+' || kind === 'coll-') {
+    const q = num(qty), sign = kind === 'coll+' ? 1 : -1, row = coll.find((c) => c.cur === cur);
+    if (row) row.qty = qtyR(Math.max(0, row.qty + sign * q)); else if (sign > 0 && cur) coll.push({ cur, qty: qtyR(q) });
+    coll = coll.filter((c) => c.qty > 0);
+  } else if (kind === 'borrow') {
+    add = qtyR(num(amount));
+    // fixed term: the extra amount is priced for the days left; flexible: it joins the balance and the hours restart
+    const dleft = termDays(l) ? Math.max(0, (maturityMs(l) - atMs) / DAY) : 0;
+    after = owedNow + (termDays(l) ? add * (1 + fixedGrowth(l.apr, dleft)) : add);
+  }
+  const collHome = collValue(db, coll);
+  return { at, atMs, owedNow, after, add, coll, collHome, ltvBefore: ltvPct(owedNow * fxL, collValue(db, l.collateral || [])), ltv: ltvPct(after * fxL, collHome) };
+}
+export function adjustLoan(id, o = {}) {
+  const db = get(), l = loansOf(db).find((x) => x.id === id); if (!l || l.status !== 'open') return { ok: false, msg: 'This loan is already closed.' };
+  if (!ADJ_KINDS.includes(o.kind)) return { ok: false, msg: 'Choose what to change.' };
+  const at = o.when || nowStamp(), atMs = localMs(at);
+  if (!Number.isFinite(atMs)) return { ok: false, msg: 'Enter a valid date and time.' };
+  if (atMs < lastEventMs(l)) return { ok: false, msg: `Date it after the latest change on this loan (${new Date(lastEventMs(l)).toLocaleString()}).` };
+  const pl = adjustPlan(db, l, { ...o, when: at }, atMs), q = num(o.qty), amt = num(o.amount);
+  if (o.kind === 'borrow') {
+    if (!(amt > 0)) return { ok: false, msg: 'Enter how much more you borrow.' };
+  } else {
+    if (!o.cur) return { ok: false, msg: 'Choose a collateral coin.' };
+    if (!(q > 0)) return { ok: false, msg: 'Enter the collateral amount.' };
+    const have = (l.collateral.find((c) => c.cur === o.cur) || { qty: 0 }).qty;
+    if (o.kind === 'coll-') { if (q > have + 1e-9) return { ok: false, msg: `Only ${qtyR(have)} ${o.cur} is locked as collateral.` }; if (!pl.coll.length) return { ok: false, msg: 'Keep at least one collateral coin, or repay the loan.' }; }
+    else { const spot = findWalletAcct(db, l.platform, o.cur, 'Spot'), avail = spot ? (balances(db).get(spot.id) || 0) : 0; if (q > avail + 1e-9) return { ok: false, msg: `You only have ${qtyR(avail)} ${o.cur} in Spot.` }; }
+  }
+  if (!(pl.collHome > 0) || !(homeFx(db, l.loanCur) > 0)) return { ok: false, msg: 'A price is missing for the loan coin or the collateral. Set it in Prices first.' };
+  if (pl.ltv > RECORD_MAX + 1e-9) return { ok: false, msg: `After this change the LTV would be ${pl.ltv.toFixed(1)}%. A loan can be recorded up to ${RECORD_MAX}%.` };
+  if (o.kind !== 'borrow') { const r = internalMove({ platform: l.platform, cur: o.cur, from: o.kind === 'coll+' ? 'Spot' : 'Loan', to: o.kind === 'coll+' ? 'Loan' : 'Spot', amount: qtyR(q), when: at }); if (!r.ok) return r; }
+  const spot = o.kind === 'borrow' ? ensureAsset(l.platform, l.loanCur, 'Spot') : null;
+  commit((d) => {
+    const rec = (d.settings.cryptoLoans || []).find((x) => x.id === id);
+    const adj = { id: uid(), kind: o.kind, at, atMs, owedBefore: qtyR(pl.owedNow), ...(o.kind === 'borrow' ? { amount: qtyR(amt), after: qtyR(pl.after) } : { cur: o.cur, qty: qtyR(q) }) };
+    rec.adjs = [...adjsOf(rec), adj];
+    if (o.kind === 'borrow') {
+      rec.principal = qtyR(rec.principal + adj.amount);
+      d.txs.push(stamp({ id: uid(), kind: 'transfer', amount: adj.amount, cur: l.loanCur, fx: rateFor(d, l.loanCur) || 1, date: at, name: `Crypto Loan: borrowed more ${l.loanCur}`, autoName: false, cat: '', acct: l.debtId, toAcct: spot.id, toAmount: adj.amount, notes: `Additional loan · ${l.apr}% APR`, cryptoLoan: id }));
+    } else {
+      const c = rec.collateral.find((x) => x.cur === o.cur), sign = o.kind === 'coll+' ? 1 : -1;
+      if (c) c.qty = qtyR(Math.max(0, c.qty + sign * q)); else rec.collateral.push({ cur: o.cur, qty: qtyR(q) });
+      rec.collateral = rec.collateral.filter((x) => x.qty > 0);
+    }
+  });
+  const label = { 'coll+': `Added ${qtyR(q)} ${o.cur} collateral.`, 'coll-': `Took back ${qtyR(q)} ${o.cur} collateral.`, borrow: `Borrowed ${qtyR(amt)} ${l.loanCur} more.` }[o.kind];
+  return { ok: true, ltv: pl.ltv, over: pl.ltv > LIMIT, msg: `${label} LTV is now ${pl.ltv.toFixed(1)}%.` };
 }
 
 // ---- repay (all at once or in parts) ----

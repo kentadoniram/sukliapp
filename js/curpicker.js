@@ -11,7 +11,18 @@ const regionOf = (c) => { if (c === 'EUR') return 'EU'; if (!ISO.has(c) || c[0] 
 export const flagOf = (c) => { const r = regionOf(c); return r ? String.fromCodePoint(...[...r].map((ch) => 127397 + ch.charCodeAt(0))) : ''; };
 // coins get a small round badge in their own colour, so USDT, USDC, BTC… are easy to tell apart from money (fiat) at a glance
 const COIN_LOGOS = new Set(('aave ada algo apt arb atom avax bch bnb btc cro dai doge dot etc eth fdusd fet fil hbar icp jup link ltc matic near op pepe pol render sei shib sol sui tao tia ton trx uni usdc usde usdt vet xlm xmr xrp gt kcs mx ht pyusd tusd usdd dash zec sand mana ape grt rune ldo mkr crv 1inch comp snx imx strk pi xaut paxg wbtc eurc').split(' '));   /* real logos in vendor/coins (open-licence web3icons pack) */
-export const isCoin = (c) => COIN_LOGOS.has(String(c || '').toLowerCase()) || CRYPTO.includes(c);
+// exchange tokens and coins with no logo on file are still crypto, never fiat: Bitget Token (BGB), OKB, Mantle (MNT)…
+const COIN_EXTRA = new Set('bgb okb mnt leo wbt bbsol rlusd hype sky ena ondo wld pengu bonk wif floki jto pyth jitosol msol'.split(' '));
+// crypto when it is a known coin, a ticker saved as crypto, or any code that is not a real (ISO 4217) currency and is kept with coin decimals
+export const isCoin = (c) => {
+  const k = String(c || ''), lo = k.toLowerCase();
+  if (COIN_LOGOS.has(lo) || COIN_EXTRA.has(lo) || CRYPTO.includes(k)) return true;
+  if (ISO.has(k)) return false;   /* USD or JPY kept at an exchange is still money */
+  const st = get().settings || {}, tk = (st.tickers || {})[k];
+  if (tk && tk.assetType) return tk.assetType === 'crypto';
+  if (((get().accounts) || []).some((a) => a.cur === k && a.type === 'crypto')) return true;
+  return ((st.curDec || {})[k] || 0) > 2;
+};
 export const coinIcon = (c) => COIN_LOGOS.has(String(c || '').toLowerCase())
   ? `<img class="coin coinimg" src="vendor/coins/${esc(String(c).toLowerCase())}.svg" alt="${esc(c)}" title="${esc(c)}" width="24" height="24" loading="lazy" decoding="async">`
   : /^USD|USD$/i.test(String(c || '')) ? `<i class="coin usdlike" title="${esc(c)}" aria-hidden="true">$</i>`   /* a dollar-pegged coin with no logo on file: a neutral dollar badge, never a country flag */

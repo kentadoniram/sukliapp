@@ -5,6 +5,7 @@ import { button, selectField, textField, segChoice, listRow, statTiles, sectionB
 import { localMs } from './earn.js';
 import { LIMIT, RECORD_MAX, LIQ_LTV, PENALTY_PCT, TERM_DEFAULT, fixedGrowth, maturityMs, editFinished, markReviewed, loansFor, loanCoins, collateralChoices, accrued, check, startLoan, repayPlan, repayLoan, ltvPct, collValue, paysOf, checksOf, errPct, accuracyPct, updateFromExchange } from './cryptoloan.js';
 
+import { adjustLoan, adjustPlan, adjsOf } from './cryptoloan.js';
 const num = (v) => { const n = parseFloat(String(v == null ? '' : v).replace(/,/g, '')); return Number.isFinite(n) ? n : 0; };
 const r8 = (n) => Math.round(n * 1e8) / 1e8;
 const d4 = (n) => exactAmt(Math.round(n * 1e4) / 1e4);   // short figures for the cards (the Repay and Update windows keep every digit)
@@ -17,6 +18,7 @@ const chip = (pct) => `<span class="ltvchip${pct > LIMIT ? ' bad' : ''}" title="
 const accLine = (l) => { const c = checksOf(l); if (!c.length) return '<small class="muted">Estimate only. Tap Update to type what the exchange shows.</small>'; const x = c[c.length - 1], av = c.reduce((t, y) => t + accuracyPct(y.est, y.actual), 0) / c.length, e = errPct(x.est, x.actual);
   return `<small class="muted" title="Error % = (exchange - app estimate) / app estimate">Last check: app ${exactAmt(r8(x.est))} vs exchange ${exactAmt(r8(x.actual))} (${e >= 0 ? '+' : ''}${e.toFixed(2)}%) · accuracy ${av.toFixed(2)}% over ${c.length} check${c.length === 1 ? '' : 's'}</small>`; };
 
+const adjLine = (l) => { const a = adjsOf(l); if (!a.length) return ''; const x = a[a.length - 1]; return `<small class="muted">${a.length} change${a.length === 1 ? '' : 's'} · last: ${x.kind === 'borrow' ? `borrowed ${d4(x.amount)} ${esc(l.loanCur)} more` : `${x.kind === 'coll+' ? 'added' : 'took back'} ${d4(x.qty)} ${esc(x.cur)}`} (${esc(x.at.slice(0, 16))})</small>`; };
 // ---- the Loan button in the header of an exchange (next to the currency selector) and the sheet it opens ----
 let LS = null;   // the open Loan sheet, so Update / Repay / New loan can replace it
 export function loanChip(db, ex) {
@@ -27,8 +29,8 @@ function loanBody(db, ex) {
   const open = loansFor(db, ex, 'open'), closed = loansFor(db, ex, 'closed'), rows = open.map((l) => ({ l, a: accrued(db, l) }));
   const card = ({ l, a }) => { const np = paysOf(l).length; return listRow({ attr: { 'data-loan': l.id }, tone: a.ltv > LIMIT ? 'bad' : '',
     title: `${d4(a.owed)} ${esc(l.loanCur)} <small class="muted">owed</small>`, aside: chip(a.ltv),
-    lines: [`Borrowed ${d4(l.principal)}${np ? ` · paid ${d4(a.paid)}` : ''} · ${+l.apr}% APR · ${a.fixed ? `fixed ${a.days}-day term, ends ${esc(stampOf(maturityMs(l)))}` : `${a.t} h charged`}`, `${l.collateral.map((c) => `${d4(c.qty)} ${esc(c.cur)}`).join(' + ')} collateral`, `${a.fixed ? 'Interest for the term' : 'Interest so far'} ${d4(a.interest)} ${esc(l.loanCur)} (estimate)`, accLine(l), a.ltv >= LIQ_LTV ? `<span class="clwarn" role="alert">LTV is at the ${LIQ_LTV}% liquidation level. If the exchange liquidated it, choose Liquidated in Repay.</span>` : a.ltv > LIMIT ? `<span class="clwarn" role="alert">LTV is above ${LIMIT}%. The exchange may ask for more collateral.</span>` : ''],
-    actions: `${button({ label: 'Update', kind: 'ghost', size: 'sm', act: 'cl-update', v: l.id })}${button({ label: 'Repay', kind: 'secondary', size: 'sm', act: 'cl-repay', v: l.id })}` }); };
+    lines: [`Borrowed ${d4(l.principal)}${np ? ` · paid ${d4(a.paid)}` : ''} · ${+l.apr}% APR · ${a.fixed ? `fixed ${a.days}-day term, ends ${esc(stampOf(maturityMs(l)))}` : `${a.t} h charged`}`, `${l.collateral.map((c) => `${d4(c.qty)} ${esc(c.cur)}`).join(' + ')} collateral`, `${a.fixed ? 'Interest for the term' : 'Interest so far'} ${d4(a.interest)} ${esc(l.loanCur)} (estimate)`, accLine(l), adjLine(l), a.ltv >= LIQ_LTV ? `<span class="clwarn" role="alert">LTV is at the ${LIQ_LTV}% liquidation level. If the exchange liquidated it, choose Liquidated in Repay.</span>` : a.ltv > LIMIT ? `<span class="clwarn" role="alert">LTV is above ${LIMIT}%. The exchange may ask for more collateral.</span>` : ''],
+    actions: `${button({ label: 'Update', kind: 'ghost', size: 'sm', act: 'cl-update', v: l.id })}${button({ label: 'Add Collateral / Additional Loan', kind: 'ghost', size: 'sm', act: 'cl-adjust', v: l.id })}${button({ label: 'Repay', kind: 'secondary', size: 'sm', act: 'cl-repay', v: l.id })}` }); };
   const done = (l) => listRow({ title: `${d4(l.principal)} ${esc(l.loanCur)}`, aside: `<small class="muted">${l.liquidated ? 'Liquidated' : l.auto ? 'Finished (fixed term)' : 'Closed'}</small>`,
     lines: [`${esc((l.start || '').slice(0, 10))} to ${esc((l.end || '').slice(0, 10))} · interest ${d4((l.paid && +l.paid.interest) || 0)} ${esc(l.loanCur)}${l.penalty && l.penalty.amt ? ` · penalty ${d4(l.penalty.amt)} ${esc(l.loanCur)}` : ''}${l.edited ? ' · corrected' : ''}`, l.short ? `<span class="clwarn" role="alert">The collateral fell short by ${d4(l.short)} ${esc(l.loanCur)}.</span>` : ''],
     actions: button({ label: 'Edit final values', kind: 'ghost', size: 'sm', act: 'cl-final', v: l.id }) });
@@ -156,6 +158,44 @@ export function openFinal(id) {
   s.el.querySelector('#cl-fsave').addEventListener('click', () => { const r = editFinished(id, { interest: q('fint').value, penalty: showPen ? q('fpen').value : null }); if (!r.ok) { toast(r.msg); return; } s.close(); toast(r.msg); rerender(); });
   const ok = s.el.querySelector('#cl-fok'); if (ok) ok.addEventListener('click', () => { markReviewed(id); s.close(); rerender(); });
 }
+
+// ---- Add Collateral / Additional Loan: more or less collateral, or borrow more, at a date and time you choose ----
+const ADJ_LABEL = { 'coll+': 'Add collateral', 'coll-': 'Take back collateral', borrow: 'Borrow more' };
+export function openAdjust(id, kind0 = 'coll+') {
+  const db0 = get(), l = (db0.settings.cryptoLoans || []).find((x) => x.id === id); if (!l || l.status !== 'open') return;
+  let kind = kind0;
+  const s = sheet(`<div class="clf"><p class="hint">Change this loan from a date and time you choose. The balance and the interest are worked out again from that moment: more borrowing adds to what was owed then and interest runs on the new amount; collateral changes the LTV.</p>
+    <div class="segm" role="group" aria-label="What to change">${Object.entries(ADJ_LABEL).map(([k, v]) => segChoice({ label: v, on: k === kind, attr: { 'data-kind': k } })).join('')}${segChoice({ label: 'Partial pay', on: false, attr: { 'data-kind': 'pay' } })}</div>
+    <div id="cl-acoin">${selectField({ label: 'Collateral coin', name: 'acur', aria: null, optionsHtml: '' })}</div>
+    ${textField({ label: 'Amount', name: 'aamt', inputmode: 'decimal', placeholder: '0' })}
+    ${textField({ label: 'Date and time (your clock)', name: 'when', value: nowStamp() })}
+    <div class="clsum"><p id="cl-asum" class="hint"></p><div id="cl-altv"></div><p id="cl-awarn" class="clwarn" role="alert" hidden></p></div>
+    <div class="btnrow">${button({ label: 'Save change', kind: 'primary', id: 'cl-asave' })}</div></div>`, { title: 'Add Collateral / Additional Loan' });
+  const q = (n) => s.el.querySelector(`[name=${n}]`), el = (i) => s.el.querySelector('#' + i);
+  const coins = () => kind === 'coll+' ? collateralChoices(get(), l.platform).map((c) => ({ cur: c.cur, qty: c.qty })) : l.collateral;
+  const draw = () => {
+    const borrow = kind === 'borrow', sel = q('acur');
+    el('cl-acoin').hidden = borrow; q('aamt').closest('label').firstElementChild.textContent = borrow ? `Extra amount to borrow (${l.loanCur})` : 'Collateral amount';
+    sel.innerHTML = coins().map((c) => `<option value="${esc(c.cur)}">${esc(c.cur)} · ${exactAmt(r8(c.qty))} ${kind === 'coll+' ? 'in Spot' : 'locked'}</option>`).join('');
+    s.el.querySelectorAll('[data-kind]').forEach((x) => x.classList.toggle('on', x.dataset.kind === kind));
+    info();
+  };
+  const info = () => {
+    const db = get(), amt = num(q('aamt').value), at = q('when').value.trim() || nowStamp(), o = { kind, cur: q('acur').value, qty: amt, amount: amt, when: at };
+    const p = adjustPlan(db, l, o, localMs(at) || Date.now());
+    el('cl-asum').textContent = `Owed at that time ${exactAmt(r8(p.owedNow))} ${l.loanCur}${kind === 'borrow' && amt > 0 ? ` → ${exactAmt(r8(p.after))} after borrowing` : ''} · collateral worth ${MONEY(p.collHome)}`;
+    el('cl-altv').innerHTML = p.collHome > 0 ? chip(p.ltv) : '';
+    const w = el('cl-awarn'); w.hidden = !(p.ltv > LIMIT); w.textContent = p.ltv > RECORD_MAX ? `LTV ${p.ltv.toFixed(1)}% is above the ${RECORD_MAX}% that can be recorded.` : `LTV is above ${LIMIT}%. The real limit is ${LIMIT}%; you can still record it.`;
+  };
+  s.el.addEventListener('click', (e) => { const b = e.target.closest('[data-kind]'); if (!b) return; if (b.dataset.kind === 'pay') { s.close(); openRepay(id); return; } kind = b.dataset.kind; q('aamt').value = ''; draw(); });
+  s.el.addEventListener('input', info); s.el.addEventListener('change', info);
+  el('cl-asave').addEventListener('click', () => {
+    const amt = q('aamt').value, r = adjustLoan(id, { kind, cur: q('acur').value, qty: amt, amount: amt, when: q('when').value.trim() || nowStamp() });
+    if (!r.ok) { toast(r.msg); return; } s.close(); toast(r.msg, { ms: 6000 }); rerender();
+  });
+  draw();
+}
+ACT['cl-adjust'] = (el) => { closeLoans(); openAdjust(el.dataset.v); };
 
 ACT['cl-open'] = (el) => openLoans(el.dataset.v);
 ACT['cl-update'] = (el) => { closeLoans(); openUpdate(el.dataset.v); };

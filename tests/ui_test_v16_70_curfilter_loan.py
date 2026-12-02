@@ -24,7 +24,7 @@ with sync_playwright() as p:
     pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
     go_invest(pg, 'ZzEx', 900, 'platform')
     t = pg.evaluate("[...document.querySelectorAll('[data-act=cl-open]')].map(e=>[e.textContent.trim(),!!e.closest('.holdhead')])")
-    ok('Crypto Loan in the header and in the Transactions header %s' % t, len(t) == 2 and all(x[0] == 'Crypto Loan' for x in t) and t[1][1])
+    ok('Crypto Loan once, in the top shortcut row (v16.71) %s' % t, len(t) == 1 and t[0][0] == 'Crypto Loan' and not t[0][1])
     ok('no page errors %s' % errs, not errs)
     b.close()
 raise SystemExit(0 if all(R) else 1)
