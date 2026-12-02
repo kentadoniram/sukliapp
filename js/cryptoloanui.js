@@ -21,7 +21,7 @@ const accLine = (l) => { const c = checksOf(l); if (!c.length) return '<small cl
 let LS = null;   // the open Loan sheet, so Update / Repay / New loan can replace it
 export function loanChip(db, ex) {
   const open = loansFor(db, ex, 'open'), worst = open.reduce((m, l) => Math.max(m, accrued(db, l).ltv), 0), bad = worst > LIMIT;
-  return button({ label: open.length ? `Loan ${open.length}` : 'Loan', kind: 'ghost', size: 'sm', cls: `loanchip${bad ? ' bad' : ''}`, act: 'cl-open', v: ex, aria: open.length ? `Crypto Loan: ${open.length} open${bad ? ', LTV above ' + LIMIT + '%' : ''}` : 'Crypto Loan: none open. Tap to borrow.', title: 'Crypto Loan' });
+  return button({ label: open.length ? `Crypto Loan ${open.length}` : 'Crypto Loan', kind: 'ghost', size: 'sm', cls: `loanchip${bad ? ' bad' : ''}`, act: 'cl-open', v: ex, aria: open.length ? `Crypto Loan: ${open.length} open${bad ? ', LTV above ' + LIMIT + '%' : ''}` : 'Crypto Loan: none open. Tap to borrow.', title: 'Crypto Loan' });
 }
 function loanBody(db, ex) {
   const open = loansFor(db, ex, 'open'), closed = loansFor(db, ex, 'closed'), rows = open.map((l) => ({ l, a: accrued(db, l) }));

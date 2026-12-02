@@ -502,7 +502,7 @@ export function openEntry(opts = {}) {
     el.innerHTML = `<div class="field feebox ${sug ? 'suggested' : ''}"><div class="feehead"><span class="feelab">Fee (optional)</span>${seg({ options: [['none', '0 Fee'], ['fixed', 'Fixed Amount'], ['pct', '% of the Transfer']].map(([value, label]) => ({ value, label })), value: md, e: 'feemode', aria: 'Fee' })}</div>
       ${sug && md !== 'none' ? '<small class="sugnote">usual fee for this route · change if different</small>' : ''}
       ${md === 'none' ? '' : `<div class="feedet">${textField({ label: md === 'pct' ? 'Fee % of the Transfer' : `Fee Amount (${cur})`, id: 'f-fee', inputmode: 'decimal', aria: 'Fee', placeholder: md === 'pct' ? 'e.g. 0.1' : '0', value: String(md === 'pct' ? f.feePct : f.fee) })}
-        <div class="field"><span>Fee Responsibility</span>${seg({ options: [{ value: 'from', label: 'Taken from Maker', title: `Taken from the sender (${a.name})` }, { value: 'to', label: 'Taken from Taker', title: `Taken from the receiver (${b.name})` }], value: f.feeBy === 'to' ? 'to' : 'from', e: 'feeby', aria: 'Fee responsibility' })}</div>
+        <div class="field"><span>Fee Responsibility</span>${seg({ options: [{ value: 'from', label: 'Maker', title: `Taken from the sender (${a.name})` }, { value: 'to', label: 'Taker', title: `Taken from the receiver (${b.name})` }], value: f.feeBy === 'to' ? 'to' : 'from', e: 'feeby', aria: 'Fee responsibility' })}</div>
         ${md === 'pct' ? `<small class="muted" id="feecalc">${feeCalcTxt()}</small>` : ''}
         <select id="f-feecat" aria-label="Fee type">${f.feeCat ? '' : '<option value="">Fee type</option>'}${feeCatOptions(f.feeCat)}</select>
         <small class="muted feewho">Taken from ${esc(who)}</small></div>`}</div>`;

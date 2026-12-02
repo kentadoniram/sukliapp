@@ -919,7 +919,7 @@ button.gbar { width: 100%; text-align: left; background: none; border: 0; color:
 
 .acctbtn { --ct-shadow: none; --ct-pad: var(--sp-5) var(--sp-6); --ct-r: var(--r-m); --ct-bd: var(--rule); --ct-bg: var(--sheet); width: 100%; text-align: left; border: var(--bw) solid var(--ct-bd); border-radius: var(--ct-r); background: var(--ct-bg); color: var(--ink); font: inherit; padding: var(--ct-pad); cursor: pointer; }
 
-.acchips { margin: var(--sp-3) 0; }
+.curfilter { margin: var(--sp-3) 0; }
 
 .namehelp { margin: calc(-1 * var(--sp-1)) 0 var(--sp-3); }
 
@@ -1425,9 +1425,8 @@ html.kb .scrim { inset: auto; left: 0; right: 0; top: var(--vvt, 0px); height: v
 
 .sheet.pickfix .sheet-body{display:flex;flex-direction:column;min-height:0;overflow:hidden}
 
-.pickfix .search,.pickfix .acchips,.pickfix .pk-add{flex:none}
+.pickfix .search,.pickfix .curfilter,.pickfix .pk-add{flex:none}
 
-.pickfix .acchips{min-height:var(--h-44)}
 
 .pickfix #aclist,.pickfix .pk-list{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 
@@ -2797,9 +2796,9 @@ img.cimg { width: 100%; height: 100%; border-radius: inherit; object-fit: cover;
 /* fee control: the label on its own line, the options as floating pills that wrap instead of running off the screen */
 .feehead { gap: var(--sp-2); flex-wrap: wrap; }
 .feehead .feelab { flex: 1 0 100%; }
-.feehead .segm, .feedet .segm { flex: 1 1 100%; flex-wrap: wrap; gap: var(--sp-2); margin: 0; padding: 0; border: 0; background: transparent; }
-.feehead .segm > button, .feedet .segm > button { flex: 1 1 auto; padding: 0 var(--sp-3); font-size: var(--fz-13); white-space: nowrap; border: var(--bw) solid color-mix(in srgb, var(--line) 35%, transparent); border-radius: var(--r-pill); background: var(--sheet); }
-.feehead .segm > button.on, .feedet .segm > button.on { border-color: var(--line); }
+.feehead .segm { flex: 1 1 100%; flex-wrap: wrap; gap: var(--sp-2); margin: 0; padding: 0; border: 0; background: transparent; }
+.feehead .segm > button { flex: 1 1 auto; padding: 0 var(--sp-3); font-size: var(--fz-13); white-space: nowrap; border: var(--bw) solid color-mix(in srgb, var(--line) 35%, transparent); border-radius: var(--r-pill); background: var(--sheet); }
+.feehead .segm > button.on { border-color: var(--line); }
 
 .feehead .feelab { font-size: var(--fz-14); color: var(--ink2); white-space: nowrap; }
 
@@ -2851,7 +2850,6 @@ img.cimg { width: 100%; height: 100%; border-radius: inherit; object-fit: cover;
 .taxdet { display: grid; gap: var(--sp-3); }
 
 
-.pickfix .chipfold { flex: none; align-self: flex-start; min-height: var(--h-32); display: inline-flex; gap: var(--sp-2); align-items: center; padding: var(--sp-0) var(--sp-1); font-weight: 600; }
 
 .goalcheck { display: grid; gap: var(--sp-1); padding: var(--cd-pad); border-radius: var(--cd-r); border: var(--bw) solid var(--cd-bd); background: var(--cd-bg); margin: var(--sp-3) 0; box-shadow: var(--cd-shadow); }
 

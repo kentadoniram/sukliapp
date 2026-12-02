@@ -2,7 +2,7 @@
 import { get, commit, allCurrencies, curName, ensureCurrency, CUR, CRYPTO, platformOf } from './core.js';
 import { esc, sheet } from './ui.js';
 import { picHtml, isImg } from './pictures.js';
-import { button } from './components.js';
+import { button, selectField } from './components.js';
 
 // every fiat currency belongs to a country: search "japan" or "thailand" and flags make the list easy to scan
 const REGION = (() => { try { return new Intl.DisplayNames(['en'], { type: 'region' }); } catch { return { of: () => '' }; } })();
@@ -20,6 +20,13 @@ export const curIcon = (c) => (isCoin(c) ? coinIcon(c) : flagOf(c));
 const ALSO = { EUR: 'Europe Eurozone Germany France Italy Spain', USD: 'United States America USA', GBP: 'United Kingdom Britain England UK', USDT: 'tether dollar', USDC: 'circle dollar', CNY: 'China yuan renminbi', JPY: 'Japan yen' };
 export const regionName = (c) => { const r = regionOf(c); if (!r) return ''; try { return REGION.of(r) || ''; } catch { return ''; } };
 export const countryOf = (c) => { const r = regionOf(c); let n = ''; try { n = r ? REGION.of(r) || '' : ''; } catch { /* ignore */ } return ((ALSO[c] || '') + ' ' + n).trim(); };
+
+// the one "which currency" dropdown for account lists: All, then Fiat and Crypto groups, so more currencies never widen the sheet
+export function curFilter(curs, value = '') {
+  const opt = (c) => `<option value="${esc(c)}"${c === value ? ' selected' : ''}>${esc(c)}${curName(c) && curName(c) !== c ? ` · ${esc(curName(c))}` : ''}</option>`;
+  const grp = (label, list) => (list.length ? `<optgroup label="${label}">${list.slice().sort().map(opt).join('')}</optgroup>` : '');
+  return selectField({ id: 'curfilter', cls: 'curfilter', aria: 'Currency', optionsHtml: `<option value=""${value ? '' : ' selected'}>All currencies</option>${grp('Fiat', curs.filter((c) => !isCoin(c)))}${grp('Crypto', curs.filter(isCoin))}` });
+}
 
 export const DEFAULT_FAVS = ['PHP', 'JPY', 'USD', 'USDT'];
 export const favCurs = () => { const f = get().settings.favCurs; return Array.isArray(f) && f.length ? f : DEFAULT_FAVS; };

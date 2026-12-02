@@ -36,7 +36,7 @@ with sync_playwright() as p:
     pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
     # entry account picker shows the platform icon on its heading
     pg.evaluate("(async()=>{const m=await import('/js/entry.js');m.openEntry({})})()"); pg.wait_for_selector('#entry'); pg.wait_for_timeout(400)
-    pg.click('[data-e=acctpick]'); pg.wait_for_selector('#aclist'); pg.click('[data-chip=""]'); pg.wait_for_timeout(300)
+    pg.click('[data-e=acctpick]'); pg.wait_for_selector('#aclist'); pg.select_option('#curfilter', ''); pg.wait_for_timeout(300)
     ok('entry account list headings for platforms have icons', pg.locator('#aclist h3 .pbadge').count()>=1)
     pg.keyboard.press('Escape'); pg.wait_for_timeout(300); pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
     # own logo
@@ -44,5 +44,5 @@ with sync_playwright() as p:
     pg.set_input_files('#pset [data-p=logo]','/tmp/logo.png'); pg.wait_for_timeout(800)
     ok('uploaded logo is kept for the platform', pg.evaluate("!!(window.sukli.get().settings.platformIcons||{}).Bybit") and pg.locator('#pset .platicon img').count()==1)
     pg.click('#pset [data-p=logo-reset]'); pg.wait_for_timeout(300)
-    ok('Use symbol goes back to the Sukli symbol', pg.evaluate("!((window.sukli.get().settings.platformIcons||{}).Bybit)") and pg.locator('#pset .platicon svg').count()==1)
+    ok('Use symbol goes back to the Sukli symbol', pg.evaluate("!((window.sukli.get().settings.platformIcons||{}).Bybit)") and pg.locator('#pset .platicon img').count()==0 and pg.locator('#pset .platicon').count()==1)
     ok('no errors %s'%errs, not errs)

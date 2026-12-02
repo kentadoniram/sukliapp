@@ -2,7 +2,7 @@
 // so picking an account also settles the currency if you had not chosen it yet.
 import { acctPic } from './pictures.js';
 import { platIcon } from './platicons.js';
-import { assetIcon } from './curpicker.js';
+import { assetIcon, curFilter } from './curpicker.js';
 import { platformOf, isEarnAcct, get, groupColor, groupLetter, accLabel, walletOf, balances, fmt, priv } from './core.js';
 // investment accounts first when the transfer starts from an investment account or from the Investments tab; then banks, cash, e-wallets
 const INV = (a) => !!a && (a.type === 'crypto' || a.type === 'invest' || !!a.invtab);
@@ -18,16 +18,13 @@ export function openAccountPicker({ selected = '', skip = '', cur = '', only = '
   const db = get(), bal = balances(db);
   const list = db.accounts.filter((a) => !a.deleted && (!a.archived || a.id === selected) && (!isEarnAcct(a) || a.id === selected) && (!only || (only === 'debt' ? isLiability(a) : only === 'owed' ? isOwed(a) : !isLiability(a) && !isOwed(a))));   // the account on the other side stays in the list (greyed), so it never looks missing
   const curs = [...new Set(list.map((a) => a.cur))];
-  let chip = cur && curs.includes(cur) ? cur : '', fold = false;
-  try { fold = localStorage.getItem('sukli-acchips-fold') === '1'; } catch { /* private window: stay open */ }
+  let chip = cur && curs.includes(cur) ? cur : '';
   const s = sheet(`<input type="search" id="acq" class="search" data-noclear="1" placeholder="Search account, type or currency" autocomplete="off" autofocus>
-    ${button({ label: `Currency: ${chip || 'All'} ${fold ? '▸' : '▾'}`, kind: 'link', cls: 'chipfold', id: 'chipnow', attr: { 'data-chipfold': '', 'aria-expanded': String(!fold), 'aria-controls': 'acchips' } })}
-    <div class="segm scrollx acchips" id="acchips" role="group" aria-label="Currency" ${fold ? 'hidden' : ''}>${['', ...curs].map((c) => button({ label: c || 'All', kind: 'plain', attr: { 'data-chip': c } })).join('')}</div>
+    ${curs.length > 1 ? curFilter(curs, chip) : ''}
     ${add ? `${button({ label: `+ ${add.label}`, kind: 'ghost', cls: 'wide addnew', attr: { 'data-addnew': true } })}` : ''}<div id="aclist"></div>`, { title, cls: 'pickfix' });
   const draw = () => {
     const q = s.el.querySelector('#acq').value.trim().toLowerCase();
-    { const q2 = q ? '' : chip, cn = s.el.querySelector('#chipnow'); if (cn) cn.textContent = `Currency: ${q2 || 'All'} ${fold ? '▸' : '▾'}`; }
-    s.el.querySelectorAll('[data-chip]').forEach((b) => { const on = b.dataset.chip === (q ? '' : chip); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    { const cf = s.el.querySelector('#curfilter'); if (cf) cf.value = q ? '' : chip; }
     const hit = list.filter((a) => (q ? `${a.name} ${accLabel(a)} ${typeNames[a.type] || a.type} ${a.cur} ${a.exchange || ''} ${a.wallet || ''}`.toLowerCase().includes(q) : !chip || a.cur === chip));
     const invFirst = INV(db.accounts.find((a) => a.id === selected)) || INV(db.accounts.find((a) => a.id === skip)) || /^#\/invest/.test(location.hash);
     const order = invFirst ? ['bank', 'cash', 'ewallet', 'ic', ...Object.keys(typeNames).filter((k) => !['bank', 'cash', 'ewallet', 'ic'].includes(k))] : Object.keys(typeNames), groups = new Map();
@@ -39,10 +36,9 @@ export function openAccountPicker({ selected = '', skip = '', cur = '', only = '
     s.el.querySelector('#aclist').innerHTML = html || '<p class="empty">No account matches. Try another name or currency.</p>';
   };
   s.el.querySelector('#acq').addEventListener('input', draw);
+  s.el.addEventListener('change', (e) => { if (e.target.id === 'curfilter') { chip = e.target.value; draw(); } });
   s.el.addEventListener('click', (e) => {
     if (e.target.closest('[data-addnew]')) { s.close(); add.run(); return; }
-    if (e.target.closest('[data-chipfold]')) { fold = !fold; const bx = s.el.querySelector('#acchips'), bt = s.el.querySelector('[data-chipfold]'); bx.hidden = fold; bt.setAttribute('aria-expanded', String(!fold)); draw(); try { localStorage.setItem('sukli-acchips-fold', fold ? '1' : '0'); } catch { /* not saved */ } return; }
-    const c = e.target.closest('[data-chip]'); if (c) { chip = c.dataset.chip; draw(); return; }
     const r = e.target.closest('[data-id]'); if (r) { s.close(); onPick(r.dataset.id); }
   });
   draw();
