@@ -2795,15 +2795,19 @@ img.cimg { width: 100%; height: 100%; border-radius: inherit; object-fit: cover;
 
 /* fee control: 0 Fee / Fixed Amount / % of the Trade beside the label, details underneath */
 /* fee control: the label on its own line, the options as floating pills that wrap instead of running off the screen */
-.feehead { gap: var(--sp-4); flex-wrap: wrap; }
+.feehead { gap: var(--sp-2); flex-wrap: wrap; }
 .feehead .feelab { flex: 1 0 100%; }
-.feehead .segm { flex: 1 1 100%; flex-wrap: wrap; gap: var(--sp-3); margin: 0; padding: 0; border: 0; background: transparent; }
-.feehead .segm > button { flex: 1 1 auto; padding: 0 var(--sp-4); white-space: nowrap; border: var(--bw) solid color-mix(in srgb, var(--line) 35%, transparent); border-radius: var(--r-pill); background: var(--sheet); }
-.feehead .segm > button.on { border-color: var(--line); }
+.feehead .segm, .feedet .segm { flex: 1 1 100%; flex-wrap: wrap; gap: var(--sp-2); margin: 0; padding: 0; border: 0; background: transparent; }
+.feehead .segm > button, .feedet .segm > button { flex: 1 1 auto; padding: 0 var(--sp-3); font-size: var(--fz-13); white-space: nowrap; border: var(--bw) solid color-mix(in srgb, var(--line) 35%, transparent); border-radius: var(--r-pill); background: var(--sheet); }
+.feehead .segm > button.on, .feedet .segm > button.on { border-color: var(--line); }
 
 .feehead .feelab { font-size: var(--fz-14); color: var(--ink2); white-space: nowrap; }
 
-.feedet { display: grid; gap: var(--sp-3); margin-top: var(--sp-3); }
+/* fee details: the amount (or %) and Fee Responsibility share one row; the calculation note, fee type and who pays take the full width below */
+.feebox { gap: var(--sp-3); margin: var(--sp-4) 0; }
+.feebox .field { margin: 0; }
+.feedet { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); align-items: start; }
+.feedet > small, .feedet > select, .feedet > .pkbtn { grid-column: 1 / -1; }
 
 /* 15.12 Set Rate: direction, input and both directions shown */
 .fxconv .fxdir { margin-bottom: var(--sp-3); font-size: var(--fz-14); }
