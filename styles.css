@@ -641,9 +641,9 @@ input:focus, select:focus, textarea:focus { outline: var(--bw-2) solid var(--lin
 /* iOS zooms into inputs under 16px, so form text never goes below it whatever the text-size setting */
 input, select, textarea { --ct-shadow: none; --ct-pad: 0 var(--sp-5); --ct-r: var(--r-ctl); --ct-bd: var(--rule); --ct-bg: var(--sheet); font-size: max(var(--fz-input), 1em); }
 
-.amtrow { display: flex; gap: var(--sp-3); align-items: stretch; }
+.amtrow { display: flex; flex-wrap: wrap; gap: var(--sp-3); align-items: stretch; }
 
-.amtrow .amtwrap { flex: 1; min-width: 0; }
+.amtrow .amtwrap { flex: 1 1 var(--box-260); min-width: 0; }
 
 .curwrap select { border: 0; background: var(--tint); color: var(--line); font-weight: 700; min-height: var(--h-40); width: auto; padding: 0 var(--sp-3); border-radius: var(--r-ctl); font-size: max(var(--fz-input), 1em); }
 
@@ -1784,9 +1784,9 @@ img.rcpt[data-act] { cursor: zoom-in; }
 
 .amtwrap .allin + .calcbtn { margin-left: calc(-1 * var(--sp-1)); }
 
-.amtrow .curwrap { display: flex; align-items: stretch; }
+.amtrow .curwrap { display: flex; align-items: stretch; flex: 1 1 auto; }
 
-.amtrow .curwrap .curbtn { height: 100%; min-height: var(--h-62); padding: 0 var(--sp-5); display: inline-flex; align-items: center; border-radius: var(--r-m); }
+.amtrow .curwrap .curbtn { height: 100%; min-height: var(--h-62); padding: 0 var(--sp-5); display: inline-flex; align-items: center; justify-content: center; width: 100%; border-radius: var(--r-m); }
 
 .btn.iv-rec { background: var(--iv-rec); border-color: var(--iv-rec); color: var(--on-color); }
 
@@ -2794,7 +2794,12 @@ img.cimg { width: 100%; height: 100%; border-radius: inherit; object-fit: cover;
 .items.countbox .itemfoot { margin-top: var(--sp-0); }
 
 /* fee control: 0 Fee / Fixed Amount / % of the Trade beside the label, details underneath */
-.feehead { gap: var(--sp-4); }
+/* fee control: the label on its own line, the options as floating pills that wrap instead of running off the screen */
+.feehead { gap: var(--sp-4); flex-wrap: wrap; }
+.feehead .feelab { flex: 1 0 100%; }
+.feehead .segm { flex: 1 1 100%; flex-wrap: wrap; gap: var(--sp-3); margin: 0; padding: 0; border: 0; background: transparent; }
+.feehead .segm > button { flex: 1 1 auto; padding: 0 var(--sp-4); white-space: nowrap; border: var(--bw) solid color-mix(in srgb, var(--line) 35%, transparent); border-radius: var(--r-pill); background: var(--sheet); }
+.feehead .segm > button.on { border-color: var(--line); }
 
 .feehead .feelab { font-size: var(--fz-14); color: var(--ink2); white-space: nowrap; }
 
