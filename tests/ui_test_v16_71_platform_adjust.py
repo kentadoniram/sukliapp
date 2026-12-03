@@ -1,4 +1,6 @@
+import sys; sys.path.insert(0, 'tests')
 from tests.invnavhelp import go_invest
+from pkhelp import open_menu
 # v16.71: platform top shortcut row, Crypto Loan Add Collateral / Additional Loan with date-time re-basing, BGB as crypto, fee row alignment
 from playwright.sync_api import sync_playwright
 R = []
@@ -42,6 +44,9 @@ with sync_playwright() as p:
     ok('Add Collateral / Additional Loan sits beside Update and Repay %s' % row, row[:3] == ['Update', 'Add Collateral / Additional Loan', 'Repay'])
     pg.click('.cloan [data-act=cl-adjust]'); pg.wait_for_selector('[name=aamt]')
     pg.click('[data-kind=borrow]'); pg.fill('[name=aamt]', '10'); pg.wait_for_timeout(200)
+    ok('When uses the standard date and time picker, not a text box', pg.locator('.clf .whenbtn').count() == 1 and pg.locator('.clf input[name=when][type=hidden]').count() == 1 and pg.locator('.clf input[name=when][type=text]').count() == 0)
+    pg.click('.clf .whenbtn'); pg.wait_for_selector('.dpday'); ok('the picker opens with the days and time', pg.locator('.dpday').count() > 27); pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+    if not pg.locator('[name=aamt]').count(): raise SystemExit('sheet closed')
     ok('sheet previews owed at that time and LTV with an editable date-time', 'after borrowing' in pg.locator('#cl-asum').inner_text() and pg.locator('.ltvchip').count() >= 1 and pg.input_value('[name=when]') != '')
     pg.click('#cl-asave'); pg.wait_for_timeout(500)
     ok('saved from the sheet', pg.evaluate("(async()=>{const c=await import('/js/core.js');return c.get().settings.cryptoLoans[0].adjs.length})()") == 4)
@@ -55,6 +60,15 @@ with sync_playwright() as p:
         q = pg.evaluate("""()=>{const i=document.querySelector('.feedet > label.field input').getBoundingClientRect(),g=document.querySelector('.feedet > div.field .segm').getBoundingClientRect();return {dt:Math.abs(i.top-g.top),db:Math.abs(i.bottom-g.bottom)}}""")
         ok('%dpx: Fee input and Fee Responsibility switch are level %s' % (W, q), q['dt'] <= 1 and q['db'] <= 1)
         pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+    # ---- trade: a percentage fee shows what it comes to
+    pg.evaluate("location.hash='#/invest'"); pg.wait_for_timeout(500)
+    open_menu(pg, 'trade'); pg.wait_for_timeout(600)
+    if pg.locator('#tr').count():
+        pg.fill('#tr [name=qty]', '10'); pg.fill('#tr [name=total]', '3000'); pg.dispatch_event('#tr [name=total]', 'input'); pg.click('#tr [data-fm=pct]'); pg.fill('#tr [name=fee]', '0.1'); pg.wait_for_timeout(300)
+        ft = pg.inner_text('#feecalc') if pg.locator('#feecalc:not([hidden])').count() else ''
+        ok('percentage fee shows its amount %s' % ft, '0.1% of' in ft and '=' in ft)
+        pg.click('#tr [data-fm=fixed]'); pg.wait_for_timeout(200); ok('fixed fee hides the calculation', pg.locator('#feecalc:not([hidden])').count() == 0)
+    else: ok('trade sheet opened', False)
     ok('no page errors %s' % errs, not errs)
     b.close()
 raise SystemExit(0 if all(R) else 1)

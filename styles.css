@@ -4356,7 +4356,7 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 
 .tr-fee .feedet[hidden] { display: none; }
 
-.tr-fee .feedet > #f-feeacct { grid-column: 1 / -1; }
+.tr-fee .feedet > #f-feeacct, .tr-fee .feedet > .feecalc { grid-column: 1 / -1; }
 
 .tr-fee .feedet .field { margin: 0; }
 

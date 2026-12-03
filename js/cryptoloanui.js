@@ -1,11 +1,20 @@
 // Crypto Loan screens: the section at the top of an exchange's Overview, the "New loan" sheet and the "Repay" sheet. The maths and the entries are in cryptoloan.js.
 import { get, HOME, nowStamp, homeFx, exactAmt, qtyR, fmt } from './core.js';
-import { ACT, sheet, esc, toast } from './ui.js';
+import { ACT, sheet, esc, toast, ic } from './ui.js';
+import { openDatePicker, prettyDate } from './datepicker.js';
 import { button, selectField, textField, segChoice, listRow, statTiles, sectionBlock } from './components.js';
 import { localMs } from './earn.js';
 import { LIMIT, RECORD_MAX, LIQ_LTV, PENALTY_PCT, TERM_DEFAULT, fixedGrowth, maturityMs, editFinished, markReviewed, loansFor, loanCoins, collateralChoices, accrued, check, startLoan, repayPlan, repayLoan, ltvPct, collValue, paysOf, checksOf, errPct, accuracyPct, updateFromExchange } from './cryptoloan.js';
 
 import { adjustLoan, adjustPlan, adjsOf } from './cryptoloan.js';
+// the same When control as New Entry: a button showing the date and time that opens the date and time picker; the value lives in a hidden input named when
+const whenField = (label) => `<div class="field"><span>${label}</span><input type="hidden" name="when" value="${esc(nowStamp())}">${button({ label: '', kind: 'plain', cls: 'whenbtn' })}</div>`;
+function bindWhen(root, title = 'When Was It?') {
+  const inp = root.querySelector('[name=when]'), btn = root.querySelector('.whenbtn'); if (!inp || !btn) return;
+  const show = () => { const [d, t] = prettyDate(inp.value).split(' · '), cy = String(new Date().getFullYear()); btn.innerHTML = `<span class="w2"><b>${esc(d.replace(new RegExp(',? ' + cy + '$'), ''))}</b>${t ? `<small>${esc(t)}</small>` : ''}</span>${ic('calendar')}`; };
+  btn.addEventListener('click', () => openDatePicker(inp.value, (v) => { inp.value = v; show(); inp.dispatchEvent(new Event('input', { bubbles: true })); }, { title }));
+  show();
+}
 const num = (v) => { const n = parseFloat(String(v == null ? '' : v).replace(/,/g, '')); return Number.isFinite(n) ? n : 0; };
 const r8 = (n) => Math.round(n * 1e8) / 1e8;
 const d4 = (n) => exactAmt(Math.round(n * 1e4) / 1e4);   // short figures for the cards (the Repay and Update windows keep every digit)
@@ -59,8 +68,9 @@ export function openNewLoan(ex) {
     <div class="iadj">${textField({ label: 'APR (%)', name: 'apr', inputmode: 'decimal', placeholder: '0' })}${textField({ label: 'Loan amount', name: 'amt', inputmode: 'decimal', placeholder: '0' })}</div>
     <div class="field"><span>Collateral (only coins in your ${esc(ex)} Spot)</span><div id="cl-rows"></div>${button({ label: '+ Add collateral', kind: 'ghost', id: 'cl-add' })}</div>
     <div class="clsum"><p id="cl-sum" class="hint"></p><div id="cl-ltv"></div><p id="cl-warn" class="clwarn" role="alert" hidden></p></div>
-    ${textField({ label: 'Start (your clock)', name: 'when', value: nowStamp() })}
+    ${whenField('Start')}
     <div class="btnrow">${button({ label: 'Take loan', kind: 'primary', id: 'cl-go' })}</div></div>`, { title: 'New Crypto Loan' });
+  bindWhen(s.el);
   const q = (n) => s.el.querySelector(`[name=${n}]`), el = (id) => s.el.querySelector('#' + id);
   const draw = () => {
     const used = new Set(rows.map((r) => r.cur));
@@ -104,8 +114,9 @@ export function openRepay(id) {
     <div id="cl-cbox" class="iadj">${selectField({ label: 'Collateral used', name: 'ccur', aria: null, optionsHtml: cols.map((c) => `<option value="${esc(c.cur)}">${esc(c.cur)} · ${exactAmt(r8(c.qty))}</option>`).join('') })}${textField({ label: 'Loaned Asset (Equivalent)', name: 'eq', inputmode: 'decimal' })}</div>
     <label class="clliq"><input type="checkbox" name="liq"> Liquidated by the exchange (LTV ${LIQ_LTV}%, penalty fee)</label>
     <div id="cl-pen" hidden>${textField({ label: 'Penalty fee (% of the loan)', name: 'pen', inputmode: 'decimal', value: String(PENALTY_PCT) })}</div>
-    <p id="cl-rint" class="hint"></p><p id="cl-racc" class="hint"></p>${textField({ label: 'Paid on (your clock)', name: 'when', value: nowStamp() })}
+    <p id="cl-rint" class="hint"></p><p id="cl-racc" class="hint"></p>${whenField('Paid on')}
     <div class="btnrow">${button({ label: 'Pay', kind: 'primary', id: 'cl-pay' })}</div></div>`, { title: 'Repay Crypto Loan' });
+  bindWhen(s.el);
   const q = (n) => s.el.querySelector(`[name=${n}]`); let src = 'collateral', eqTouched = false;
   const liq = () => !!q('liq').checked;
   const args = () => ({ liquidate: liq(), penaltyPct: q('pen').value, current: q('cur').value, pay: liq() ? '' : q('pay').value, collCur: q('ccur').value, collUsed: eqTouched ? q('eq').value : '', src });
@@ -132,8 +143,9 @@ export function openUpdate(id) {
     <p class="hint">App estimate now: <b>${exactAmt(r8(a.owed))} ${esc(l.loanCur)}</b> (interest ${exactAmt(r8(a.interest))}).</p>
     <div class="iadj">${textField({ label: `Loan balance (${l.loanCur})`, name: 'bal', inputmode: 'decimal', placeholder: String(r8(a.owed)) })}${textField({ label: `Interest so far (${l.loanCur})`, name: 'int', inputmode: 'decimal', placeholder: String(r8(a.interest)) })}</div>
     ${textField({ label: 'APR now (%)', name: 'apr', inputmode: 'decimal', value: String(+l.apr) })}
-    <p id="cl-uacc" class="hint"></p>${textField({ label: 'As of (your clock)', name: 'when', value: nowStamp() })}
+    <p id="cl-uacc" class="hint"></p>${whenField('As of')}
     <div class="btnrow">${button({ label: 'Save', kind: 'primary', id: 'cl-usave' })}</div></div>`, { title: 'Update from exchange' });
+  bindWhen(s.el);
   const q = (n) => s.el.querySelector(`[name=${n}]`);
   s.el.addEventListener('input', (e) => {   // balance and interest are the same fact: balance = borrowed + interest - paid so far
     if (e.target.name === 'bal') q('int').value = e.target.value === '' ? '' : String(r8(num(e.target.value) + a.paid - P));
@@ -168,9 +180,10 @@ export function openAdjust(id, kind0 = 'coll+') {
     <div class="segm" role="group" aria-label="What to change">${Object.entries(ADJ_LABEL).map(([k, v]) => segChoice({ label: v, on: k === kind, attr: { 'data-kind': k } })).join('')}${segChoice({ label: 'Partial pay', on: false, attr: { 'data-kind': 'pay' } })}</div>
     <div id="cl-acoin">${selectField({ label: 'Collateral coin', name: 'acur', aria: null, optionsHtml: '' })}</div>
     ${textField({ label: 'Amount', name: 'aamt', inputmode: 'decimal', placeholder: '0' })}
-    ${textField({ label: 'Date and time (your clock)', name: 'when', value: nowStamp() })}
+    ${whenField('Date and time')}
     <div class="clsum"><p id="cl-asum" class="hint"></p><div id="cl-altv"></div><p id="cl-awarn" class="clwarn" role="alert" hidden></p></div>
     <div class="btnrow">${button({ label: 'Save change', kind: 'primary', id: 'cl-asave' })}</div></div>`, { title: 'Add Collateral / Additional Loan' });
+  bindWhen(s.el);
   const q = (n) => s.el.querySelector(`[name=${n}]`), el = (i) => s.el.querySelector('#' + i);
   const coins = () => kind === 'coll+' ? collateralChoices(get(), l.platform).map((c) => ({ cur: c.cur, qty: c.qty })) : l.collateral;
   const draw = () => {
