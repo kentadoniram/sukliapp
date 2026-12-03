@@ -65,6 +65,20 @@ _hard=[p+': '+v for p,v in re.findall(r'(?<![-\w])((?:margin(?:-[a-z]+)?|gap|row
 ok('hard-coded px in margin/gap/padding: %d (limit 0, use --sp-N) %s'%(len(_hard),_hard[:3]), len(_hard)==0)
 _bw=re.findall(r'(?<![\w.-])[12]px\s+(?:solid|dashed|dotted)',css)
 ok('hard-coded 1px/2px border widths: %d (limit 0, use --bw / --bw-2)'%len(_bw), len(_bw)==0)
+# v16.74 ratchets: every remaining design literal comes from a token (design.css), none typed into a rule
+_lit=re.compile(r'(?<![\w.-])-?\d*\.?\d+px')
+def _rules(text):
+    for m in re.finditer(r'([^{}]*)\{([^{}]*)\}',text):
+        for d in m.group(2).split(';'):
+            if ':' in d:
+                k,v=d.split(':',1); yield k.strip(), re.sub(r'(var|env)\([^)]*\)','',v)
+_all=css+open('design.css').read()
+for _name,_props in (('border and outline widths and offsets',r'(border(-[a-z]+)*(-width)?|outline|outline-offset|stroke-width|text-underline-offset)'),('letter-spacing',r'letter-spacing'),('translate, blur, background size and position',r'(transform|filter|background-size|background-position|perspective|vertical-align)'),('grid columns, rows and flex basis',r'(grid-template-(columns|rows)|flex)'),('font shorthand',r'font')):
+    _bad=[k+': '+v.strip() for k,v in _rules(re.sub(r'/\*.*?\*/','',_all,flags=re.S)) if re.fullmatch(_props,k) and not k.startswith('--') and _lit.search(v) and not re.search(r'(^|\s)0px',v)]
+    ok('hard-coded px in %s: %d (limit 0, use the tokens in design.css) %s'%(_name,len(_bad),_bad[:3]), len(_bad)==0)
+import glob as _g
+_jsx=[f for f in _g.glob('js/*.js') if f not in ('js/palette.js',) and re.search(r'style="[^"]*[0-9]px',open(f).read())]
+ok('inline style attributes in js with a typed px size: %d (limit 0, use a token) %s'%(len(_jsx),_jsx[:3]), len(_jsx)==0)
 # v16.59 ratchet: shadows come from tokens (--sh-*, --ring-*, --ic-sh-*); no rule outside the token blocks writes its own shadow
 _sh=set()
 for _m in re.finditer(r'([^{}]+)\{([^{}]*)\}',css):
@@ -77,7 +91,7 @@ _box=0
 for _m in re.finditer(r'([^{}]+)\{([^{}]*)\}',css):
     if _m.group(1).strip().startswith((':root {','*,')) or _m.group(1).strip()==':root': continue
     for _d in re.finditer(r'(?<![-\w])(?:min-|max-)?(?:width|height)\s*:\s*([^;]+)',_m.group(2)): _box+=len(re.findall(r'(?<![\w.-])\d+(?:\.\d+)?px',_d.group(1)))
-ok('hard-coded px in width/height/min/max: %d (limit 30, use var(--box-N); lower it each release)'%_box, _box<=30)
+ok('hard-coded px in width/height/min/max: %d (limit 0, use var(--box-N))'%_box, _box<=0)
 # v16.65 ratchets: overlays, layers, motion, offsets and font px all come from tokens in design.css
 _body=''
 for _m in re.finditer(r'([^{}@]+)\{([^{}]*)\}',re.sub(r'/\*.*?\*/','',css,flags=re.S)):

@@ -155,3 +155,21 @@ What is left: `appearance.js` (165 hex) and `platicons.js` (51) into `palette.js
 | Raw `<button` strings | 3 (vs 769 `button()` calls) | convert |
 
 **Order of payoff.** (1) `time.js` constants and `compound()` (one formula source for every interest model); (2) shared `num/sum/money/r8/round`; (3) tax constants; (4) the 30 box sizes to 0; (5) palette for `appearance.js`; (6) fold v16.N blocks. Each step gets a ratchet like the CSS ones (count of `864e5`, of `const num =`, of `const sum =`).
+
+## 15. 16.74 audit, step 1: design literals (2026-12-03)
+
+**Result.** Margin, padding and gap were already at 0 typed px. This step finished the rest of the design numbers. Measured before: 17 border widths (3, 4, 6, 2.5 px), 19 outline widths and offsets, 6 letter-spacings, 5 underline offsets, 65 px values in grid columns, flex basis, translate, blur, background size and position and font shorthand, and 30 px width/height values. After: 0 in every group, all through tokens in `design.css`.
+
+| Group | Tokens | Ratchet (limit 0) |
+|---|---|---|
+| Border, outline, stroke widths | `--bw-3`, `--bw-4`, `--bw-6`, `--bw-dot` (with `--bw`, `--bw-2`) | border and outline widths and offsets |
+| Focus ring and underline offsets | `--ring-off`, `--ring-off-in`, `--ring-off-out`, `--ring-off-neg`, `--ul-off` | same |
+| Letter-spacing | `--ls-1`, `--ls-2`, `--ls-3` | letter-spacing |
+| Grid columns/rows, flex basis, width/height | `--box-N` (22 new sizes) | grid and flex; width/height/min/max |
+| Translate, background position, blur, perspective | `--off-N`, `--blur-5`, `--blur-7`, `--persp` | translate, blur, background |
+| Font shorthand | `--fz-9`, `--fz-12`, `--fz-15` | font shorthand |
+| Inline px in `js` style attributes | `--fz-N` | inline px in js |
+
+**Check.** Six screens (Home, Calendar, Accounts, Investments, Analytics, Settings) rendered before and after, light and dark, at 320 and 402 px: pixel-identical, except a 6 x 8 px clock digit on Home.
+
+**Still open from section 14:** `time.js` and `compound()`, shared `num/sum/money/r8/round`, tax constants, `appearance.js` and `platicons.js` hex, the v16.N override folds and `!important` count.

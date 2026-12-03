@@ -203,7 +203,7 @@ li.ohr,
 .mktbar .mkthead { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); }
 
 /* ---- 3. Radius scale ---- (--r-s, --r-m, --r-l, --r-pill are defined in the palette block above) */
-:root { --bw: 1px; --bw-2: 2px; --r-xxs: 3px; --r-xs: 6px; --r-ctl: 10px; --r-card: 14px; --r-xl: 18px; --r-2xl: 22px; }
+:root { --bw: 1px; --bw-2: 2px; --bw-3: 3px; --bw-4: 4px; --bw-6: 6px; --bw-dot: 2.5px; --ring-off: 2px; --ring-off-in: 1px; --ring-off-out: 3px; --ring-off-neg: -1px; --ul-off: 3px; --ls-1: .2px; --ls-2: .3px; --ls-3: .4px; --persp: 1400px; --r-xxs: 3px; --r-xs: 6px; --r-ctl: 10px; --r-card: 14px; --r-xl: 18px; --r-2xl: 22px; }
 
 /* ---- 4. Spacing scale (gaps between things; padding stays per component) ---- */
 :root { --sp-0: 2px; --sp-1: 4px; --sp-2: 6px; --sp-3: 8px; --sp-4: 10px; --sp-5: 12px; --sp-6: 16px; --sp-7: 20px; --sp-8: 24px; --sp-9: 32px; --sp-10: 40px; }
@@ -325,6 +325,9 @@ li.ohr,
   --ease-std: cubic-bezier(.4, .1, .2, 1); --ease-emph: cubic-bezier(.2, .8, .2, 1); --ease-pop: cubic-bezier(.2, .9, .3, 1.3); --ease-out: ease-out; --ease-inout: ease-in-out;
   --fz-input: 16px;   /* the floor for form fields: below 16px a phone zooms in when a field is tapped */
   --off-3: 3px; --off-5: 5px; --off-7: 7px; --off-14: 14px; --off-17: 17px; --off-18: 18px; --off-30: 30px; --off-38: 38px; --off-46: 46px; --off-58: 58px; --off-60: 60px; --off-70: 70px; --off-72: 72px; --off-96: 96px;
+  /* v16.74: sizes, offsets, blurs and font sizes that used to be typed into rules */
+  --blur-5: 5px; --blur-7: 7px; --box-104: 104px; --box-130: 130px; --box-220: 220px; --box-56: 56px; --box-64: 64px; --box-74: 74px; --box-76: 76px; --box-92: 92px; --box-96: 96px; --fz-15: 15px; --fz-9: 9px; --off-1: 1px; --off-12: 12px; --off-13: 13px; --off-2: 2px; --off-20: 20px; --off-24: 24px; --off-26: 26px; --off-34: 34px; --off-6: 6px; --off-8: 8px; --off-80: 80px;
+  --box-42: 42px; --box-46: 46px; --box-48: 48px; --box-50: 50px; --box-51: 51px; --box-60: 60px; --box-66: 66px; --box-68: 68px; --box-148: 148px; --box-180: 180px; --box-206: 206px; --box-214: 214px; --box-237: 237px; --box-244: 244px; --box-262: 262px; --box-264: 264px; --box-300: 300px; --box-520: 520px;
   /* roles */
   --h-field: var(--h-46);      /* inputs, selects, textareas, pickers (date, account) */
   --h-pick: var(--h-48);       /* the big picker rows (category, account) */
@@ -472,7 +475,7 @@ li.ohr,
 
 .sggrp > h4 { margin: 0 0 var(--sp-2); }
 
-.sgtiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: var(--sp-3); }
+.sgtiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--box-104), 1fr)); gap: var(--sp-3); }
 
 .sgtile { display: flex; flex-direction: column; gap: var(--sp-2); align-items: stretch; padding: var(--sp-2); border: var(--bw-2) solid var(--rule); border-radius: var(--r-m); background: var(--sheet); color: var(--ink); font-size: var(--fz-12); text-align: center; cursor: pointer; }
 
@@ -508,7 +511,7 @@ li.ohr,
 
  .pvf-mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
 
-.pv-card { width: 76px; height: var(--h-38); background: var(--sheet); border-radius: var(--r-m); border: var(--bw) solid transparent; box-shadow: var(--sh-soft); display: grid; align-content: center; gap: var(--sp-1); padding: 0 var(--sp-3); }
+.pv-card { width: var(--box-76); height: var(--h-38); background: var(--sheet); border-radius: var(--r-m); border: var(--bw) solid transparent; box-shadow: var(--sh-soft); display: grid; align-content: center; gap: var(--sp-1); padding: 0 var(--sp-3); }
 
 .pv-card i { display: block; height: var(--box-5); border-radius: var(--r-xxs); background: var(--ink2); opacity: .5; }
 
@@ -645,7 +648,7 @@ li.ohr,
 
 .nflist { display: grid; gap: var(--sp-3); margin-bottom: var(--sp-3); }
 
-.nf { --nfc: var(--nf-review); display: flex; gap: var(--sp-3); align-items: flex-start; padding: var(--sp-3); border: var(--bw) solid var(--rule); border-inline-start: 4px solid var(--nfc); border-radius: var(--r-m); background: var(--sheet); }
+.nf { --nfc: var(--nf-review); display: flex; gap: var(--sp-3); align-items: flex-start; padding: var(--sp-3); border: var(--bw) solid var(--rule); border-inline-start: var(--bw-4) solid var(--nfc); border-radius: var(--r-m); background: var(--sheet); }
 
 .nf-budget { --nfc: var(--nf-budget); }
 
@@ -728,7 +731,7 @@ li.ohr,
 /* v16.37: the Budget group in the bell is ONE card: a header that folds, and the alerts as plain rows inside it */
 .nf-glance { --nfc: var(--nf-glance); margin-bottom: var(--sp-3); }
 
-.nfgroup { margin-bottom: var(--sp-3); border: var(--bw) solid var(--rule); border-inline-start: 4px solid var(--nf-budget); border-radius: var(--r-m); background: var(--sheet); overflow: hidden; }
+.nfgroup { margin-bottom: var(--sp-3); border: var(--bw) solid var(--rule); border-inline-start: var(--bw-4) solid var(--nf-budget); border-radius: var(--r-m); background: var(--sheet); overflow: hidden; }
 
 .nfghead { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: var(--sp-3); min-height: var(--h-34); padding: var(--sp-3) var(--sp-4); cursor: pointer; }
 
@@ -740,7 +743,7 @@ li.ohr,
 
 .nfgroup.closed .nfghead .chev { transform: rotate(-90deg); }
 
-.nfghead:focus-visible { outline: var(--bw-2) solid var(--line); outline-offset: -2px; }
+.nfghead:focus-visible { outline: var(--bw-2) solid var(--line); outline-offset: calc(-1 * var(--bw-2)); }
 
 .nfgroup .nflist { gap: 0; margin: 0; }
 
@@ -1010,9 +1013,9 @@ input[type=checkbox]:not([switch]):not(.switch input):hover { border-color: colo
 
 input[type=checkbox]:not([switch]):not(.switch input):checked, #acct-form .check input[type=checkbox]:checked, .taxbox .check input[type=checkbox]:checked { background: var(--check-fill); border-color: var(--check-fill); }
 
-input[type=checkbox]:not([switch]):not(.switch input):checked::after { content: ""; width: 28%; height: 52%; border: solid var(--on-color); border-width: 0 2px 2px 0; transform: translateY(-8%) rotate(45deg); }
+input[type=checkbox]:not([switch]):not(.switch input):checked::after { content: ""; width: 28%; height: 52%; border: solid var(--on-color); border-width: 0 var(--bw-2) var(--bw-2) 0; transform: translateY(-8%) rotate(45deg); }
 
-input[type=checkbox]:not([switch]):not(.switch input):focus-visible { outline: var(--bw-2) solid var(--accent); outline-offset: 2px; }
+input[type=checkbox]:not([switch]):not(.switch input):focus-visible { outline: var(--bw-2) solid var(--accent); outline-offset: var(--ring-off); }
 
 input[type=checkbox]:not([switch]):disabled { opacity: .5; cursor: default; }
 
@@ -1077,7 +1080,7 @@ input[type=checkbox]:not([switch]):disabled { opacity: .5; cursor: default; }
 /* v16.50: one checkbox everywhere: 20px square, 6px corners, same tick, same gap to its label (overrides the older 16/18/22px variants) */
 :root input[type=checkbox]:not([switch]):not(.switch input) { width: var(--box-20) !important; height: var(--box-20) !important; min-width: var(--box-20) !important; min-height: var(--box-20) !important; max-width: var(--box-20) !important; flex: none; margin: 0; padding: 0; border-radius: var(--r-xs); -webkit-appearance: none; appearance: none; }
 
-:root input[type=checkbox]:not([switch]):not(.switch input):checked::after { content: ""; box-sizing: border-box; width: 6px; height: 11px; border: solid var(--on-color); border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg); }
+:root input[type=checkbox]:not([switch]):not(.switch input):checked::after { content: ""; box-sizing: border-box; width: var(--box-6); height: var(--box-11); border: solid var(--on-color); border-width: 0 var(--bw-2) var(--bw-2) 0; transform: translateY(calc(-1 * var(--off-1))) rotate(45deg); }
 
 :root .check, :root .chk, :root .wsl, :root .rbl, :root .sugg-i, :root label.wsbal { display: flex; gap: var(--sp-3); align-items: flex-start; font-size: var(--fz-14); line-height: 1.35; }
 
