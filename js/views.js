@@ -1,4 +1,5 @@
 // The extra windows: menu drawer, Calendar, Budget (donut), Cash flow, Categories, and the detail sheets.
+import './xferview.js';
 import { button, selectField, card as uiCard } from './components.js';
 import { look } from './appearance.js';
 import { catIcon } from './caticons.js';
@@ -194,7 +195,7 @@ export function calendar(db) {
       ${button({ html: `<span>Cash Inflow</span><b class="in">${R(st.income)}</b>`, kind: 'plain', act: 'flow', attr: { 'data-k': 'inflow' } })}
       ${button({ html: `<span>Cash Outflow</span><b>${R(st.spent)}</b>`, kind: 'plain', act: 'flow', attr: { 'data-k': 'outflow' } })}
       ${button({ html: `<span>Net Income</span><b class="${net < 0 ? 'neg' : ''}">${R(net)}</b>`, kind: 'plain', act: 'flow', attr: { 'data-k': 'net' } })}
-      <div><span>Transfer</span><b class="cb">${R(tTr)}</b></div></section>${legend}`;
+      ${button({ html: `<span>Transfer</span><b class="cb">${R(tTr)}</b>`, kind: 'plain', act: 'xfer-month', aria: 'Transfers this month', attr: { 'data-m': ym } })}</section>${legend}`;
   return `${monthNav()}
     ${t1 ? t1card : strip(st)}
     <section class="calwrap"><div class="cal-h">${['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d) => `<span>${d}</span>`).join('')}</div>

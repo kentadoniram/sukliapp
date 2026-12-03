@@ -2,6 +2,7 @@ from tests.invnavhelp import go_invest
 # v15.48: platform icons, Buy/Sell/Convert tree laid out like the entry account list, custom logo per platform
 import base64
 from playwright.sync_api import sync_playwright
+import pkhelp; pkhelp.patch()
 def ok(n,c): print(('PASS ' if c else 'FAIL ')+n)
 PNG=base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==')
 open('/tmp/logo.png','wb').write(PNG)

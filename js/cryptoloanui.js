@@ -1,6 +1,7 @@
 // Crypto Loan screens: the section at the top of an exchange's Overview, the "New loan" sheet and the "Repay" sheet. The maths and the entries are in cryptoloan.js.
 import { get, HOME, nowStamp, homeFx, exactAmt, qtyR, fmt } from './core.js';
 import { ACT, sheet, esc, toast, ic } from './ui.js';
+import { coll, ui } from './screens.js';
 import { openDatePicker, prettyDate } from './datepicker.js';
 import { button, selectField, textField, segChoice, listRow, statTiles, sectionBlock } from './components.js';
 import { localMs } from './earn.js';
@@ -35,6 +36,7 @@ export function loanChip(db, ex) {
   return button({ label: open.length ? `Crypto Loan ${open.length}` : 'Crypto Loan', kind: 'ghost', size: 'sm', cls: `loanchip${bad ? ' bad' : ''}`, act: 'cl-open', v: ex, aria: open.length ? `Crypto Loan: ${open.length} open${bad ? ', LTV above ' + LIMIT + '%' : ''}` : 'Crypto Loan: none open. Tap to borrow.', title: 'Crypto Loan' });
 }
 function loanBody(db, ex) {
+  if (ui.collapsed['cl-closed'] === undefined) ui.collapsed['cl-closed'] = true;   // finished loans start folded; the heading opens them
   const open = loansFor(db, ex, 'open'), closed = loansFor(db, ex, 'closed'), rows = open.map((l) => ({ l, a: accrued(db, l) }));
   const card = ({ l, a }) => { const np = paysOf(l).length; return listRow({ attr: { 'data-loan': l.id }, tone: a.ltv > LIMIT ? 'bad' : '',
     title: `${d4(a.owed)} ${esc(l.loanCur)} <small class="muted">owed</small>`, aside: chip(a.ltv),
@@ -47,7 +49,7 @@ function loanBody(db, ex) {
   return `<div class="cloan" data-ex="${esc(ex)}"><div class="btnrow">${button({ label: 'New loan', kind: 'primary', act: 'cl-new', v: ex })}</div>
     ${open.length ? statTiles([{ label: 'Owed now', value: owed }, { label: 'Highest LTV', value: `${worst.toFixed(1)}%`, tone: worst > LIMIT ? 'clwarn' : '' }]) : ''}
     ${sectionBlock({ title: 'Open loans', body: open.length ? rows.map(card).join('') : '<p class="hint">No open loan. Lock coins from your Spot wallet as collateral and borrow another coin.</p>' })}
-    ${closed.length ? sectionBlock({ title: `Closed loans (${closed.length})`, body: closed.map(done).join('') }) : ''}</div>`;
+    ${closed.length ? coll('cl-closed', `Closed loans (${closed.length})`, closed.map(done).join(''), '', true) : ''}</div>`;
 }
 export function openLoans(ex, money) {
   MONEY = money || MONEY;
@@ -177,7 +179,7 @@ export function openAdjust(id, kind0 = 'coll+') {
   const db0 = get(), l = (db0.settings.cryptoLoans || []).find((x) => x.id === id); if (!l || l.status !== 'open') return;
   let kind = kind0;
   const s = sheet(`<div class="clf"><p class="hint">Change this loan from a date and time you choose. The balance and the interest are worked out again from that moment: more borrowing adds to what was owed then and interest runs on the new amount; collateral changes the LTV.</p>
-    <div class="segm" role="group" aria-label="What to change">${Object.entries(ADJ_LABEL).map(([k, v]) => segChoice({ label: v, on: k === kind, attr: { 'data-kind': k } })).join('')}${segChoice({ label: 'Partial pay', on: false, attr: { 'data-kind': 'pay' } })}</div>
+    <div class="segm segwrap" role="group" aria-label="What to change">${Object.entries(ADJ_LABEL).map(([k, v]) => segChoice({ label: v, on: k === kind, attr: { 'data-kind': k } })).join('')}${segChoice({ label: 'Partial pay', on: false, attr: { 'data-kind': 'pay' } })}</div>
     <div id="cl-acoin">${selectField({ label: 'Collateral coin', name: 'acur', aria: null, optionsHtml: '' })}</div>
     ${textField({ label: 'Amount', name: 'aamt', inputmode: 'decimal', placeholder: '0' })}
     ${whenField('Date and time')}

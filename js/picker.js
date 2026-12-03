@@ -46,6 +46,7 @@ export function pickerList(options, { value = '', title = 'Choose', onAdd = null
     ${chips}
     ${onAdd ? `${button({ label: `+ ${addLabel}`, kind: 'ghost', size: 'sm', cls: 'wide pk-add' })}` : ''}
     <div class="pk-list"></div>`, { title, cls: many ? 'pickfix' : '' });
+  { const cf = s.el.querySelector('#curfilter'); if (cf) enhanceSelect(cf, { title: 'Currency' }); }
   const draw = () => {
     const q = many ? s.el.querySelector('.pk-q').value.trim().toLowerCase() : '';
     const hit = options.filter((o) => (q ? (o.label + ' ' + o.group + ' ' + (o.leaf || '')).toLowerCase().includes(q) : !chip || (accOf.get(o.value) || {}).cur === chip));

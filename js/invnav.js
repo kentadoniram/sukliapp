@@ -5,6 +5,7 @@ import { button } from './components.js';
 import { inInvest } from './invest.js';
 import { get, factorFor, thisMonth, shiftMonth, daysInMonth, compact, accountMap, catMap, dayLabel, fmt, HOME } from './core.js';
 import { row } from './screens.js';
+import { openTransfers } from './xferview.js';
 
 const rd = (k, d) => { try { return localStorage.getItem(k) || d; } catch { return d; } };
 const wr = (k, v) => { try { localStorage.setItem(k, v); } catch { /* blocked */ } };
@@ -90,11 +91,12 @@ export function invCalendar(db, ids, money) {
   }
   const [yy, mm] = [y, m], label = new Date(yy, mm - 1, 1).toLocaleString(undefined, { month: 'long', year: 'numeric' });
   return `<div class="invcal"><div class="invmonth">${button({ html: ic('left'), kind: 'plain', cls: 'iconbtn', act: 'inv-month', aria: 'Previous month', attr: { 'data-d': '-1' } })}<h2>${esc(label)}</h2>${button({ html: ic('right'), kind: 'plain', cls: 'iconbtn', act: 'inv-month', aria: 'Next month', attr: { 'data-d': '1' }, ...(isNow ? { disabled: true } : {}) })}</div>
-    <section class="t1-card ui-card invsum"><div><span>Investment entries</span><b>${n}</b></div><div><span>Inflow</span><b class="in">${esc(money(tIn))}</b></div><div><span>Outflow</span><b>${esc(money(tOut))}</b></div><div><span>Transfer</span><b class="cb">${esc(money(tTr))}</b></div></section>
+    <section class="t1-card ui-card invsum"><div><span>Investment entries</span><b>${n}</b></div><div><span>Inflow</span><b class="in">${esc(money(tIn))}</b></div><div><span>Outflow</span><b>${esc(money(tOut))}</b></div>${button({ html: `<span>Transfer</span><b class="cb">${esc(money(tTr))}</b>`, kind: 'plain', act: 'inv-xfer', aria: 'Transfers this month', attr: { 'data-m': ym } })}</section>
     <p class="legend cal-l"><i class="k o"></i>Outflow <i class="k g"></i>Inflow <i class="k b"></i>Transfer</p>
     <section class="calwrap"><div class="cal-h">${['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d) => `<span>${d}</span>`).join('')}</div><div class="cal">${cells}</div></section>
     <p class="hint">Only entries that touch an investment account are shown here. Regular income and spending stay in the main Calendar. Tap a day to see its entries.</p></div>`;
 }
+ACT['inv-xfer'] = (el) => openTransfers(el.dataset.m, new Set(get().accounts.filter((a) => !a.deleted && inInvest(a)).map((a) => a.id)));
 ACT['inv-day'] = (el) => {
   const db = get(), date = el.dataset.d, ids = new Set(db.accounts.filter((a) => !a.deleted && inInvest(a)).map((a) => a.id)), accts = accountMap(db), cats = catMap(db);
   const list = db.txs.filter((t) => isInvTx(t, ids) && String(t.date).startsWith(date));

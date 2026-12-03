@@ -45,7 +45,7 @@ with sync_playwright() as p:
     ok('liquidation: closed, 2%% penalty saved as its own expense %s' % r, r['ok'] and r['st'] == 'closed' and r['liq'] and r['pen']['pct'] == 2 and r['pt'] and abs(r['pt'] - r['pen']['amt']) < 1e-6 and abs(r['pen']['amt'] - 360.0 * 0.02) < 0.01 and r['cur'] == 'USDC')
     # screens
     r = pg.evaluate("""(async()=>{const l=await import('/js/cryptoloan.js'),c=await import('/js/core.js');return l.startLoan({platform:'ZzEx',loanCur:'USDT',apr:10,amount:50,collateral:[{cur:'USDC',qty:100}],when:c.nowStamp()}).ok})()""")
-    go_invest(pg, 'ZzEx'); pg.wait_for_timeout(500); pg.click('[data-act=cl-open]'); pg.wait_for_selector('.cloan')
+    go_invest(pg, 'ZzEx'); pg.wait_for_timeout(500); pg.click('[data-act=cl-open]'); pg.wait_for_selector('.cloan'); pg.click('.cloan .coll .collhead'); pg.wait_for_timeout(200)   # closed loans start folded (v16.73)
     ok('closed loans list Edit final values and the liquidated tag', pg.locator('.cloan [data-act=cl-final]').count() == 2 and 'Liquidated' in pg.locator('.cloan').inner_text() and 'Finished' in pg.locator('.cloan').inner_text())
     pg.click('.cloan [data-act=cl-new]'); pg.wait_for_selector('#clf')
     ok('New loan: term is hidden for flexible', pg.locator('#cl-term:visible').count() == 0)

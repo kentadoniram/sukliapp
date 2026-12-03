@@ -1,6 +1,7 @@
 from tests.invnavhelp import go_invest
 # v15.53: smaller account-type tabs, flatter wider crypto card, currency chips in the asset tree
 from playwright.sync_api import sync_playwright
+import pkhelp; pkhelp.patch()
 def ok(n,c): print(('PASS ' if c else 'FAIL ')+n)
 with sync_playwright() as p:
     b=p.chromium.launch(); ctx=b.new_context(viewport={'width':390,'height':844},service_workers='block'); ctx.add_init_script("try{localStorage.setItem('sukli-coll',JSON.stringify({'i-crypto':false}))}catch(e){}"); pg=ctx.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))

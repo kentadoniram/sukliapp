@@ -3,6 +3,7 @@
 import { acctPic } from './pictures.js';
 import { platIcon } from './platicons.js';
 import { assetIcon, curFilter } from './curpicker.js';
+import { enhanceSelect } from './picker.js';
 import { platformOf, isEarnAcct, get, groupColor, groupLetter, accLabel, walletOf, balances, fmt, priv } from './core.js';
 // investment accounts first when the transfer starts from an investment account or from the Investments tab; then banks, cash, e-wallets
 const INV = (a) => !!a && (a.type === 'crypto' || a.type === 'invest' || !!a.invtab);
@@ -22,6 +23,7 @@ export function openAccountPicker({ selected = '', skip = '', cur = '', only = '
   const s = sheet(`<input type="search" id="acq" class="search" data-noclear="1" placeholder="Search account, type or currency" autocomplete="off" autofocus>
     ${curs.length > 1 ? curFilter(curs, chip) : ''}
     ${add ? `${button({ label: `+ ${add.label}`, kind: 'ghost', cls: 'wide addnew', attr: { 'data-addnew': true } })}` : ''}<div id="aclist"></div>`, { title, cls: 'pickfix' });
+  { const cf = s.el.querySelector('#curfilter'); if (cf) enhanceSelect(cf, { title: 'Currency' }); }   // the app's own list, not the phone's
   const draw = () => {
     const q = s.el.querySelector('#acq').value.trim().toLowerCase();
     { const cf = s.el.querySelector('#curfilter'); if (cf) cf.value = q ? '' : chip; }

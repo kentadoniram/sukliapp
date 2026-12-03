@@ -429,7 +429,7 @@ export function investments(db) {
         : '<p class="empty invemp">Nothing here yet.</p>';
       return coll(`ia-${id}`, `${esc(title)} <small class="muted gsum">${money(exSum(l))}</small> <small class="muted">${plats.length} ${plats.length === 1 ? 'platform' : 'platforms'}</small>`, body);
     });
-    return `<div class="btnrow left invact">${button({ html: '<span aria-hidden="true">‹</span><span>Home</span>', kind: 'plain', cls: 'navjump nj-home iv-home', act: 'go-home-acc', aria: 'Back to Home, Accounts' })}</div><div class="invacc">${out.join('')}</div>`;
+    return `<div class="btnrow left invact">${button({ html: '<span aria-hidden="true">‹</span><span>Home</span>', kind: 'plain', cls: 'navjump nj-home iv-home', act: 'go-home-acc', aria: 'Back to Home, Accounts' })} ${button({ label: 'Add investment', kind: 'primary', size: 'sm', act: 'inv-new', cls: 'iv-add' })}</div><div class="invacc">${out.join('')}</div>`;
   };
   // the page title in a platform view names what is shown there (the product category), not the generic area name
   const platCatLabel = () => { const l = platMap.get(INV.plat) || []; return { crypto: 'Crypto Exchange', stock: 'Stock Market', gov: 'Government Bonds', other: 'Other Investments' }[l.length ? catOf(l[0]) : 'crypto']; };

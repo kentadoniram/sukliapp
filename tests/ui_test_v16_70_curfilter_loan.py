@@ -1,6 +1,7 @@
 from tests.invnavhelp import go_invest
 # v16.70: currency dropdown grouped Fiat/Crypto, Fee Responsibility pill switch, Crypto Loan buttons
 from playwright.sync_api import sync_playwright
+import pkhelp; pkhelp.patch()
 R = []
 def ok(n, c): R.append(bool(c)); print(('PASS ' if c else 'FAIL ') + n)
 with sync_playwright() as p:
@@ -10,7 +11,7 @@ with sync_playwright() as p:
     pg.evaluate("document.getElementById('backupnudge')&&document.getElementById('backupnudge').remove()")
     pg.evaluate("""(async()=>{const c=await import('/js/core.js');c.commit(d=>{d.accounts.push(c.stamp({id:'zs',name:'ZzEx Spot USDT',cur:'USDT',type:'crypto',open:500,include:false,archived:false,exchange:'ZzEx',wallet:'Spot',invtab:true}))})})()""")
     pg.click('[data-act=add]'); pg.wait_for_timeout(600); pg.click('.scrim [data-v=transfer]'); pg.wait_for_timeout(400)
-    pg.click('[data-which=acct]'); pg.wait_for_selector('#curfilter')
+    pg.click('[data-which=acct]'); pg.wait_for_selector('#curfilter', state='attached')
     g = pg.evaluate("[...document.querySelectorAll('#curfilter optgroup')].map(o=>[o.label,[...o.children].map(c=>c.value)])")
     ok('account list: currency is one dropdown, Fiat then Crypto %s' % g, g[0][0] == 'Fiat' and g[1] == ['Crypto', ['USDT']] and pg.locator('[data-chip]').count() == 0)
     w0 = pg.evaluate("document.querySelector('.sheet.pickfix').scrollWidth - document.querySelector('.sheet.pickfix').clientWidth")
