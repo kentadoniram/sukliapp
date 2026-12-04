@@ -4,7 +4,7 @@ import { ACT, sheet, esc, ic } from './ui.js';
 import { button } from './components.js';
 import { inInvest, platOf } from './invest.js';
 import { get, factorFor, thisMonth, shiftMonth, daysInMonth, compact, accountMap, catMap, dayLabel, fmt, HOME } from './core.js';
-import { row, monthSelect, ui, syncMonth } from './screens.js';
+import { row, ui, syncMonth } from './screens.js';
 import { openTransfers, openFlows } from './xferview.js';
 import { pickerList } from './picker.js';
 
@@ -105,8 +105,8 @@ export function invCalendar(db, baseIds, money) {
     cells += button({ html: `<span class="n">${d}</span>${x && x.out ? `<i class="o">−${compact(x.out, '')}</i>` : ''}${x && x.in ? `<i class="g">+${compact(x.in, '')}</i>` : ''}${x && x.tr ? `<i class="b">⇄${compact(x.tr, '')}</i>` : ''}`, kind: 'plain', cls: `cal-d ${x && x.out ? 'o' : ''} ${x && x.in ? 'g' : ''} ${x && x.tr ? 'b' : ''}`, act: 'inv-day', attr: { 'data-d': date }, aria: `${dayLabel(date)}${x ? `, ${x.n} investment ${x.n === 1 ? 'entry' : 'entries'}` : ''}` });
   }
   const scopeNote = (INV.calAcct || '') ? calLabel(db) : '';
-  return `<div class="invcal"><div class="btnrow left invact">${button({ html: '<span aria-hidden="true">‹</span><span>Home</span>', kind: 'plain', cls: 'navjump nj-home iv-home', act: 'go-home', aria: 'Back to Home' })}${monthSelect()}</div>
-    <div class="invacctpick">${button({ html: `<span class="pkval">${esc(calLabel(db))}</span><span class="pkcar" aria-hidden="true">▾</span>`, kind: 'plain', cls: 'pkbtn', act: 'inv-cal-acct', aria: 'Choose which accounts the calendar shows' })}</div>
+  return `<div class="invcal"><div class="btnrow left invact">${button({ html: '<span aria-hidden="true">‹</span><span>Home</span>', kind: 'plain', cls: 'navjump nj-home iv-home', act: 'go-home', aria: 'Back to Home' })}
+    <div class="invacctpick">${button({ html: `<span class="pkval">${esc(calLabel(db))}</span><span class="pkcar" aria-hidden="true">▾</span>`, kind: 'plain', cls: 'pkbtn', act: 'inv-cal-acct', aria: 'Choose which accounts the calendar shows' })}</div></div>
     <section class="t1-card ui-card invsum"><div><span>Investment entries</span><b>${n}</b></div>${button({ html: `<span>Inflow</span><b class="in">${esc(money(tIn))}</b>`, kind: 'plain', act: 'inv-flow', aria: 'Inflow this month', attr: { 'data-k': 'inflow', 'data-m': ym } })}${button({ html: `<span>Outflow</span><b>${esc(money(tOut))}</b>`, kind: 'plain', act: 'inv-flow', aria: 'Outflow this month', attr: { 'data-k': 'outflow', 'data-m': ym } })}${button({ html: `<span>Transfer</span><b class="cb">${esc(money(tTr))}</b>`, kind: 'plain', act: 'inv-xfer', aria: 'Transfers this month', attr: { 'data-m': ym } })}</section>
     <p class="legend cal-l"><i class="k o"></i>Outflow <i class="k g"></i>Inflow <i class="k b"></i>Transfer</p>
     <section class="calwrap"><div class="cal-h">${['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d) => `<span>${d}</span>`).join('')}</div><div class="cal">${cells}</div></section>

@@ -4,7 +4,7 @@ import { acctPic } from './pictures.js';
 import { platIcon } from './platicons.js';
 import { assetIcon, curFilter } from './curpicker.js';
 import { enhanceSelect } from './picker.js';
-import { platformOf, isEarnAcct, get, groupColor, groupLetter, accLabel, balances, fmt, priv } from './core.js';
+import { platformOf, isEarnAcct, get, groupColor, groupLetter, accLabel, accDot, balances, fmt, priv } from './core.js';
 // investment accounts first when the transfer starts from an investment account or from the Investments tab; then banks, cash, e-wallets
 const INV = (a) => !!a && (a.type === 'crypto' || a.type === 'invest' || !!a.invtab);
 import { typeNames } from './accpage.js';
@@ -14,7 +14,7 @@ import { isLiability, isOwed } from './finance.js';
 
 // one account row, the same in the entry account list and in the Buy/Sell/Convert tree
 export const acctRow = (a, { selected = '', skip = '', bal = balances(get()) } = {}) =>
-  `${button({ kind: 'plain', cls: 'row cur', disabled: a.id === skip, attr: { 'data-id': a.id, ...(a.id === skip ? { 'aria-disabled': 'true' } : {}) }, html: `<i class="badge sm ${platformOf(a) && !a.icon ? 'coinbadge' : ''}" style="background:${platformOf(a) && !a.icon && assetIcon(a, get().settings.tickers || {}).coin ? 'transparent' : groupColor(a.type)}">${platformOf(a) ? assetIcon(a, get().settings.tickers || {}).html : acctPic(a)}</i><span class="rmain"><strong>${esc(platformOf(a) ? accLabel(a) : a.name)}${a.id === selected ? ' ✓' : ''}</strong><small>${a.id === skip ? 'Already chosen on the other side' : esc(typeNames[a.type] || a.type) + ' · ' + a.cur + (a.exchange ? ' · ' + esc(accLabel({ exchange: a.exchange, wallet: a.wallet, name: '' }).replace(/^ · /, '')) : '')}</small></span><span class="ramt"><b class="${(bal.get(a.id) || 0) < 0 ? 'neg' : ''}">${esc(fmt(bal.get(a.id) || 0, a.cur, { force: !priv.on }))}</b><small>balance</small></span>` })}`;
+  `${button({ kind: 'plain', cls: 'row cur', disabled: a.id === skip, attr: { 'data-id': a.id, ...(a.id === skip ? { 'aria-disabled': 'true' } : {}) }, html: `<i class="badge sm ${platformOf(a) && !a.icon ? 'coinbadge' : ''}" style="background:${platformOf(a) && !a.icon && assetIcon(a, get().settings.tickers || {}).coin ? 'transparent' : groupColor(a.type)}">${platformOf(a) ? assetIcon(a, get().settings.tickers || {}).html : acctPic(a)}</i><span class="rmain"><strong>${esc(platformOf(a) ? accDot(a) : a.name)}${a.id === selected ? ' ✓' : ''}</strong><small>${a.id === skip ? 'Already chosen on the other side' : esc(typeNames[a.type] || a.type) + ' · ' + a.cur + (a.exchange ? ' · ' + esc(accLabel({ exchange: a.exchange, wallet: a.wallet, name: '' }).replace(/^ · /, '')) : '')}</small></span><span class="ramt"><b class="${(bal.get(a.id) || 0) < 0 ? 'neg' : ''}">${esc(fmt(bal.get(a.id) || 0, a.cur, { force: !priv.on }))}</b><small>balance</small></span>` })}`;
 export function openAccountPicker({ selected = '', skip = '', cur = '', only = '', title = 'Account', add = null }, onPick) {
   const db = get(), bal = balances(db);
   const list = db.accounts.filter((a) => !a.deleted && (!a.archived || a.id === selected) && (!isEarnAcct(a) || a.id === selected) && (!only || (only === 'debt' ? isLiability(a) : only === 'owed' ? isOwed(a) : !isLiability(a) && !isOwed(a))));   // the account on the other side stays in the list (greyed), so it never looks missing

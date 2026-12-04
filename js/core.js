@@ -414,6 +414,8 @@ export function accLabel(a) {
   if (ex) return `${ex} (${a.wallet || 'Spot'}) ${assetName(a)}`;
   return a.name || '';
 }
+// an investment account as Platform.Asset (Bitget.BTC); any other account by its own name
+export function accDot(a) { if (!a) return ''; const ex = platformOf(a); return ex ? `${ex}.${assetName(a)}` : a.name || ''; }
 export const accountMap = (db) => new Map(db.accounts.map((a) => [a.id, a]));
 export const catMap = (db) => new Map(db.categories.map((c) => [c.id, c]));
 
