@@ -5,7 +5,7 @@ with sync_playwright() as p:
     for name,vw in (('phone390',390),('phone320',320),('desktop',1100)):
         ctx=b.new_context(service_workers='block',viewport={'width':vw,'height':844}); pg=ctx.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
         pg.goto('http://localhost:8123/'); pg.wait_for_selector('#first-file',state='attached'); pg.set_input_files('#first-file','/home/claude/Transactions.csv'); pg.wait_for_selector('#setup',timeout=20000)
-        ok(name+': version 16.2', pg.evaluate("(async()=>(await import('/js/version.js')).versionText())()").startswith('16.'))
+        ok(name+': version 16.2', pg.evaluate("(async()=>(await import('/js/version.js')).versionText())()").startswith("16."))
         # review
         pg.goto('http://localhost:8123/#/ledger'); pg.wait_for_timeout(900); pg.click('.reviewbtn'); pg.wait_for_timeout(600)
         h=pg.evaluate("(()=>{const bb=document.querySelector('[data-act=nav-back]').getBoundingClientRect(),t=document.querySelector('header.top h1').getBoundingClientRect();return {b:[bb.right,bb.top,bb.bottom],t:[t.left,t.top,t.bottom],txt:document.querySelector('header.top h1').textContent}})()")
@@ -33,7 +33,7 @@ with sync_playwright() as p:
         ctx.close()
     ctx=b.new_context(service_workers='block',viewport={'width':390,'height':844}); pg=ctx.new_page()
     pg.goto('http://localhost:8123/'); pg.wait_for_selector('#first-file',state='attached'); pg.set_input_files('#first-file','/home/claude/Transactions.csv'); pg.wait_for_selector('#setup',timeout=20000)
-    pg.evaluate("localStorage.setItem('sukli-look', JSON.stringify({design:'legacy'}))"); pg.reload(); pg.wait_for_timeout(1200)
+    pg.wait_for_timeout(1200); pg.evaluate("localStorage.setItem('sukli-look', JSON.stringify({design:'legacy'}))"); pg.reload(); pg.wait_for_timeout(1200)
     pg.goto('http://localhost:8123/#/calendar'); pg.wait_for_timeout(900)
     ok('legacy calendar unchanged', pg.evaluate("document.querySelectorAll('.facts.three').length===1&&!document.querySelector('.calsum')&&document.querySelectorAll('.strip').length===1"))
     pg.goto('http://localhost:8123/#/home'); pg.wait_for_timeout(1200)

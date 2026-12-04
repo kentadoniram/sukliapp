@@ -783,7 +783,8 @@ svg .blurred, text.blurred { filter: blur(var(--blur-5)); }
 
 .dptime { display: flex; align-items: center; gap: var(--sp-2); margin: var(--sp-5) 0 var(--sp-0); }
 
-.dptime select { width: auto; min-height: var(--h-40); }
+.dptime select, .dptime .pkbtn { width: auto; min-height: var(--h-40); }
+.dptime .pkbtn { flex: 0 0 auto; }
 
 .dpsel { text-align: center; font-weight: 600; margin: var(--sp-3) 0; }
 
@@ -846,9 +847,9 @@ svg .blurred, text.blurred { filter: blur(var(--blur-5)); }
 
 .scrollx button { flex: none; }
 
-.three { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-2); }
+.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2); }
 
-.three select { min-width: 0; width: 100%; }
+.three select, .three .pkbtn { min-width: 0; width: 100%; }
 
 .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); margin-bottom: var(--sp-4); }
 
@@ -1648,6 +1649,10 @@ h4.subh { margin: var(--sp-4) 0 var(--sp-1); font-size: var(--fz-13); color: var
 
 .frow3 .btn { flex: 0 0 auto; white-space: nowrap; min-height: var(--h-44); }
 
+.frow3 .pkbtn { flex: 1 1 0; min-width: 0; width: auto; min-height: var(--h-44); }
+
+.frow3 .fcat .pkbtn { width: 100%; }
+
 .fsumrange { display: block; margin: calc(-1 * var(--sp-0)) 0 var(--sp-1); }
 
 /* 12.60: the Save row floats: no bar, small pill buttons that follow the scroll, smaller still while the keyboard is open */
@@ -2306,7 +2311,7 @@ body.simple .adv-only:not(.keep) { display: none !important; }
 
 .splitkid{width:100%;background:none;border:0;border-top:var(--bw) solid var(--line);padding:var(--sp-3) 0;color:inherit;font:inherit}
 
-.othrow select.oth-who { flex: 0 1 56%; min-height: var(--h-46); font-size: var(--fz-16); }
+.othrow select.oth-who, .othrow .oth-who + .pkbtn { flex: 0 1 56%; min-height: var(--h-46); font-size: var(--fz-16); }
 
  .othrow .oth-n { width: auto; flex: 1 1 0; min-width: 0; min-height: var(--h-46); font-size: var(--fz-16); text-align: right; }
 
@@ -2401,7 +2406,7 @@ body.simple .adv-only:not(.keep) { display: none !important; }
 
 .orow.done .obtns .btn{min-height:var(--h-38);padding:0 var(--sp-6)}
 
-.othrow select.oth-who,.othrow .oth-n{min-height:var(--h-62);font-size:var(--fz-18)}
+.othrow select.oth-who, .othrow .oth-who + .pkbtn,.othrow .oth-n{min-height:var(--h-62);font-size:var(--fz-18)}
 
 #ew .two .field select,#ew .two .field input{height:var(--h-48);min-height:var(--h-48);box-sizing:border-box;width:100%}
 
@@ -2444,7 +2449,7 @@ body.simple .adv-only:not(.keep) { display: none !important; }
 
 /* Paid for others: the amount / percent box is the same size and look as the main Amount box */
 
-.othrow select.oth-who, .othrow .acctbtn { min-height: var(--h-62); border-radius: var(--r-m); }
+.othrow select.oth-who, .othrow .oth-who + .pkbtn, .othrow .acctbtn { min-height: var(--h-62); border-radius: var(--r-m); }
 
 .itemsugg { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; margin: var(--sp-1) 0 var(--sp-3); }
 
@@ -2469,7 +2474,7 @@ body.simple .adv-only:not(.keep) { display: none !important; }
 
 .badge .coin { margin: 0; width: 100%; height: 100%; font-size: inherit; }
 
-.othrow select.oth-who, .othrow .acctbtn { min-height: var(--h-46); border-radius: var(--r-ctl); font-size: var(--fz-16); }
+.othrow select.oth-who, .othrow .oth-who + .pkbtn, .othrow .acctbtn { min-height: var(--h-46); border-radius: var(--r-ctl); font-size: var(--fz-16); }
 
 .sugnote.warn { color: var(--bad-fixed); }
 /* 13.51: analog clock in the date picker */
@@ -2497,7 +2502,7 @@ body.simple .adv-only:not(.keep) { display: none !important; }
 
 .dpnum { font-size: var(--fz-12); fill: currentColor; pointer-events: none; }
 /* Paid for Others: name a little bigger, amount shorter */
-.othrow select.oth-who { flex: 0 1 60%; min-height: var(--h-50); font-size: var(--fz-18); }
+.othrow select.oth-who, .othrow .oth-who + .pkbtn { flex: 0 1 60%; min-height: var(--h-50); font-size: var(--fz-18); }
 .othrow .oth-n { --ct-shadow: none; --ct-pad: 0 var(--sp-6); --ct-r: var(--r-m); --ct-bd: var(--rule); --ct-bg: var(--sheet); width: auto; min-width: 0; flex: 1 1 0; text-align: left; border-radius: var(--ct-r); background: var(--ct-bg); border: var(--bw) solid var(--ct-bd); letter-spacing: -.015em; box-sizing: border-box; padding: 0 var(--sp-4); min-height: var(--h-40); font-size: var(--fz-18); font-weight: 600; }
 
 .sbdate { width: 100%; text-align: left; }
@@ -2644,7 +2649,7 @@ img.coin.coinimg { display: inline-block; width: 1.3em; height: 1.3em; border-ra
  .othhead b { font-size: var(--fz-16); color: var(--accent); }
 
 .othrow { display: flex; gap: var(--sp-2); align-items: stretch; margin-bottom: var(--sp-2); }
-.othrow select.oth-who, .othrow .acctbtn { flex: 0 0 34%; min-width: 0; min-height: var(--h-48); height: var(--h-48); box-sizing: border-box; border-radius: var(--r-ctl); font-size: var(--fz-16); }
+.othrow select.oth-who, .othrow .oth-who + .pkbtn, .othrow .acctbtn { flex: 0 0 34%; min-width: 0; min-height: var(--h-48); height: var(--h-48); box-sizing: border-box; border-radius: var(--r-ctl); font-size: var(--fz-16); }
 
 .othrow .othamt { flex: 1 1 0; min-width: 0; position: relative; display: flex; align-items: center; }
 
@@ -4640,3 +4645,10 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 /* v16.75: a pill grows to fit its own text (with room at the edges); the switch never shrinks a label, it scrolls sideways when the pills together are wider than the screen */
 .segm { overflow-x: auto; scrollbar-width: none; }
 .segm::-webkit-scrollbar { display: none; }
+
+/* narrow phones: the two side figures of the net-worth card sit side by side under the main one, so six-figure amounts never push the page wider */
+@media (max-width: 340px) {
+  .nwcard.t1nw { grid-template-columns: minmax(0, 1fr); }
+  .nwcard.t1nw .nwside { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: var(--bw) solid var(--rule); }
+  .nwcard.t1nw .nwsp .nwv { font-size: var(--fz-18); }
+}

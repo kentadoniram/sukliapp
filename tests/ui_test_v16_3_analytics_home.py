@@ -37,7 +37,7 @@ with sync_playwright() as p:
         ctx.close()
     ctx=b.new_context(service_workers='block',viewport={'width':390,'height':844}); pg=ctx.new_page()
     pg.goto('http://localhost:8123/'); pg.wait_for_selector('#first-file',state='attached'); pg.set_input_files('#first-file','/home/claude/Transactions.csv'); pg.wait_for_selector('#setup',timeout=20000)
-    pg.evaluate("localStorage.setItem('sukli-look', JSON.stringify({design:'legacy'}))"); pg.reload(); pg.wait_for_timeout(1200)
+    pg.wait_for_timeout(1200); pg.evaluate("localStorage.setItem('sukli-look', JSON.stringify({design:'legacy'}))"); pg.reload(); pg.wait_for_timeout(1200)
     pg.goto('http://localhost:8123/#/analytics'); pg.wait_for_timeout(1500)
     ok('legacy analytics: old seg switch, burger header, old line', pg.evaluate("!!document.querySelector('.afilters .t1seg')&&!document.querySelector('.t1a')&&!!document.querySelector('header.top .burger')&&!document.querySelector('.t1line')"))
     pg.goto('http://localhost:8123/#/home'); pg.wait_for_timeout(1200)

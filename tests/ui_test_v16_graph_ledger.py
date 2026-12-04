@@ -1,5 +1,6 @@
 # v16: interactive card graph (mouse + touch), Transactions tab in Theme 1 (t1seg filters, day cards, header + review button), Legacy untouched, version 16
 from playwright.sync_api import sync_playwright
+import pkhelp; pkhelp.patch()
 CSV='/home/claude/Transactions.csv'
 def ok(n,c): print(('PASS ' if c else 'FAIL ')+n)
 with sync_playwright() as p:
@@ -70,7 +71,7 @@ with sync_playwright() as p:
     # legacy untouched
     ctx=b.new_context(service_workers='block',viewport={'width':390,'height':844}); pg=ctx.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
     pg.goto('http://localhost:8123/'); pg.wait_for_selector('#first-file',state='attached'); pg.set_input_files('#first-file','/home/claude/Transactions.csv'); pg.wait_for_selector('#setup',timeout=20000)
-    pg.evaluate("localStorage.setItem('sukli-look', JSON.stringify({design:'legacy'}))"); pg.reload(); pg.wait_for_timeout(1200)
+    pg.wait_for_timeout(1200); pg.evaluate("localStorage.setItem('sukli-look', JSON.stringify({design:'legacy'}))"); pg.reload(); pg.wait_for_timeout(1200)
     pg.goto('http://localhost:8123/#/ledger'); pg.wait_for_timeout(1500)
     L=pg.evaluate("({seg:document.querySelectorAll('.t1seg').length,chips:document.querySelectorAll('.filters .chip').length,quick:document.querySelectorAll('.fquick .chip').length,rv:document.querySelectorAll('.reviewbtn').length,dayR:getComputedStyle(document.querySelector('.day')).borderRadius,dayBg:getComputedStyle(document.querySelector('.day')).boxShadow,title:document.querySelector('header.top h1').textContent,design:document.documentElement.dataset.design})")
     print(L)

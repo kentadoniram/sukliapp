@@ -1,5 +1,6 @@
 # Investments: platforms, wallets, groups, fees, currency (one browser and one imported CSV; merged from ui_test34.py).
 from playwright.sync_api import sync_playwright
+import pkhelp; pkhelp.patch()
 import json
 CSV='/home/claude/Transactions.csv'; res=[]
 def ok(n,c): res.append(bool(c)); print(('PASS ' if c else 'FAIL ')+n)

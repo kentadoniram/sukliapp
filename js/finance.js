@@ -191,7 +191,7 @@ export function postInterest(db, upTo = today(), redo = {}) {
         touched.add(id);
         if (!(amt > 0)) { ex.deleted = true; ex.redoGone = true; stamp(ex); made.redone++; continue; }
         if (ex.amount !== amt) made.redone++;
-        ex.amount = amt;
+        ex.amount = amt; { const to = toSpot ? payDest(db, a, { payTo: 'spot' }) : a; if (ex.acct !== to.id) ex.acct = to.id; }   // the destination may have changed since the entry was made
         if (tax > 0) Object.assign(ex, { gross, tax, taxPct, notes: `Interest ${gross}, tax withheld ${tax} (${taxPct}%), credited ${amt}` }); else for (const k of ['gross', 'tax', 'taxPct', 'notes']) delete ex[k];
         stamp(ex); continue;
       }
@@ -205,9 +205,24 @@ export function postInterest(db, upTo = today(), redo = {}) {
   }
   return made;
 }
+// Every entry that moves money in or out of an account (interest entries themselves excluded), by id: a short fingerprint, kept on the account.
+// When an old transfer, deposit or withdrawal is added, edited, moved or deleted, interest is worked out again from the earliest day it touches.
+const intSigOf = (db, id) => { const m = {}; for (const t of db.txs) if (!t.deleted && !t.auto && (t.acct === id || t.toAcct === id)) m[t.id] = `${String(t.date).slice(0, 10)}|${t.kind}|${t.acct}|${t.toAcct || ''}|${t.amount}|${t.toAmount == null ? '' : t.toAmount}`; return m; };
+export function interestDrift(db) {
+  const redo = {};
+  for (const a of live(db.accounts)) {
+    if (a.archived || isLiability(a) || (a.earn && a.earn.on) || !hasRate(a)) continue;
+    const cur = intSigOf(db, a.id), prev = a.intSig; a.intSig = cur;
+    if (!prev) continue;
+    let from = '';
+    for (const k of new Set([...Object.keys(prev), ...Object.keys(cur)])) if (prev[k] !== cur[k]) for (const v of [prev[k], cur[k]]) { const d = v && v.slice(0, 10); if (d && (!from || d < from)) from = d; }
+    if (from) redo[a.id] = from;
+  }
+  return redo;
+}
 // the first day on which an edit changes the interest: a different rate on some day, a different promotion or compounding (then everything from the start), or a moved start date
 export function interestChangeFrom(o, n) {
-  const sig = (a) => JSON.stringify({ p: a.promos || [], c: a.compound || 'daily' });
+  const sig = (a) => JSON.stringify({ p: a.promos || [], c: a.compound || 'daily', to: a.interestTo || '' });
   const start = [o.interestFrom, n.interestFrom].filter(Boolean).sort()[0] || '';
   if (sig(o) !== sig(n)) return start;
   const days = [...new Set([...rateHistory(o), ...rateHistory(n)].map((r) => r.from).filter(Boolean))].sort();

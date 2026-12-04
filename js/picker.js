@@ -104,3 +104,18 @@ export function enhanceSelect(sel, { title, onAdd, addLabel, collapse = false, t
 export function pickAll(root, per = {}) {
   root.querySelectorAll('select[name]').forEach((sel) => { if (!sel.dataset.picked && !sel.hasAttribute('data-nopick')) enhanceSelect(sel, per[sel.name] || {}); });
 }
+
+// Every visible <select> in the app becomes the shared list (never the phone's own), including ones added later by any screen or sheet.
+// A select that must stay a plain control carries data-nopick; hidden ones (data holders) are left alone.
+const isShown = (sel) => !sel.hidden && sel.getAttribute('aria-hidden') !== 'true' && !sel.multiple && !sel.closest('[hidden]') && sel.style.display !== 'none';
+const titleOf = (sel) => { const lab = sel.closest('label'), cap = lab && lab.querySelector('span'); return sel.getAttribute('aria-label') || (cap && cap.textContent.trim()) || (sel.id && (document.querySelector(`label[for="${sel.id}"]`) || {}).textContent) || 'Choose'; };
+export function enhanceAll(root = document) {
+  root.querySelectorAll('select:not([data-picked]):not([data-nopick])').forEach((sel) => { if (isShown(sel)) { try { enhanceSelect(sel, { title: String(titleOf(sel)).trim() || 'Choose' }); } catch { /* leave the plain select */ } } });
+}
+let autoOn = false;
+export function autoEnhance() {
+  if (autoOn || typeof MutationObserver === 'undefined') return; autoOn = true;
+  let q = false; const run = () => { q = false; enhanceAll(); };
+  new MutationObserver(() => { if (!q) { q = true; requestAnimationFrame(run); } }).observe(document.body, { childList: true, subtree: true });
+  run();
+}

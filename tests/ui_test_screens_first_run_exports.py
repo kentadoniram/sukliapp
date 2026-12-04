@@ -246,7 +246,7 @@ def part_clear_button_exports():
             if pg.locator('.scrim').count(): pg.evaluate("document.querySelector('[data-close]').click()")
             # ---- Entries: Clear all on the same row as the two pickers
             pg.goto('http://localhost:8123/#/ledger'); pg.wait_for_selector('#acctfilter'); pg.wait_for_timeout(300)
-            r=pg.evaluate("(()=>{const t=s=>Math.round(document.querySelector(s).getBoundingClientRect().top);const q=s=>document.querySelector(s).getBoundingClientRect();return [t('#acctfilter'),t('#lf-cat'),t('[data-act=f-clear]'),q('#acctfilter').width,q('#lf-cat').width,document.documentElement.scrollWidth<=innerWidth+1]})()")
+            r=pg.evaluate("(()=>{const t=s=>Math.round((document.querySelector(s+' + .pkbtn')||document.querySelector(s)).getBoundingClientRect().top);const q=s=>(document.querySelector(s+' + .pkbtn')||document.querySelector(s)).getBoundingClientRect();return [t('#acctfilter'),t('#lf-cat'),t('[data-act=f-clear]'),q('#acctfilter').width,q('#lf-cat').width,document.documentElement.scrollWidth<=innerWidth+1]})()")
             ok(f'[{vw}] All accounts, All categories and Clear all are on one row: {r}', abs(r[0]-r[1])<=4 and abs(r[1]-r[2])<=6 and r[3]>=90 and r[4]>=80 and r[5])
             # ---- the Spent total says what it covers
             pg.click('[data-act=filter][data-v=expense]'); pg.wait_for_timeout(300)

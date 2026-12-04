@@ -1,4 +1,5 @@
 from playwright.sync_api import sync_playwright
+import pkhelp; pkhelp.patch()
 from pkhelp import choose, open_menu
 CSV='/home/claude/Transactions.csv'
 errs=[]; res=[]

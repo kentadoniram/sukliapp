@@ -99,7 +99,7 @@ const sameXf = (p, q) => !!p && !!q && p[0] === q[0] && p[1] === q[1] && p[2] ==
 function xfChangedFrom(oldM, newM) { let from = null; const hit = (x) => { if (x != null && (from === null || x < from)) from = x; };
   for (const k of new Set([...Object.keys(oldM), ...Object.keys(newM)])) if (!sameXf(oldM[k], newM[k])) { if (oldM[k]) hit(oldM[k][0]); if (newM[k]) hit(newM[k][0]); }
   return from; }
-export const earnEdited = (db) => db.accounts.some((a) => isEarnOn(a) && ((a.earn.xf && xfChangedFrom(a.earn.xf, xfMap(db, a)) !== null) || (a.earn.ahPrev && apyChangeFrom(a.earn.ahPrev, apyHistOf(a.earn)) !== null)));
+export const earnEdited = (db) => db.accounts.some((a) => isEarnOn(a) && ((a.earn.paidTo != null && a.earn.paidTo !== cfgOf(a).payTo) || (a.earn.xf && xfChangedFrom(a.earn.xf, xfMap(db, a)) !== null) || (a.earn.ahPrev && apyChangeFrom(a.earn.ahPrev, apyHistOf(a.earn)) !== null)));
 // Earn hours from `fromMs` on are worked out again from the subscriptions and unsubscriptions as they are now. Hours before it stay as they were.
 function recalcHours(db, a, fromMs, now) {
   const c = cfgOf(a), log = logOf(db, a.id), E = a.earn, off = tzOf(db, a), start = floorHour(fromMs), upto = floorHour(now), dayFrom = e8(start, off).day;
@@ -169,7 +169,7 @@ export function runEarn(db, now = Date.now()) {
         db.txs.push(stamp({ id, kind: 'transfer', date: nowStamp(new Date(ms)), acct: src.id, toAcct: a.id, cur: a.cur, amount: amt, fx: rateFor(db, a.cur) || 1, name: 'Auto subscribe to Earn', earnAuto: true, earnSubAt: ms })); made.subs++;
       }
     }
-    E.lastSlot = now;
+    E.lastSlot = now; E.paidTo = c.payTo;
     // 1b. a subscribe or unsubscribe was edited, moved or deleted: work the affected hours out again
     let redone = null; { const cur = xfMap(db, a); let f = E.xf ? xfChangedFrom(E.xf, cur) : null; E.xf = cur;
       const ah = apyHistOf(c); if (E.ahPrev) { const g = apyChangeFrom(E.ahPrev, ah); if (g !== null) f = f === null ? g : Math.min(f, g); } E.ahPrev = ah;
@@ -197,6 +197,7 @@ export function runEarn(db, now = Date.now()) {
       if (tx && !tx.deleted && amt > 0) { const nd = holdBeforeSweep(db, dest, a, tx, Math.min(...hs.map((x) => x.h)), tx.date); if (nd !== tx.date) { tx.date = nd; stamp(tx); } }
       if (finished) { log.days.push({ day, amt, tx: id, z, hours: hs.sort((p, q) => p.h - q.h).map((x) => [x.h, x.amt]) }); log.hours = log.hours.filter((x) => !hs.includes(x)); }
     }
+    for (const t of db.txs) if (!t.deleted && t.earnAcct === a.id && t.earnDay && t.kind === 'income' && t.acct !== dest.id) { t.acct = dest.id; stamp(t); }   // the Pay Interest To setting was changed: past entries follow it
     for (const d of log.days) { const tx = d.tx && db.txs.find((t) => t.id === d.tx); if (!tx || tx.deleted || !d.hours.length) continue;   // days saved before this fix
       const nd = holdBeforeSweep(db, dest, a, tx, Math.min(...d.hours.map((x) => x[0])), tx.date); if (nd !== tx.date) { tx.date = nd; stamp(tx); } }
     if (redone) {   // a day that no longer has any hour should not keep an Interest Earned entry

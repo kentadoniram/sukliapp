@@ -478,12 +478,13 @@ export function homeLayout(db) {
   const order = [...(L.order || []).filter((x) => ids.includes(x)), ...ids.filter((x) => !(L.order || []).includes(x))];
   return { order, hidden: (L.hidden || []).filter((x) => ids.includes(x)) };
 }
+// Home's heavier cards are drawn in the same frame as the page itself, so the screen appears once, complete, instead of cards popping in one after another
 export function fillDeferred(db, done) {
   const ctxOf = () => { const st = monthStats(db, ui.month); return { db, st, accts: accountMap(db), cats: catMap(db) }; };
   const els = [...document.querySelectorAll('[data-defer]')];
-  els.forEach((el, i) => setTimeout(() => { try { if (!el.isConnected) return; el.outerHTML = homeTitles(homeSection(el.dataset.defer, ctxOf())); } catch (e) { el.remove(); } }, 16 * (i + 1)));
-  setTimeout(() => { awayCheck().catch(() => {}); }, 16 * (els.length + 1) + 10);
-  if (done) setTimeout(done, 16 * (els.length + 1) + 30);
+  if (els.length) { const cx = ctxOf(); for (const el of els) { try { if (!el.isConnected) continue; el.outerHTML = homeTitles(homeSection(el.dataset.defer, cx)); } catch (e) { el.remove(); } } }
+  setTimeout(() => { awayCheck().catch(() => {}); }, 50);
+  if (done) done();
 }
 function homeSection(id, c) {
   const { db } = c;

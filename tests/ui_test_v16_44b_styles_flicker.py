@@ -8,7 +8,7 @@ with sync_playwright() as p:
     pg.goto('http://localhost:8123/'); pg.wait_for_selector('#first-file',state='attached'); pg.set_input_files('#first-file','/home/claude/Transactions.csv'); pg.wait_for_selector('#setup',timeout=20000); pg.click('#setup .btn'); pg.wait_for_timeout(1000)
     ds=lambda: pg.evaluate("document.documentElement.dataset.icstyle")
     ok('default is duotone (theme1)', ds()=='duotone')
-    pg.evaluate("localStorage.setItem('sukli-look',JSON.stringify({design:'legacy'}))"); pg.reload(); pg.wait_for_timeout(1500)
+    pg.wait_for_timeout(1200); pg.evaluate("localStorage.setItem('sukli-look',JSON.stringify({design:'legacy'}))"); pg.reload(); pg.wait_for_timeout(1500)
     ok('default is duotone (legacy)', ds()=='duotone')
     pg.evaluate("localStorage.removeItem('sukli-look')"); pg.reload(); pg.wait_for_timeout(1500)
     pg.evaluate("location.hash='#/settings'"); pg.wait_for_selector('.icstile'); 

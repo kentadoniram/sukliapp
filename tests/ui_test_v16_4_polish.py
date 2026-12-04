@@ -1,4 +1,5 @@
 from playwright.sync_api import sync_playwright
+import pkhelp; pkhelp.patch()
 def ok(n,c): print(('PASS ' if c else 'FAIL ')+n)
 def lum(rgb):
     r,g,b=[int(x) for x in rgb]
@@ -46,7 +47,7 @@ with sync_playwright() as p:
         ctx.close()
     ctx=b.new_context(service_workers='block',viewport={'width':390,'height':844}); pg=ctx.new_page()
     pg.goto('http://localhost:8123/'); pg.wait_for_selector('#first-file',state='attached'); pg.set_input_files('#first-file','/home/claude/Transactions.csv'); pg.wait_for_selector('#setup',timeout=20000)
-    pg.evaluate("localStorage.setItem('sukli-look', JSON.stringify({design:'legacy'}))"); pg.reload(); pg.wait_for_timeout(1200)
+    pg.wait_for_timeout(1200); pg.evaluate("localStorage.setItem('sukli-look', JSON.stringify({design:'legacy'}))"); pg.reload(); pg.wait_for_timeout(1200)
     pg.click('.burger'); pg.wait_for_timeout(500)
     ok('legacy: burger menu unchanged (width, plain background)', pg.evaluate("(()=>{const e=document.querySelector('.drawer'),s=getComputedStyle(e);return !s.backgroundImage.includes('gradient')&&Math.round(e.getBoundingClientRect().width)>=300})()"))
     pg.keyboard.press('Escape'); pg.goto('http://localhost:8123/#/accounts'); pg.wait_for_timeout(1200)

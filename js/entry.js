@@ -109,7 +109,7 @@ function acctOptions(sel, skip, cur) {
   const groups = new Map();
   for (const a of db.accounts) {
     if (a.deleted || a.id === skip || (a.archived && a.id !== sel) || (cur && a.cur !== cur)) continue;
-    const g = a.exchange && (a.type === 'crypto' || a.type === 'invest' || a.invtab) ? `${a.exchange} · ${a.wallet || 'Spot'}` : typeGroupName(a.type);
+    const g = a.exchange && (a.type === 'crypto' || a.type === 'invest' || a.invtab) ? a.exchange : typeGroupName(a.type);
     if (!groups.has(g)) groups.set(g, { o: typeGroupOrder(a.type), list: [] });
     groups.get(g).list.push(a);
   }

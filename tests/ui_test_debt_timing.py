@@ -1,6 +1,7 @@
 # v13.4: payment timing refinement (no-deadline debts, steady payers, parking idea, cash check, early fee)
 import re
 from playwright.sync_api import sync_playwright
+import pkhelp; pkhelp.patch()
 CSV='/home/claude/Transactions.csv'; res=[]
 def ok(n,c): res.append(bool(c)); print(('PASS ' if c else 'FAIL ')+n)
 SETUP="""(async()=>{const c=await import('/js/core.js');c.commit(d=>{

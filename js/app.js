@@ -21,7 +21,8 @@ import { ACT, ic, toast, $ } from './ui.js';
 import { initIconStyle } from './icstyle.js';
 import { initAppearance, applyHide, applyLook } from './appearance.js';
 import { runEarn, earnDue, syncEarnRates } from './earn.js';
-import { postInterest, postDebtInterest, hasDebtInt } from './finance.js';
+import { autoEnhance, enhanceAll } from './picker.js';
+import { postInterest, postDebtInterest, hasDebtInt, interestDrift } from './finance.js';
 import { hasRate } from './interest.js';
 import { ratesInit } from './rates.js';
 import { initGestures } from './gestures.js';
@@ -48,7 +49,7 @@ import './trades.js';
 import { commitQuiet } from './core.js';
 
 const routes = { home, ledger, review, accounts, reports, settings, calendar, budget, cashflow, categories, accountset: accountSettings, outlook, bin, analytics, invest: investments, debts, owed, reimburse, savings, spend, trips, styleguide, modelguide, modelslab, rates: () => { setTimeout(() => bindRateCompare(document), 30); return rateCompare(); } };
-let lastRoute = null, pending = false;
+let lastRoute = null, pending = false, lastHtml = '', lastTabs = '';
 // remember where you were on each screen so Back returns there instead of the top
 const seen = new Map(), stack = []; let curKey = '', backTo = null;
 window.addEventListener('scroll', () => { if (curKey) seen.set(curKey, window.scrollY); }, { passive: true });
@@ -99,13 +100,15 @@ function render() {
   document.body.dataset.area = route === 'invest' ? 'invest' : 'main';   // Theme 1 tints the Investments area so you can tell it from Home
   if (route === 'invest' && lastRoute && lastRoute !== 'invest' && !INV.keep) setSec('overview');
   if (route === 'invest') INV.keep = false;   // coming into Investments always lands on Overview
-  document.getElementById('view').innerHTML = empty && route !== 'settings' ? firstRun() : fn(db);
-  document.getElementById('tabs').innerHTML = tabs(route);
+  // draw only what changed: when the new page is exactly the one already on screen, leave it alone (no repaint, no flash)
+  const viewEl = document.getElementById('view'), tabsEl = document.getElementById('tabs'), raw = empty && route !== 'settings' ? firstRun() : fn(db), html = raw.replace(/\b(skg|sk-?g|spk)\d+\b/g, '$1#'), tabHtml = tabs(route), sameScreen = route === lastRoute && key === curKey;
+  const redrawn = !(sameScreen && html === lastHtml && viewEl.childNodes.length); if (redrawn) { viewEl.innerHTML = raw; lastHtml = html; enhanceAll(viewEl); }
+  if (tabHtml !== lastTabs || !tabsEl.childNodes.length) { tabsEl.innerHTML = tabHtml; lastTabs = tabHtml; }
   document.getElementById('tabs').hidden = empty && route !== 'settings';
-  if (route === 'ledger') bindLedger();
-  if (route === 'settings') bindSettings();
+  if (redrawn && route === 'ledger') bindLedger();
+  if (redrawn && route === 'settings') bindSettings();
   const ff = document.getElementById('first-file');
-  if (ff) ff.onchange = async () => {
+  if (redrawn && ff) ff.onchange = async () => {
     const file = ff.files[0]; if (!file) return;
     try {
       let st; const text = await file.text();
@@ -121,7 +124,7 @@ function render() {
   if (changed) { lastRoute = route; document.title = 'Sukli'; }
   window.scrollTo(0, target);
   // cards drawn a moment later change the page height, so put the scroll position back once they are in
-  if (route === 'home' && !(empty)) fillDeferred(db, () => { if (curKey === key) window.scrollTo(0, target); });
+  if (redrawn && route === 'home' && !(empty)) fillDeferred(db, () => { if (curKey === key) window.scrollTo(0, target); });
 }
 // if this month has nothing yet (for example right after importing an older export), open the latest month with data
 export function showLatest() {
@@ -134,13 +137,16 @@ function runInterest() {
   commitQuiet((d) => { syncEarnRates(d); });
   if (earnDue(get())) commitQuiet((d) => { const m = runEarn(d); n += m.subs + m.hours + m.days; });
   if (!get().accounts.some((a) => !a.deleted && (hasRate(a) || hasDebtInt(a)))) return n;
-  commitQuiet((d) => { n += postInterest(d).length + postDebtInterest(d).length; });
+  commitQuiet((d) => { const redo = interestDrift(d), m = postInterest(d, undefined, redo); n += m.length + (m.redone || 0) + postDebtInterest(d).length; });
   return n;
 }
+// an old entry was added, edited or deleted: work interest out again from that day now, not at the next minute or the next time the app opens
+let settleT = 0;
+const settleInterest = () => { clearTimeout(settleT); settleT = setTimeout(() => { try { if (runInterest()) queue(); } catch { /* the next run tries again */ } }, 400); };
 const queue = () => { if (!pending) { pending = true; requestAnimationFrame(render); } };
 
 (async function boot() {
-  initAppearance(); initIconStyle();
+  initAppearance(); initIconStyle(); autoEnhance();
   await load();
   const oauthMsg = await handleOAuthReturn();
   runInterest();
@@ -150,7 +156,7 @@ const queue = () => { if (!pending) { pending = true; requestAnimationFrame(rend
   setTimeout(() => { import('./geo.js').then((m) => m.backfillAddresses(6)).then((n) => { if (n) queue(); }).catch(() => {}); }, 6000);
   initBackup();
   showLatest();
-  subscribe(() => { queue(); scheduleSync(); cloudSchedule(); });
+  subscribe(() => { queue(); scheduleSync(); cloudSchedule(); settleInterest(); });
   window.addEventListener('hashchange', queue);
   // tapping the tab you are already on takes you back to the top of it
   document.getElementById('tabs').addEventListener('click', (e) => {

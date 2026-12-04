@@ -244,7 +244,7 @@ def part5(p,b,ctx,pg,errs):
     # 2 paid for others sizes
     pg.evaluate("(async()=>{const c=await import('/js/core.js');c.commit(d=>{d.accounts.push(c.stamp({id:'pp90',name:'Test Person',type:'owed',cur:'PHP',open:0,include:false,archived:false}))});const m=await import('/js/entry.js');m.openEntry({preset:{acct:'w90'}})})()"); pg.wait_for_selector('[data-e=oth-on]',state='attached'); pg.wait_for_timeout(400)
     pg.evaluate("document.querySelector('[data-e=oth-on]').click()"); pg.wait_for_timeout(300); pg.evaluate("document.querySelector('[data-e=oth-mode][data-v=amount]').click()"); pg.wait_for_timeout(300)
-    h=pg.evaluate("[document.querySelector('.oth-who').getBoundingClientRect().height,document.querySelector('.oth-n').getBoundingClientRect().height,document.querySelector('.oth-who').getBoundingClientRect().width,document.querySelector('.oth-n').getBoundingClientRect().width]")
+    h=pg.evaluate("[document.querySelector('.oth-who + .pkbtn').getBoundingClientRect().height,document.querySelector('.oth-n').getBoundingClientRect().height,document.querySelector('.oth-who + .pkbtn').getBoundingClientRect().width,document.querySelector('.oth-n').getBoundingClientRect().width]")
     ok('name and amount boxes tall and balanced %s'%h, h[0]>=44 and h[1]>=44 and h[2]<260 and h[3]>60)
     pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
     # 5 owed delete

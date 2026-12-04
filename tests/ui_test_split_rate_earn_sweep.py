@@ -1,5 +1,6 @@
 # v13.45: shared bill paid in another currency keeps ONE hand-set rate; Earn auto-subscribe never makes Spot or Interest Earned negative
 from playwright.sync_api import sync_playwright
+import pkhelp; pkhelp.patch()
 CSV='/home/claude/Transactions.csv'; res=[]
 def ok(n,c): res.append(bool(c)); print(('PASS ' if c else 'FAIL ')+n)
 with sync_playwright() as p:

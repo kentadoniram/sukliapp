@@ -1,5 +1,5 @@
 // Tapping an entry in a list opens it here first, to read only. Nothing can change by accident: Edit and Delete are separate buttons.
-import { get, commit, stamp, softDelete, fmt, HOME, homePer } from './core.js';
+import { get, commit, stamp, softDelete, fmt, HOME, homePer, balanceAround, subscribe } from './core.js';
 import { esc, ACT, sheet, toast, confirmDialog } from './ui.js';
 import { splitOf, openSplit, deleteWithMates } from './splitbill.js';
 import { button, card as uiCard } from './components.js';
@@ -55,17 +55,26 @@ function payBox(db, t) {
   const wi = whatIfHtml(db, t);
   return `<div class="pcwrap">${button({ label: 'Card rate vs market rate', kind: 'link', attr: { 'data-ev': 'pc-toggle', 'aria-expanded': String(!!wi) } })}<div id="pc-body"${wi ? '' : ' hidden'}>${wi || priceFormHtml(db, t)}</div></div>`;
 }
+// a transfer: what each account held just before and just after it
+export function transferBalances(db, t) {
+  if (t.kind !== 'transfer') return '';
+  const A = new Map(db.accounts.map((a) => [a.id, a])), side = (label, id) => { const a = A.get(id); if (!a) return ''; const b = balanceAround(db, id, t); return `<li><span>${label} · ${esc(a.name)}</span><b>${esc(fmt(b.before, a.cur))} → ${esc(fmt(b.after, a.cur))}</b></li>`; };
+  return `<h4>Balances</h4><ul class="calfacts">${side('From', t.acct)}${side('To', t.toAcct)}</ul><p class="hint">Before and after this transfer. They update by themselves when an earlier entry changes.</p>`;
+}
 export function openEntryView(id) {
+  
   const db = get(), t = db.txs.find((x) => x.id === id); if (!t) return false;
   const g = splitOf(db, id), hp = homePer(db, t), f = entryFacts(db, t), mineAmt = g ? Math.max(0, Math.round((g.total - g.people.reduce((q, x) => q + x.amt, 0)) * 100) / 100) : 0, big = `${t.kind === 'income' ? '+' : t.kind === 'expense' ? '−' : ''}${fmt(t.amount, t.cur)}`;
   const s = sheet(`<div class="evw"><div class="evtop"><h3>${esc(t.name || 'Untitled')}</h3><b class="ramt ${t.kind}">${esc(big)}</b></div>
     <ul class="calfacts">${f.rows.map(([k, v]) => `<li><span>${esc(k)}</span><b>${esc(v)}</b></li>`).join('')}</ul>
+    <div id="evbal">${transferBalances(db, t)}</div>
     ${f.reimb ? `${uiCard({ kind: 'reimbview', tag: 'div', body: `<h4>Reimbursable <em class="pill reimbpill ${f.reimb.paid ? 'paid' : ''}">${f.reimb.paid ? 'Reimbursed' : 'Waiting'}</em></h4><ul class="calfacts">${f.reimb.rows.map(([k, v]) => `<li><span>${esc(k)}</span><b>${esc(v)}</b></li>`).join('')}</ul><p class="hint">Mark it as paid back from Reimbursement in the menu.</p>` })}` : ''}
     ${f.items.length ? `<h4>Items</h4><ul class="calfacts">${f.items.map((i) => `<li><span>${esc(i.n || 'Item')}${i.q > 1 ? ` × ${i.q}` : ''}</span><b>${esc(fmt(i.amt, t.cur))}</b></li>`).join('')}</ul>` : ''}
     ${g ? `<h4>Part of a Shared Bill</h4><ul class="calfacts">${billLine('Whole bill', g.total, g, hp)}${g.mine || mineAmt > 0.004 ? billLine('You', mineAmt, g, hp) : ''}${g.people.map((p) => billLine(p.who, p.amt, g, hp)).join('')}</ul>
       <p class="hint">This entry is one share of a single bill. Editing or deleting it changes the whole bill, all ${g.people.length + (g.mine ? 1 : 0)} entries together.</p>` : '<p class="hint">Read only. Tap Edit to change this entry.</p>'}
     ${payBox(db, t)}
     <div class="btnrow">${button({ label: g ? 'Delete Whole Bill' : 'Delete', kind: 'danger-ghost', attr: { 'data-ev': 'del' } })}${button({ html: `${g ? 'Edit Whole Bill' : 'Edit'}`, kind: 'primary', attr: { 'data-ev': 'edit' } })}</div></div>`, { title: 'Entry', wide: true });
+  const unsub = subscribe(() => { const el = s.el.querySelector('#evbal'), tx = get().txs.find((x) => x.id === id); if (!el || !s.el.isConnected) { unsub(); return; } if (tx && !tx.deleted) el.innerHTML = transferBalances(get(), tx); });
   const drawPay = () => { const body = s.el.querySelector('#pc-body'), tx = get().txs.find((x) => x.id === id); if (body && tx) body.innerHTML = whatIfHtml(get(), tx) || priceFormHtml(get(), tx); };
   onPayChange(drawPay);
   s.el.addEventListener('click', async (e) => {

@@ -34,7 +34,7 @@ with sync_playwright() as p:
     ok('merchant and branch saved on every part %s'%parts, len(parts)==3 and all(x[1]=='Life' and x[2]=='Tsukagoshi' for x in parts))
     lent=pg.evaluate("(async()=>{const c=await import('/js/core.js');return c.get().txs.find(t=>!t.deleted&&t.lent&&t.splitId).id})()")
     pg.evaluate("(async()=>{const s=await import('/js/splitbill.js');s.openSplit('%s')})()"%lent); pg.wait_for_selector('[data-sb=total]'); pg.wait_for_timeout(300)
-    r=pg.evaluate("(()=>{const a=document.querySelector('[data-sb=total]').getBoundingClientRect(),b=document.querySelector('[data-sb=acct]').getBoundingClientRect();return [Math.round(a.top),Math.round(b.top)]})()")
+    r=pg.evaluate("(()=>{const a=document.querySelector('[data-sb=total]').getBoundingClientRect(),b=(document.querySelector('[data-sb=acct] + .pkbtn')||document.querySelector('[data-sb=acct]')).getBoundingClientRect();return [Math.round(a.top),Math.round(b.top)]})()")
     ok('Whole Bill and Paid From share one row %s'%r, abs(r[0]-r[1])<6)
     ok('editor shows the merchant and branch from the entry', pg.input_value('[data-sb=merchant]')=='Life' and pg.input_value('[data-sb=branch]')=='Tsukagoshi')
     # modes

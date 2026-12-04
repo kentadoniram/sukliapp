@@ -1,5 +1,6 @@
 # v16.53: first funding is not earned; Gains has separate trading and interest blocks; no left borders or divider lines in Investments cards; Buy/Sell have get/pay in one row
 from playwright.sync_api import sync_playwright
+import pkhelp; pkhelp.patch()
 res=[]
 def ok(n,c,x=''): res.append(bool(c)); print(('PASS ' if c else 'FAIL ')+n+('' if c else '  ['+str(x)[:200]+']'))
 SEED="""async()=>{const c=await import('/js/core.js');const {stamp,commit}=c;

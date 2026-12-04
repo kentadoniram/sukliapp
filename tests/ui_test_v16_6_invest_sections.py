@@ -1,4 +1,5 @@
 from playwright.sync_api import sync_playwright
+import pkhelp; pkhelp.patch()
 def ok(n,c): print(('PASS ' if c else 'FAIL ')+n)
 def num(s):
     import re
@@ -9,7 +10,7 @@ with sync_playwright() as p:
         c=b.new_context(service_workers='block',viewport={'width':390,'height':844}); pg=c.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
         pg.goto('http://localhost:8123/'); pg.wait_for_selector('#first-file',state='attached'); pg.set_input_files('#first-file','/home/claude/Transactions.csv'); pg.wait_for_selector('#setup',timeout=20000)
         if design=='legacy':
-            pg.evaluate("localStorage.setItem('sukli-look', JSON.stringify({design:'legacy'}))"); pg.reload()
+            pg.wait_for_timeout(1200); pg.evaluate("localStorage.setItem('sukli-look', JSON.stringify({design:'legacy'}))"); pg.reload()
         pg.goto('http://localhost:8123/#/invest'); pg.wait_for_timeout(6000)
         n=design+': '
         ok(n+'html design attr', pg.evaluate("document.documentElement.dataset.design")==design)
@@ -29,7 +30,7 @@ with sync_playwright() as p:
         bad=[r for r in rows if name not in r]
         ok(n+'transactions limited to this platform (%d rows, %d off-platform)'%(len(rows),len(bad)), len(rows)>0 and not bad)
         pg.click('.tabs a:has-text("Calendar")'); pg.wait_for_timeout(600)
-        ok(n+'calendar shows investment-only note', pg.evaluate("/Regular income and spending stay in the main Calendar/.test(document.body.innerText)"))
+        ok(n+'calendar shows investment-only note', pg.evaluate("/Entries that touch an investment account|Showing .* only/.test(document.body.innerText)"))
         ok(n+'no page errors %s'%errs, not errs)
         c.close()
     # None option

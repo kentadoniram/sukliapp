@@ -36,6 +36,13 @@ ACT['inv-plat'] = (el) => {
   if (!/^#\/invest/.test(location.hash)) { INV.keep = true; selectPlatform(el.dataset.ex); location.hash = '#/invest'; return; }
   go(() => selectPlatform(el.dataset.ex));
 };
+// Overview: a quick way to switch platform without opening the Accounts list
+export const platformChoices = (db) => [...new Set([...db.accounts.filter((a) => !a.deleted && inInvest(a) && !a.invHidden && a.exchange).map((a) => platOf(a)), ...(db.settings.platforms || [])].filter(Boolean))].sort((x, y) => x.localeCompare(y));
+ACT['inv-platpick'] = () => {
+  const db = get(), cur = INV.plat, opts = platformChoices(db).map((x) => ({ value: x, label: x, group: '' }));
+  if (!opts.length) return;
+  pickerList(opts, { title: 'Go to platform', value: cur, onPick: (v) => { if (v) setTimeout(() => ACT['inv-plat']({ dataset: { ex: v } }), 120); } });   // after the list's own history step has settled, so it cannot undo the switch
+};
 ACT['inv-range'] = (el) => { INV.rg = el.dataset.v; rerender(); };
 
 // the bottom bar of the Investments page: two sections, the + button, two sections

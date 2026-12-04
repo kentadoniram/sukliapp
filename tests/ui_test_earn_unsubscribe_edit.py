@@ -1,5 +1,6 @@
 # v15.15: editing the date or time of an Earn unsubscribe (or subscribe) re-works the hourly earnings from that moment on
 from playwright.sync_api import sync_playwright
+import pkhelp; pkhelp.patch()
 CSV='/home/claude/Transactions.csv'; res=[]
 def ok(n,c): res.append(bool(c)); print(('PASS ' if c else 'FAIL ')+n)
 with sync_playwright() as p:
@@ -50,7 +51,7 @@ with sync_playwright() as p:
     pg.evaluate("(async()=>{const m=await import('/js/entry.js');m.openEntry({id:'unsubA'})})()")
     pg.wait_for_selector('#entry',timeout=5000); pg.wait_for_timeout(300)
     ok('the transfer editor shows the time', ':' in pg.inner_text('#f-when'))
-    pg.click('#f-when'); pg.wait_for_selector('#dp-h',timeout=3000)
+    pg.click('#f-when'); pg.wait_for_selector('#dp-h',state='attached',timeout=3000)
     ok('and the picker has hour and minute', pg.locator('#dp-h').count()==1)
     ok('no errors %s'%[e for e in errs if 'Tunnel' not in e], not [e for e in errs if 'Tunnel' not in e])
 print('fails',res.count(False))

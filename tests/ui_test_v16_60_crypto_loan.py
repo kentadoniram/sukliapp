@@ -1,6 +1,7 @@
 from tests.invnavhelp import go_invest
 # v16.60: Crypto Loan in the Overview of an exchange
 from playwright.sync_api import sync_playwright
+import pkhelp; pkhelp.patch()
 R = []
 def ok(n, c): R.append(bool(c)); print(('PASS ' if c else 'FAIL ') + n)
 def expand(pg):   # open the Loan sheet from the Loan button beside the currency selector

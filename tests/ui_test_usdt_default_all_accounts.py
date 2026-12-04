@@ -1,5 +1,6 @@
 # v15.27: every trading account type of a crypto exchange (Spot, Margin, Futures, Options, Other) has a USDT line, so it can be picked before any other asset is added
 from playwright.sync_api import sync_playwright
+import pkhelp; pkhelp.patch()
 CSV='/home/claude/Transactions.csv'; res=[]
 def ok(n,c): res.append(bool(c)); print(('PASS ' if c else 'FAIL ')+n)
 with sync_playwright() as p:
@@ -24,7 +25,7 @@ with sync_playwright() as p:
     pg.evaluate("(async()=>{const c=await import('/js/core.js');c.commit(d=>{const a=d.accounts.find(x=>x.exchange==='Binance'&&x.cur==='USDT'&&c.walletOf(x)==='Margin');a.deleted=true})})()")
     pg.evaluate("(async()=>{(await import('/js/tokens.js')).ensureUsdt()})()")
     ok('a USDT line you deleted yourself is not brought back', pg.evaluate("(async()=>{const c=await import('/js/core.js');return c.get().accounts.some(a=>!a.deleted&&a.exchange==='Binance'&&a.cur==='USDT'&&c.walletOf(a)==='Margin')})()") is False)
-    pg.goto('http://localhost:8123/#/invest'); pg.wait_for_selector('.nwcard'); pg.wait_for_timeout(500)
+    pg.goto('http://localhost:8123/#/invest'); pg.wait_for_selector('.nwcard, .inv-card'); pg.wait_for_timeout(500)
     pg.evaluate("(async()=>{const m=await import('/js/internal.js');m.openInternal({platform:'ZedEx'})})()"); pg.wait_for_selector('.sheet [name=from]',timeout=4000); pg.wait_for_timeout(300)
     pg.select_option('.sheet [name=from]','Other'); pg.wait_for_timeout(300)
     txt=pg.inner_text('.sheet')

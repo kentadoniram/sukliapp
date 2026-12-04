@@ -28,6 +28,20 @@ def patch():
         return orig(self, selector, value, **kw)
     sel._patched = True
     Page.select_option = sel
+    # the same for a locator: pg.locator('#x').select_option(...) on a select the app list now hides
+    from playwright.sync_api import Locator
+    origL = Locator.select_option
+    LJS = """(s,[v,label,idx])=>{if(!s||s.tagName!=='SELECT')return false;const o=[...s.options];let m=null;if(v!=null)m=o.find(x=>x.value===v)||o.find(x=>x.textContent.trim()===v);
+      if(!m&&label!=null)m=o.find(x=>x.textContent.trim()===label);if(!m&&idx!=null)m=o[idx];if(!m)return false;
+      s.value=m.value;s.dispatchEvent(new Event('input',{bubbles:true}));s.dispatchEvent(new Event('change',{bubbles:true}));return true;}"""
+    def lsel(self, value=None, **kw):
+        v = value if isinstance(value, str) else None
+        if isinstance(value, dict): kw = {**value, **kw}
+        try:
+            if self.first.evaluate(LJS, [v if v is not None else kw.get('value'), kw.get('label'), kw.get('index')]): return []
+        except Exception: pass
+        return origL(self, value, **kw)
+    Locator.select_option = lsel
 
 REVEAL = """(sel)=>{let el=null;try{el=document.querySelector(sel)}catch(e){return false}
   const fp=document.querySelector('#tr-feepanel'); let k0=0; if(fp&&fp.hidden&&/data-fm|name=fee|data-resp|feeAcct/.test(sel)){document.querySelector('#tr-feerow').click();k0=1}
@@ -56,6 +70,9 @@ def patch_reveal():
             try: ow(self, selector, state='attached', timeout=kw.get('timeout', 30000))
             except Exception: pass
             try: self.evaluate(REVEAL, selector)
+            except Exception: pass
+            try:   # a <select> the app list now stands in for is present, though not drawn
+                if self.evaluate("(s)=>{const e=document.querySelector(s);return !!e&&e.tagName==='SELECT'&&e.dataset.picked!=null&&getComputedStyle(e).display==='none'}", selector): return self.query_selector(selector)
             except Exception: pass
         return ow(self, selector, *a, **kw)
     Page.wait_for_selector = w

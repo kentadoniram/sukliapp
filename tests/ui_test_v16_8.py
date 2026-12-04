@@ -9,7 +9,7 @@ with sync_playwright() as p:
     for d in ('theme1','legacy'):
         c=b.new_context(service_workers='block',viewport={'width':390,'height':844}); pg=c.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
         pg.goto('http://localhost:8123/'); pg.wait_for_selector('#first-file',state='attached'); pg.set_input_files('#first-file','/home/claude/Transactions.csv'); pg.wait_for_selector('#setup',timeout=20000); pg.click('#setup .btn'); pg.wait_for_timeout(700)
-        if d=='legacy': pg.evaluate("localStorage.setItem('sukli-look', JSON.stringify({design:'legacy'}))"); pg.reload(); pg.wait_for_timeout(1500)
+        if d=='legacy': pg.wait_for_timeout(1200); pg.evaluate("localStorage.setItem('sukli-look', JSON.stringify({design:'legacy'}))"); pg.reload(); pg.wait_for_timeout(1500)
         n=d+': '
         pg.goto('http://localhost:8123/#/accounts'); pg.wait_for_timeout(1500)
         # 1. arrow hit area: tap exactly on the arrow

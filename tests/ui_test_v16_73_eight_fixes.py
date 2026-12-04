@@ -2,6 +2,7 @@ import sys; sys.path.insert(0, 'tests')
 from tests.invnavhelp import go_invest
 # v16.73: standard currency list, folded closed loans, wrapped adjust switch, one date/time look, readable range switch, Change type button, transfer lists
 from playwright.sync_api import sync_playwright
+import pkhelp; pkhelp.patch()
 R = []
 def ok(n, c): R.append(bool(c)); print(('PASS ' if c else 'FAIL ') + n)
 def lum(c):
@@ -24,7 +25,7 @@ with sync_playwright() as p:
         # 1 currency list
         pg.evaluate("(async()=>{(await import('/js/acctpicker.js')).openAccountPicker({}, ()=>{})})()"); pg.wait_for_selector('#curfilter', state='attached')
         ok(T + 'currency filter is the app list (native select hidden, button shown)', pg.evaluate("(()=>{const s=document.querySelector('#curfilter');return getComputedStyle(s).display==='none'&&!!s.nextElementSibling&&s.nextElementSibling.classList.contains('pkbtn')})()"))
-        pg.click('.sheet .pkbtn >> nth=0'); pg.wait_for_timeout(400); ok(T + 'it opens the shared grouped list with Fiat and Crypto', pg.locator('.sheet').last.inner_text().count('Crypto') >= 1 and pg.locator('.sheet').last.inner_text().count('Fiat') >= 1)
+        pg.click('.sheet #curfilter + .pkbtn'); pg.wait_for_timeout(400); ok(T + 'it opens the shared grouped list with Fiat and Crypto', pg.locator('.sheet').last.inner_text().count('Crypto') >= 1 and pg.locator('.sheet').last.inner_text().count('Fiat') >= 1)
         pg.keyboard.press('Escape'); pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
         # 5 range switch
         pg.goto('http://localhost:8123/#/accounts'); pg.wait_for_timeout(600); pg.click('[data-act=acct] >> nth=1'); pg.wait_for_selector('#ad .rangebar'); pg.wait_for_timeout(400)

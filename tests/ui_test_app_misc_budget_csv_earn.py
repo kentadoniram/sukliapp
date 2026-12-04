@@ -133,7 +133,7 @@ def part2(p,b,ctx,pg,errs):
       mk('pa','%s 12:00:00',500); mk('pb','%s 20:00:00',300,{posted:'%s'}); mk('pc','%s 12:00:00',200);});})()""" % (PA,PB,PS,PC))
     pg.goto('http://localhost:8123/#/accounts'); pg.wait_for_timeout(600)
     pg.locator('[data-act=accside][data-v=liabs]').click(); pg.wait_for_timeout(300)
-    pg.evaluate("document.querySelector('[data-act=acct][data-id=cardz]').click()"); pg.wait_for_selector('select[data-bp]')
+    pg.evaluate("document.querySelector('[data-act=acct][data-id=cardz]').click()"); pg.wait_for_selector('select[data-bp]',state='attached')
     opts=pg.eval_on_selector_all('select[data-bp] option','o=>o.map(x=>[x.value,x.textContent])'); print(opts[:3])
     ok('period list has Current first', len(opts)>=12 and opts[1][1].startswith('Current') and opts[1][0]==CUR)
     pg.select_option('select[data-bp]',CUR); pg.wait_for_timeout(400)

@@ -1,5 +1,6 @@
 # v15.1: version 15, four default tabs, merchant placeholder and list, group headers, items buttons, Paid for Others editor
 from playwright.sync_api import sync_playwright
+import pkhelp; pkhelp.patch()
 CSV='/home/claude/Transactions.csv'; res=[]
 def ok(n,c): res.append(bool(c)); print(('PASS ' if c else 'FAIL ')+n)
 with sync_playwright() as p:
@@ -39,7 +40,7 @@ with sync_playwright() as p:
     pg.locator('.oth-who').nth(0).select_option('pa'); pg.wait_for_timeout(300); pg.evaluate("document.querySelector('[data-e=oth-add]').click()"); pg.wait_for_timeout(300)
     o2=pg.evaluate("[...document.querySelectorAll('.oth-who')[1].options].map(o=>o.value)")
     ok('chosen person not offered again %s'%o2, 'pa' not in o2 and 'pb' in o2)
-    g=pg.evaluate("(()=>{const r=document.querySelector('.othrow'),s=r.querySelector('.oth-who,.acctbtn').getBoundingClientRect(),a=r.querySelector('.oth-n').getBoundingClientRect();return [Math.round(s.height),Math.round(a.height),Math.round(s.width),Math.round(a.width)]})()")
+    g=pg.evaluate("(()=>{const r=document.querySelector('.othrow'),s=r.querySelector('.oth-who + .pkbtn,.acctbtn').getBoundingClientRect(),a=r.querySelector('.oth-n').getBoundingClientRect();return [Math.round(s.height),Math.round(a.height),Math.round(s.width),Math.round(a.width)]})()")
     ok('selector and amount same height, amount wider %s'%g, g[0]==g[1] and g[3]>g[2])
     pg.fill('.othrow .oth-n','100+50'); pg.evaluate("document.querySelector('.othrow [data-e=oth-calc]').click()"); pg.wait_for_timeout(300)
     ok('calculator in the amount field', pg.input_value('.othrow .oth-n')=='150')

@@ -453,6 +453,14 @@ export function balances(db, asOf) {
   return b;
 }
 
+// what an account held just before and just after one entry, as the books stand now. Entries on the same date count in the order they were made.
+// Worked out fresh every time it is asked, so a later change to any entry or to the opening balance shows up at once.
+export function balanceAround(db, id, t) {
+  const upto = balances(db, t.date).get(id) || 0, key = (x) => [x.date, x.updatedAt || 0, String(x.id)];
+  const later = (x) => { const a = key(x), b = key(t); return a[0] === b[0] && (a[1] > b[1] || (a[1] === b[1] && a[2] > b[2])); };
+  let after = upto; for (const x of db.txs) if (!x.deleted && x.id !== t.id && x.date === t.date && later(x)) after -= deltaFor(x, id);
+  after = r9(after); return { before: r9(after - deltaFor(t, id)), after };
+}
 export function sortedTxs(db) {
   return live(db.txs).slice().sort((a, b) =>
     a.date < b.date ? 1 : a.date > b.date ? -1 : (b.updatedAt || 0) - (a.updatedAt || 0));

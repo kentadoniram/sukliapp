@@ -27,5 +27,5 @@ with sync_playwright() as p:
         c.close()
     c=b.new_context(service_workers='block',viewport={'width':390,'height':844}); pg=c.new_page(); pg.clock.set_fixed_time(datetime.datetime(2026,10,22,12,0,0))
     pg.goto('http://localhost:8123/'); pg.wait_for_selector('#first-file',state='attached'); pg.set_input_files('#first-file','/home/claude/Transactions.csv'); pg.wait_for_selector('#setup',timeout=20000)
-    pg.evaluate("localStorage.setItem('sukli-look', JSON.stringify({design:'legacy'}))"); pg.reload(); pg.wait_for_timeout(1500)
+    pg.wait_for_timeout(1200); pg.evaluate("localStorage.setItem('sukli-look', JSON.stringify({design:'legacy'}))"); pg.reload(); pg.wait_for_timeout(1500)
     ok('legacy bars keep their solid colour and track', pg.evaluate("(()=>{const i=document.querySelector('.week .wc .wb i');return /background:/.test(i.getAttribute('style'))&&!getComputedStyle(i).backgroundImage.includes('gradient')})()"))
