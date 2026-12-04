@@ -2,10 +2,11 @@
 // the investment-only calendar and the per-platform transaction list.
 import { ACT, sheet, esc, ic } from './ui.js';
 import { button } from './components.js';
-import { inInvest } from './invest.js';
+import { inInvest, platOf } from './invest.js';
 import { get, factorFor, thisMonth, shiftMonth, daysInMonth, compact, accountMap, catMap, dayLabel, fmt, HOME } from './core.js';
-import { row } from './screens.js';
-import { openTransfers } from './xferview.js';
+import { row, monthSelect, ui, syncMonth } from './screens.js';
+import { openTransfers, openFlows } from './xferview.js';
+import { pickerList } from './picker.js';
 
 const rd = (k, d) => { try { return localStorage.getItem(k) || d; } catch { return d; } };
 const wr = (k, v) => { try { localStorage.setItem(k, v); } catch { /* blocked */ } };
@@ -35,7 +36,6 @@ ACT['inv-plat'] = (el) => {
   if (!/^#\/invest/.test(location.hash)) { INV.keep = true; selectPlatform(el.dataset.ex); location.hash = '#/invest'; return; }
   go(() => selectPlatform(el.dataset.ex));
 };
-ACT['inv-month'] = (el) => { INV.month = shiftMonth(INV.month || thisMonth(), +el.dataset.d); rerender(); };
 ACT['inv-range'] = (el) => { INV.rg = el.dataset.v; rerender(); };
 
 // the bottom bar of the Investments page: two sections, the + button, two sections
@@ -74,8 +74,16 @@ export function txList(db, ids, key, step = 25) {
 ACT['inv-more'] = (el) => { wr('sukli-invtx-' + el.dataset.k, el.dataset.n); rerender(); };
 
 // investment-only calendar
-export function invCalendar(db, ids, money) {
-  const ym = INV.month || thisMonth(), [y, m] = ym.split('-').map(Number), first = new Date(y, m - 1, 1).getDay(), dim = daysInMonth(ym), isNow = ym === thisMonth();
+// which accounts the Investments calendar looks at: every investment account (default), one platform, or any single asset account
+const calScope = (db, base) => {
+  const v = INV.calAcct || '', accts = db.accounts.filter((a) => !a.deleted);
+  if (v.startsWith('p:')) return new Set(accts.filter((a) => inInvest(a) && platOf(a) === v.slice(2)).map((a) => a.id));
+  if (v.startsWith('a:')) return new Set([v.slice(2)]);
+  return base;
+};
+const calLabel = (db) => { const v = INV.calAcct || ''; if (v.startsWith('p:')) return v.slice(2); if (v.startsWith('a:')) { const a = db.accounts.find((x) => x.id === v.slice(2)); return a ? a.name : 'All investment accounts'; } return 'All investment accounts'; };
+export function invCalendar(db, baseIds, money) {
+  syncMonth(); const ids = calScope(db, baseIds), ym = ui.month, [y, m] = ym.split('-').map(Number), first = new Date(y, m - 1, 1).getDay(), dim = daysInMonth(ym), isNow = ym === thisMonth();
   const days = new Map(); let n = 0, tIn = 0, tOut = 0, tTr = 0;
   for (const t of db.txs) {
     if (!isInvTx(t, ids) || !String(t.date).startsWith(ym)) continue;
@@ -89,14 +97,24 @@ export function invCalendar(db, ids, money) {
     const x = days.get(d), date = `${ym}-${String(d).padStart(2, '0')}`;
     cells += button({ html: `<span class="n">${d}</span>${x && x.out ? `<i class="o">−${compact(x.out, '')}</i>` : ''}${x && x.in ? `<i class="g">+${compact(x.in, '')}</i>` : ''}${x && x.tr ? `<i class="b">⇄${compact(x.tr, '')}</i>` : ''}`, kind: 'plain', cls: `cal-d ${x && x.out ? 'o' : ''} ${x && x.in ? 'g' : ''} ${x && x.tr ? 'b' : ''}`, act: 'inv-day', attr: { 'data-d': date }, aria: `${dayLabel(date)}${x ? `, ${x.n} investment ${x.n === 1 ? 'entry' : 'entries'}` : ''}` });
   }
-  const [yy, mm] = [y, m], label = new Date(yy, mm - 1, 1).toLocaleString(undefined, { month: 'long', year: 'numeric' });
-  return `<div class="invcal"><div class="invmonth">${button({ html: ic('left'), kind: 'plain', cls: 'iconbtn', act: 'inv-month', aria: 'Previous month', attr: { 'data-d': '-1' } })}<h2>${esc(label)}</h2>${button({ html: ic('right'), kind: 'plain', cls: 'iconbtn', act: 'inv-month', aria: 'Next month', attr: { 'data-d': '1' }, ...(isNow ? { disabled: true } : {}) })}</div>
-    <section class="t1-card ui-card invsum"><div><span>Investment entries</span><b>${n}</b></div><div><span>Inflow</span><b class="in">${esc(money(tIn))}</b></div><div><span>Outflow</span><b>${esc(money(tOut))}</b></div>${button({ html: `<span>Transfer</span><b class="cb">${esc(money(tTr))}</b>`, kind: 'plain', act: 'inv-xfer', aria: 'Transfers this month', attr: { 'data-m': ym } })}</section>
+  const scopeNote = (INV.calAcct || '') ? calLabel(db) : '';
+  return `<div class="invcal"><div class="btnrow left invact">${button({ html: '<span aria-hidden="true">‹</span><span>Home</span>', kind: 'plain', cls: 'navjump nj-home iv-home', act: 'go-home', aria: 'Back to Home' })}${monthSelect()}</div>
+    <div class="invacctpick">${button({ html: `<span class="pkval">${esc(calLabel(db))}</span><span class="pkcar" aria-hidden="true">▾</span>`, kind: 'plain', cls: 'pkbtn', act: 'inv-cal-acct', aria: 'Choose which accounts the calendar shows' })}</div>
+    <section class="t1-card ui-card invsum"><div><span>Investment entries</span><b>${n}</b></div>${button({ html: `<span>Inflow</span><b class="in">${esc(money(tIn))}</b>`, kind: 'plain', act: 'inv-flow', aria: 'Inflow this month', attr: { 'data-k': 'inflow', 'data-m': ym } })}${button({ html: `<span>Outflow</span><b>${esc(money(tOut))}</b>`, kind: 'plain', act: 'inv-flow', aria: 'Outflow this month', attr: { 'data-k': 'outflow', 'data-m': ym } })}${button({ html: `<span>Transfer</span><b class="cb">${esc(money(tTr))}</b>`, kind: 'plain', act: 'inv-xfer', aria: 'Transfers this month', attr: { 'data-m': ym } })}</section>
     <p class="legend cal-l"><i class="k o"></i>Outflow <i class="k g"></i>Inflow <i class="k b"></i>Transfer</p>
     <section class="calwrap"><div class="cal-h">${['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d) => `<span>${d}</span>`).join('')}</div><div class="cal">${cells}</div></section>
-    <p class="hint">Only entries that touch an investment account are shown here. Regular income and spending stay in the main Calendar. Tap a day to see its entries.</p></div>`;
+    <p class="hint">${scopeNote ? `Showing ${esc(scopeNote)} only. ` : 'Entries that touch an investment account. '}Pick another platform or any asset account above. Tap a day, Inflow, Outflow or Transfer to see the entries.</p></div>`;
 }
-ACT['inv-xfer'] = (el) => openTransfers(el.dataset.m, new Set(get().accounts.filter((a) => !a.deleted && inInvest(a)).map((a) => a.id)));
+const invBase = (db) => new Set(db.accounts.filter((a) => !a.deleted && inInvest(a)).map((a) => a.id));
+ACT['inv-xfer'] = (el) => { const db = get(); openTransfers(el.dataset.m, calScope(db, invBase(db))); };
+ACT['inv-flow'] = (el) => { const db = get(); openFlows(el.dataset.k, el.dataset.m, calScope(db, invBase(db)), calLabel(db)); };
+ACT['inv-cal-acct'] = () => {
+  const db = get(), opts = [{ value: '', label: 'All investment accounts', group: 'Investments' }];
+  const plats = [...new Set(db.accounts.filter((a) => !a.deleted && inInvest(a)).map((a) => platOf(a)))].sort();
+  for (const pl of plats) opts.push({ value: 'p:' + pl, label: `${pl} (whole platform)`, group: 'Investments' });
+  for (const a of db.accounts.filter((x) => !x.deleted && !x.archived).sort((x, y) => (x.name < y.name ? -1 : 1))) opts.push({ value: 'a:' + a.id, label: a.name, group: inInvest(a) ? `On ${platOf(a)}` : 'Other asset accounts' });
+  pickerList(opts, { title: 'Show account', value: INV.calAcct || '', onPick: (v) => { INV.calAcct = v; rerender(); } });
+};
 ACT['inv-day'] = (el) => {
   const db = get(), date = el.dataset.d, ids = new Set(db.accounts.filter((a) => !a.deleted && inInvest(a)).map((a) => a.id)), accts = accountMap(db), cats = catMap(db);
   const list = db.txs.filter((t) => isInvTx(t, ids) && String(t.date).startsWith(date));

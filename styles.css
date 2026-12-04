@@ -1281,7 +1281,7 @@ html.kb .scrim { inset: auto; left: 0; right: 0; top: var(--vvt, 0px); height: v
 
 .filters select { flex: 1 0 100%; max-width: none; margin-left: 0; min-height: var(--h-38); font-size: var(--fz-14); }
 
-/* Account page: compact one-row segmented filters and chart range */.rangebar.segm > button{flex:1 1 0;padding:0 var(--sp-1);white-space:nowrap;font-size:var(--fz-13)}   /* v16.73: the standard pill switch (readable in both themes) */
+/* Account page: compact one-row segmented filters and chart range */.rangebar.segm > button{flex:1 0 auto;padding:0 var(--sp-2);white-space:nowrap;font-size:var(--fz-13)}   /* v16.73: the standard pill switch (readable in both themes) */
 .histfilter { display: grid; gap: var(--sp-2); }
 
 .eff{display:block;font-size:var(--fz-12);color:var(--ink2);opacity:.85;margin-top:var(--sp-0)}
@@ -2925,7 +2925,7 @@ img.cimg { width: 100%; height: 100%; border-radius: inherit; object-fit: cover;
 /* segmented control, any number selected (components.js segChoice): rounded outer corners; the selected segment is a rounded pill */
 .segm { --ct-shadow: none; --ct-pad: var(--sp-1); --ct-r: var(--r-l); --ct-bd: var(--rule); --ct-bg: var(--sheet); display: flex; flex-wrap: nowrap; gap: var(--sp-1); margin: var(--sp-2) 0 var(--sp-4); padding: var(--ct-pad); border: var(--bw) solid var(--ct-bd); border-radius: var(--ct-r); background: var(--ct-bg); }
 
-.segm > button, .segi { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; min-height: var(--h-36); min-width: 0; padding: 0 var(--sp-3); border: 0; border-radius: var(--r-m); background: transparent; color: var(--ink2); font: inherit; font-weight: 600; text-align: center; cursor: pointer; white-space: nowrap; }
+.segm > button, .segi { flex: 1 0 auto; display: inline-flex; align-items: center; justify-content: center; min-height: var(--h-36); min-width: auto; padding: 0 var(--sp-4); border: 0; border-radius: var(--r-m); background: transparent; color: var(--ink2); font: inherit; font-weight: 600; text-align: center; cursor: pointer; white-space: nowrap; }
 
 .segm > button.on, .segi.on { background: var(--line); color: var(--line-ink); font-weight: 700; }
 
@@ -3434,7 +3434,7 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 /* v15.53: smaller Overview / Spot / Margin tabs, flatter and wider Crypto card (and so wider platform cards) */
 .invpage .segm.wsw{padding:var(--sp-1);gap:var(--sp-1);border-radius:var(--r-m);margin:var(--sp-1) 0 var(--sp-3);flex-wrap:nowrap;overflow-x:auto}
 
-.invpage .segm.wsw .segi{flex:1 1 0;min-height:var(--h-28);padding:0 var(--sp-3);border-radius:var(--r-ctl);font-size:var(--fz-12);font-weight:600}
+.invpage .segm.wsw .segi{flex:1 0 auto;min-height:var(--h-28);padding:0 var(--sp-4);border-radius:var(--r-ctl);font-size:var(--fz-12);font-weight:600}
 
 .invpage .segm.wsw .segi.on{font-weight:700}
 
@@ -4000,9 +4000,8 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 
 .invtx { display: grid; gap: 0; }
 
-.invmonth { margin: var(--sp-4) 0; }
-
- .invmonth h2 { margin: 0; font-size: var(--fz-18); }
+.invacctpick { margin: 0 0 var(--sp-3); }
+.invcal > .invact { align-items: center; }
 
 .invsum { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-4) 0; padding: var(--cd-pad); border-radius: var(--cd-r); background: var(--cd-bg); border: var(--bw) solid var(--cd-bd); box-shadow: var(--cd-shadow); }
 
@@ -4634,4 +4633,10 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 /* v16.73: a switch with long labels wraps into rows of equal pills instead of running off the screen */
 .segm.segwrap { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .segm.segwrap > button { min-width: 0; white-space: normal; text-align: center; }
-.xferitem { margin-bottom: var(--sp-3); }
+.xferitem { display: flex; align-items: center; gap: var(--sp-3); margin-bottom: var(--sp-3); }
+.xfermain { flex: 1 1 auto; min-width: 0; }
+.xferitem > button { flex: none; }
+
+/* v16.75: a pill grows to fit its own text (with room at the edges); the switch never shrinks a label, it scrolls sideways when the pills together are wider than the screen */
+.segm { overflow-x: auto; scrollbar-width: none; }
+.segm::-webkit-scrollbar { display: none; }

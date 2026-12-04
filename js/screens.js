@@ -112,6 +112,12 @@ ACT.msel = () => { MS.open = !MS.open; if (MS.open) MS.year = 0; msSync(); };
 ACT.msyear = (el) => { const yr = (MS.year || +ui.month.slice(0, 4)) + (+el.dataset.d); if (yr > +thisMonth().slice(0, 4)) return; MS.year = yr; msSync(); };
 ACT.mspick = (el) => { if (el.dataset.m > thisMonth()) return; ui.month = el.dataset.m; ui.limit = 120; MS.year = 0; MS.open = false; window.dispatchEvent(new Event('sukli-render')); };
 try { document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && MS.open) { MS.open = false; msSync(); } }); } catch { /* no document */ }
+// the standard month selector (the card with the month name and the panel that opens under it), shared by the Calendar and the Investments calendar
+export function monthSelect() {
+  syncMonth();
+  const label = esc(monthLabel(ui.month));
+  return `<div class="monthsel">${button({ html: `<h1><span class="ml-l">${label}</span><span class="ml-s" aria-hidden="true">${label.replace(/^([A-Za-z]{3})[a-z]*/, '$1')}</span></h1>${ic('down', 'chev')}`, kind: 'plain', cls: 'mscard', act: 'msel', aria: 'Choose month', attr: { 'aria-expanded': String(MS.open), 'aria-controls': 'mspanel' } })}<div class="mspanel" id="mspanel" role="group" aria-label="Choose month" ${MS.open ? '' : 'hidden'}>${MS.open ? monthPanel() : ''}</div></div>`;
+}
 export function monthNav(title, o = {}) {
   syncMonth();
   const isNow = ui.month === thisMonth(), label = esc(title || monthLabel(ui.month));

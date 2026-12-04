@@ -197,7 +197,6 @@ li.ohr,
 .homemore > summary,
 .msyear,
 .avgcard .avghead,
-.invmonth,
 .holdhead,
 .tr-know,
 .mktbar .mkthead { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); }

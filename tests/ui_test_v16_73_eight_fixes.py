@@ -15,9 +15,9 @@ with sync_playwright() as p:
         pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.goto('http://localhost:8123/'); pg.wait_for_selector('#first-file', state='attached'); pg.set_input_files('#first-file', '/home/claude/Transactions.csv'); pg.wait_for_selector('#setup', timeout=20000); pg.click('#setup .btn'); pg.wait_for_timeout(1000)
         pg.evaluate("document.getElementById('backupnudge')&&document.getElementById('backupnudge').remove()")
-        pg.evaluate("""(async()=>{const c=await import('/js/core.js');c.commit(d=>{d.settings.invOpen='overview';d.settings.rates=Object.assign(d.settings.rates||{},{USDT:150,USDC:150});
+        pg.evaluate("""(async()=>{const c=await import('/js/core.js'),M=(await import('/js/screens.js')).ui.month;c.commit(d=>{d.settings.invOpen='overview';d.settings.rates=Object.assign(d.settings.rates||{},{USDT:150,USDC:150});
           d.accounts.push(c.stamp({id:'lu',name:'ZzEx Spot USDC',cur:'USDC',type:'crypto',open:1000,include:false,archived:false,exchange:'ZzEx',wallet:'Spot',invtab:true}),c.stamp({id:'lb',name:'ZzEx Spot BGB',cur:'BGB',type:'crypto',open:5,include:false,archived:false,exchange:'ZzEx',wallet:'Spot',invtab:true}));
-          const [a,b2]=d.accounts.filter(x=>!x.deleted&&!x.exchange&&x.type!=='crypto').slice(0,2),m=c.nowStamp().slice(0,7);
+          const [a,b2]=d.accounts.filter(x=>!x.deleted&&!x.exchange&&x.type!=='crypto').slice(0,2),m=M;
           d.txs.push(c.stamp({id:'x1',kind:'transfer',amount:100,cur:a.cur,fx:1,date:'2026-10-02 10:00:00',name:'Move one',acct:a.id,toAcct:b2.id,toAmount:100}),c.stamp({id:'x2',kind:'transfer',amount:50,cur:a.cur,fx:1,date:'2026-10-03 10:00:00',name:'Move two',acct:a.id,toAcct:b2.id,toAmount:50}),
             c.stamp({id:'x3',kind:'transfer',amount:5,cur:'USDC',fx:150,date:m+'-04 10:00:00',name:'Inv move',acct:'lu',toAcct:'lb',toAmount:5}));})})()""")
         T = theme + ' '
