@@ -4006,7 +4006,7 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 .invtx { display: grid; gap: 0; }
 
 .invacctpick { margin: 0 0 var(--sp-3); }
-.invcal > .invact { align-items: center; }
+.invcal > .invact { display: flex; align-items: center; gap: var(--sp-3); }
 
 .invsum { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-4) 0; padding: var(--cd-pad); border-radius: var(--cd-r); background: var(--cd-bg); border: var(--bw) solid var(--cd-bd); box-shadow: var(--cd-shadow); }
 
@@ -4638,9 +4638,7 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 /* v16.73: a switch with long labels wraps into rows of equal pills instead of running off the screen */
 .segm.segwrap { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .segm.segwrap > button { min-width: 0; white-space: normal; text-align: center; }
-.xferitem { display: flex; align-items: center; gap: var(--sp-3); margin-bottom: var(--sp-3); }
-.xfermain { flex: 1 1 auto; min-width: 0; }
-.xferitem > button { flex: none; }
+.xferitem { margin-bottom: var(--sp-3); }
 
 /* v16.75: a pill grows to fit its own text (with room at the edges); the switch never shrinks a label, it scrolls sideways when the pills together are wider than the screen */
 .segm { overflow-x: auto; scrollbar-width: none; }
@@ -4652,3 +4650,15 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
   .nwcard.t1nw .nwside { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: var(--bw) solid var(--rule); }
   .nwcard.t1nw .nwsp .nwv { font-size: var(--fz-18); }
 }
+
+/* v16.77 */
+/* one month label at a time: the long form, and the short form only where a top bar is narrow */
+.mscard .ml-s { display: none; }
+/* Home and the account filter share one row of the Investments calendar */
+.invcal > .invact .invacctpick { flex: 1 1 0; min-width: 0; margin: 0; }
+/* Related, small and borderless, beside a transfer's title */
+.relink { margin-left: var(--sp-2); font-size: var(--fz-11); font-weight: 600; color: var(--accent); white-space: nowrap; cursor: pointer; text-decoration: underline; text-underline-offset: var(--ul-off); }
+/* the platform name on its card is the platform switch */
+.platsw { display: inline-flex; align-items: center; gap: var(--sp-3); min-height: var(--h-36); padding: 0 var(--sp-4) 0 var(--sp-0); border-radius: var(--r-ctl); color: inherit; cursor: pointer; }
+.platsw .pkcar { color: var(--ink2); font-size: var(--fz-11); }
+.platsw:focus-visible { outline: var(--bw-2) solid var(--line); outline-offset: var(--ring-off); }

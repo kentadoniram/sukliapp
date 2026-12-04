@@ -1032,7 +1032,7 @@ input[type=checkbox]:not([switch]):disabled { opacity: .5; cursor: default; }
 /* v16.49 Investments section switch: the standard segmented control, five equal parts on one row */
 .segm.dsegm { flex-wrap: nowrap; gap: var(--sp-0); }
 
-.segm.dsegm .segi { flex: 1 1 0; min-width: 0; padding-inline: var(--sp-1); font-size: var(--fz-12); white-space: nowrap; }
+.segm.dsegm .segi { flex: 1 0 auto; min-width: auto; padding-inline: var(--sp-4); font-size: var(--fz-12); white-space: nowrap; }
 
 /* Accounts: "Spendable now" with "Earned so far" underneath, in the right-hand column of the card */
 .nwcard .nwside { display: grid; align-content: center; min-width: 0; }
