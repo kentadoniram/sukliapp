@@ -35,7 +35,7 @@ with sync_playwright() as p:
     pg.fill('input[name=qty]', '0.01'); pg.fill('input[name=price]', '98400'); pg.wait_for_timeout(200)
     ok('total is worked out', abs(float(pg.input_value('input[name=total]')) - 984) < 1e-6)
     ok('action button names the trade', pg.locator('.tr-go').inner_text().startswith('Buy 0.01'))
-    pg.click('[data-know=total]'); pg.fill('input[name=total]', '492'); pg.wait_for_timeout(200)
+    pg.fill('input[name=total]', '492'); pg.wait_for_timeout(200)
     ok('"I know the Total" works out the quantity', abs(float(pg.input_value('input[name=qty]')) - 0.005) < 1e-9)
     ok('the three fee options are always shown and there is no Edit button on Fee', pg.locator('[data-fm]').count() == 3 and pg.locator('[data-fm=none]').is_visible() and not pg.locator('#tr-feerow').count() and not pg.locator('#feedet').is_visible())
     pg.click('[data-fm=pct]'); pg.fill('input[name=fee]', '0.1'); pg.wait_for_timeout(200)
