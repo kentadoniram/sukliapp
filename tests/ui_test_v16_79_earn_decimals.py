@@ -15,6 +15,7 @@ with sync_playwright() as p:
         e.runEarn(d,now);});})()""")
     pg.evaluate("(async()=>{const m=await import('/js/earnui.js');m.openEarn('er')})()"); pg.wait_for_selector('#aprhist'); pg.wait_for_timeout(400)
     pg.evaluate("document.querySelectorAll('[data-ew]').forEach(b=>b.click())"); pg.wait_for_timeout(300)
+    import re; txt = pg.evaluate("document.querySelector('.sheet').innerText"); print(sorted(set(re.findall(r'[^\\s]*\\d\\.\\d{3,}[^\\s]*', txt)))[:20])
     vals = pg.evaluate("[...document.querySelectorAll('.sheet .calfacts b, .sheet .facts b')].map(x=>x.textContent)")
     long = [v for v in vals if __import__('re').search(r'\\.\\d{3,}', v)]
     ok('Earn sheet lists values (%d) none with more than 2 decimals %s' % (len(vals), long[:3]), len(vals) >= 5 and not long)
