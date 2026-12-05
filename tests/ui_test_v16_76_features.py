@@ -29,11 +29,14 @@ with sync_playwright() as p:
     pg.click('.sheet:last-of-type #platfilter + .pkbtn'); pg.wait_for_timeout(300); pg.evaluate("[...document.querySelectorAll('.sheet:last-of-type .pk-list button, .pk-dd button, .pkdd button, [role=option]')].find(x=>x.textContent.trim()==='PlatOne')?.click()"); pg.wait_for_timeout(300)
     heads = pg.evaluate("[...document.querySelectorAll('.sheet:last-of-type #aclist h3')].map(h=>h.textContent.trim())"); ok('choosing a platform shows only its assets %s' % heads, len(heads) == 1 and heads[0].endswith('PlatOne'))
     pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
-    # overview selector
+    # platform switch lives on the platform card now
     pg.goto('http://localhost:8123/#/invest'); pg.wait_for_timeout(800)
-    ok('Overview has a platform switch', pg.locator('[data-act=inv-platpick]').count() == 1)
-    pg.click('[data-act=inv-platpick]'); pg.wait_for_timeout(300); print('DBG2', pg.evaluate("[...document.querySelectorAll('.sheet:last-of-type button')].map(x=>x.textContent.trim())")); pg.evaluate("[...document.querySelectorAll('.sheet:last-of-type button, .sheet:last-of-type [role=option]')].find(x=>x.textContent.trim()==='PlatTwo')?.click()"); pg.wait_for_timeout(700)
-    print('DBG', pg.evaluate("document.querySelector('.invpage').className"), pg.locator('.sheet').count()); ok('picking one opens that platform', 'PlatTwo' in pg.locator('.invpage').inner_text() and pg.evaluate("document.querySelector('.invpage').classList.contains('sec-platform')"))
+    ok('Overview no longer has the platform switch', pg.locator('[data-act=inv-platpick]').count() == 0)
+    from invnavhelp import go_invest
+    go_invest(pg, 'PlatOne'); pg.wait_for_timeout(500)
+    ok('the platform name on its card is the switch', pg.locator('.plat-hero [data-act=inv-platpick]').count() == 1)
+    pg.click('[data-act=inv-platpick]'); pg.wait_for_timeout(300); pg.evaluate("[...document.querySelectorAll('.sheet:last-of-type button, .sheet:last-of-type [role=option]')].find(x=>x.textContent.trim()==='PlatTwo')?.click()"); pg.wait_for_timeout(700)
+    ok('picking one opens that platform', 'PlatTwo' in pg.locator('.plat-hero').inner_text())
     # no native selects, no Home pop-in
     pg.goto('http://localhost:8123/#/home'); pg.wait_for_timeout(900)
     pg.evaluate("window.__m=0;new MutationObserver(l=>{window.__m++}).observe(document.getElementById('view'),{childList:true,subtree:true})")

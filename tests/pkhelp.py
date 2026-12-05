@@ -3,7 +3,7 @@ def choose(pg, sel, text=None, value=None):
     """Pick an option the way the user ends up with it: set the hidden select and fire change."""
     pg.evaluate("""([sel,text,value])=>{const s=document.querySelector(sel);const o=[...s.options].find(o=>value!=null?o.value===value:o.textContent.includes(text));if(!o)throw new Error('no option '+(text||value)+' in '+sel);s.value=o.value;s.dispatchEvent(new Event('change',{bubbles:true}));}""",[sel,text,value])
 def open_menu(pg, kind, nth=0):
-    pg.click(f'#view [data-act=inv-add] >> nth={nth}'); pg.wait_for_selector(f'.sheet [data-k={kind}]'); pg.click(f'.sheet [data-k={kind}]')
+    pg.click(f'#view [data-act=inv-add] >> nth={nth}' if pg.locator('#view [data-act=inv-add]').count() else '#tabs [data-act=add]'); pg.wait_for_selector(f'.sheet [data-k={kind}]'); pg.click(f'.sheet [data-k={kind}]')
 
 def open_all(pg):
     """Settings sections are folded <details> (v13.7) and collapsible cards re-collapse: open them all so controls inside can be clicked."""
