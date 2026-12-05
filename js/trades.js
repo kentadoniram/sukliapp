@@ -68,8 +68,7 @@ export function openTrade(pre = {}) {
     <div id="slot-fee"></div>`;
   const amtRows = `<div class="two">${textField({ label: 'Quantity', spanId: 'l-qty', cls: 'hasall', name: 'qty', inputmode: 'decimal', placeholder: 'e.g. 0.01', after: button({ label: t1 ? 'Max' : 'All', kind: 'plain', cls: 'allbtn', attr: { 'data-all': 'qty', 'hidden': true } }) })}${textField({ label: 'Price', spanId: 'l-price', lid: 'f-price', name: 'price', inputmode: 'decimal' })}</div>
     ${textField({ label: 'Total paid', spanId: 'l-total', lid: 'f-total', cls: 'hasall', name: 'total', inputmode: 'decimal', after: button({ label: t1 ? 'Max' : 'All', kind: 'plain', cls: 'allbtn', attr: { 'data-all': 'total', 'hidden': true } }) })}
-    <div id="f-conv2" class="two" hidden>${textField({ label: 'Quantity', spanId: 'l-qty2', name: 'qty2', inputmode: 'decimal' })}${textField({ label: `Value in ${HOME} (Optional)`, spanId: 'l-worth', name: 'worth', inputmode: 'decimal' })}</div>`;
-  const know = `<div class="tr-know" id="tr-know"><span>I know the…</span><div class="segm" role="group" aria-label="I know the">${button({ label: 'Quantity', kind: 'plain', cls: 'on', attr: { 'data-know': 'qty' } })}${button({ label: 'Total', kind: 'plain', attr: { 'data-know': 'total' } })}</div></div>`;
+    <div id="f-conv2" class="two" hidden>${textField({ label: 'Quantity', spanId: 'l-qty2', name: 'qty2', inputmode: 'decimal' })}${textField({ label: 'Rate', spanId: 'l-rate', name: 'rate', inputmode: 'decimal' })}${textField({ label: `Value in ${HOME} (Optional)`, spanId: 'l-worth', name: 'worth', inputmode: 'decimal' })}</div>`;
   const s = sheet(`<form id="tr" novalidate class="${t1 ? 'trade2' : ''}" data-side="${pre.side || 'buy'}">
     ${sideSeg}
     ${t1 ? button({ html: '', kind: 'plain', cls: 'tr-plat', id: 'tr-platbar' }) : ''}
@@ -81,7 +80,7 @@ export function openTrade(pre = {}) {
     <p class="pairline${hide}" id="pair" aria-live="polite"></p>
     <div id="f-conv" hidden>${selectField({ label: 'Convert Into', cls: hide.trim(), name: 'asset2', aria: null, optionsHtml: opt(hold, (hold.find((a) => a.id !== (pre.asset || hold[0].id)) || hold[0]).id) })}</div>
     <div id="slot-a"><div id="f-cash">${selectField({ label: 'Paid From', spanId: 'l-cash', lid: 'lab-cash', cls: hide.trim(), name: 'cash', aria: null, optionsHtml: '' })}</div></div>
-    ${t1 ? `<div class="tr-card tr-amt">${know}${amtRows}</div>` : amtRows}
+    ${t1 ? `<div class="tr-card tr-amt">${amtRows}</div>` : amtRows}
     ${t1 ? `<div class="tr-card tr-fee"><b class="tr-feetitle">Fee</b>${feeBlock}</div><div class="tr-rows">${button({ html: '<span class="k">When</span><b class="v"></b><em>Edit</em>', kind: 'plain', cls: 'tr-row', id: 'tr-when' })}</div>`
       : `${feeBlock.replace('<div id="slot-fee"></div>', '<div id="slot-b"></div>')}<div class="field"><span>When</span>${button({ label: ``, kind: 'plain', cls: 'whenbtn', id: 'tr-when' })}</div>`}
     <div id="tr-sum" class="hint${t1 ? ' tr-sumline' : ''}" aria-live="polite"></div><div class="btnrow">${button({ label: 'Cancel', kind: 'ghost', attr: { 'data-x': true } })}${button({ html: `${old ? 'Save Changes' : 'Record'}`, kind: 'primary', cls: 'tr-go', submit: true })}</div></form>`, { title: old ? 'Edit Trade' : t1 ? 'Trade' : 'Buy, Sell or Convert', wide: true });
@@ -107,24 +106,25 @@ export function openTrade(pre = {}) {
     { const a = acct(f.asset.value); if (a && (exchangeOf(a) || '') !== f.plat.value) { f.plat.value = exchangeOf(a) || ''; fillAsset(a.id); fillCash(); sync(''); return; } }
     fillCash(f.cash.value); });
   // the price fills itself from your last price or the live price (until you type your own); it never replaces what you typed
-  let priceTouched = false;
+  let priceTouched = false, derived = '';
+  const typed = [];   // the amount fields you typed in, oldest first
+  const sig = (n) => +Number(n).toPrecision(10);
   const autoPrice = () => { if (priceTouched || side === 'convert') return; const a0 = acct(f.asset.value), c0 = acct(f.cash.value); if (!a0 || !c0) return; const ra = rateFor(db, a0.cur), rc = rateFor(db, c0.cur);
     if (ra > 0 && rc > 0) { const v = r6(ra / rc); if (v > 0 && String(v) !== f.price.value) { f.price.value = String(v); f.price.dataset.auto = '1'; } } };
   // ---- Theme 1: platform bar, asset tiles, "I know the…" toggle, one-line Fee / When rows, sticky action footer, platform-first asset picker ----
-  let known = 'qty', feeOpen = false;
+  let feeOpen = false;
   const SIDEWORD = { buy: 'Buy', sell: 'Sell', convert: 'Convert' };
   const tileHtml = (cur, title, sub) => `${coinBadge(cur)}<span class="tr-tt"><b>${esc(title)}</b><small>${esc(sub)}</small></span><span class="car" aria-hidden="true">▾</span>`;
   const t1Refresh = (from, { a, c, b2, conv, q, fee, fcur, cc }) => {
     const $ = (id) => s.el.querySelector(id), plat = f.plat.value, wl = a ? (walletOf(a) || 'Spot') : 'Spot';
-    f.dataset.side = side; f.dataset.know = known;
+    f.dataset.side = side;
     const pbH = `<span class="tr-pico" aria-hidden="true">${esc((plat || '?')[0].toUpperCase())}</span><span class="tr-pn"><b>${esc(plat || 'No platform')}</b>${plat ? ` <span>· ${esc(wl)} wallet</span>` : ''}</span><em>Change</em>`; { const pb = $('#tr-platbar'); if (pb._h !== pbH) { pb._h = pbH; pb.innerHTML = pbH; } }   // only repaint when it changed, so a tap that starts while a field blurs is not lost
     const T = (id, on, cap, html) => { $(`#tslot-${id}`).hidden = !on; if (on) { $(`#cap-${id}`).textContent = cap; const tl = $(`#tile-${id}`); if (tl._h !== html) { tl._h = html; tl.innerHTML = html; } } };
     const heldOn = (x) => `You hold ${shortQty(bals.get(x.id) || 0)} on ${exchangeOf(x) || 'this account'}`;
     T('a', !!a, conv ? 'YOU SEND' : side === 'buy' ? 'YOU GET' : 'YOU SELL', a ? tileHtml(a.cur, a.cur, conv ? `Balance ${shortQty(bals.get(a.id) || 0)}` : heldOn(a)) : '');
     T('b', conv && !!b2, 'YOU RECEIVE', b2 ? tileHtml(b2.cur, b2.cur, heldOn(b2)) : '');
     T('c', !conv && !!c, side === 'buy' ? 'YOU PAY WITH' : 'YOU GET PAID IN', c ? tileHtml(c.cur, `${c.cur} · ${walletOf(c) || typeNames[c.type] || 'Account'}`, `Balance ${shortQty(bals.get(c.id) || 0)}`) : '');
-    $('#tr-know').hidden = conv; $('#tr-know').querySelectorAll('[data-know]').forEach((b) => { const on = b.dataset.know === known; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
-    $('#f-total').classList.toggle('derived', !conv && known === 'qty'); f.qty.closest('label').classList.toggle('derived', !conv && known === 'total');
+    { const dk = conv ? '' : derived; f.querySelectorAll('.field').forEach((x) => x.classList.toggle('derived', !!dk && x.querySelector(`[name=${dk}]`) !== null)); if (conv) { const r = f.rate.closest('label'); if (r) r.classList.toggle('derived', derived === 'rate'); } }
     $('#l-qty').textContent = conv ? `You give (${a ? a.cur : 'coin'})` : `Quantity (${a ? a.cur : 'coin'})`;
     $('#l-qty2').textContent = `You get (${b2 ? b2.cur : 'coin'})`;
     $('#l-total').textContent = conv ? '' : `${side === 'buy' ? 'Total you pay' : 'Total you get'} (${cc})`;
@@ -174,12 +174,18 @@ export function openTrade(pre = {}) {
   };
   const sync = (from) => {
     placePair();
-    if (from === 'price' || from === 'total') { priceTouched = true; f.price.dataset.auto = ''; } else if (from === '' || from === 'qty') autoPrice();
-    const byTotal = t1 && known === 'total' && side !== 'convert';   // "I know the Total": the quantity is worked out from the total and the price
-    if (byTotal && num(f.total.value) > 0 && num(f.price.value) > 0 && from !== 'qty') f.qty.value = String(r6(num(f.total.value) / num(f.price.value)));
-    const q = num(f.qty.value), p = num(f.price.value), t = num(f.total.value);
-    if (byTotal) { /* quantity already derived above */ } else if (from === 'total' && q > 0) f.price.value = String(r6(t / q)); else if (q > 0 && p > 0 && from !== 'total') f.total.value = String(r6(q * p));
-    const a = acct(f.asset.value), c = acct(f.cash.value), conv = side === 'convert';
+    // Quantity, price and total are three views of one trade: type any two and the third follows (the two typed last win; the live price stands in for a price you have not typed)
+    if (['qty', 'price', 'total', 'qty2', 'rate'].includes(from)) { const i = typed.indexOf(from); if (i >= 0) typed.splice(i, 1); if (num(f[from].value) > 0) typed.push(from); }
+    { const cv = side === 'convert', trio = cv ? ['qty', 'qty2', 'rate'] : ['qty', 'price', 'total'], pick = typed.filter((k) => trio.includes(k)).slice(-2);
+      priceTouched = typed.includes('price');
+      if (!cv && !priceTouched && !(typed.includes('qty') && typed.includes('total'))) autoPrice();
+      if (!cv && pick.length < 2 && !pick.includes('price') && num(f.price.value) > 0) pick.push('price');
+      derived = pick.length === 2 ? trio.find((k) => !pick.includes(k)) : '';
+      const v = (k) => num(f[k].value), put = (k, x) => { if (k !== from && x > 0 && isFinite(x)) { f[k].value = String(k === 'total' ? r6(x) : sig(x)); if (k === 'price' || k === 'rate') f[k].dataset.auto = '1'; } };
+      if (derived === 'total') put('total', v('qty') * v('price')); else if (derived === 'price' && v('qty') > 0) put('price', v('total') / v('qty')); else if (derived === 'qty' && v('price') > 0) put('qty', v('total') / v('price'));
+      else if (derived === 'rate' && v('qty2') > 0) put('rate', v('qty') / v('qty2')); else if (derived === 'qty2' && v('rate') > 0) put('qty2', v('qty') / v('rate')); else if (derived === 'qty' && cv && v('rate') > 0) put('qty', v('qty2') * v('rate'));
+    }
+    const q = num(f.qty.value), a = acct(f.asset.value), c = acct(f.cash.value), conv = side === 'convert';
     s.el.querySelector('#f-conv').hidden = !conv; s.el.querySelector('#f-cash').hidden = false; s.el.querySelector('#f-price').hidden = conv; s.el.querySelector('#f-total').hidden = conv;
     s.el.querySelector('#l-asset').textContent = conv ? 'Convert from' : side === 'buy' ? 'Buying' : 'Selling';
     const b2 = acct(f.asset2.value), $s = (id) => s.el.querySelector(id), cc = (c && c.cur) || 'currency';
@@ -187,7 +193,7 @@ export function openTrade(pre = {}) {
     $s('#l-total').textContent = `${side === 'buy' ? 'Total Paid' : 'Total Received'} (${cc})`;
     $s('#l-qty').textContent = `Quantity (${a ? a.cur : 'coin'})`;
     $s('#l-price').textContent = `Price (${cc})`;
-    $s('#l-qty2').textContent = `Quantity (${b2 ? b2.cur : 'coin'})`;
+    $s('#l-qty2').textContent = `Quantity (${b2 ? b2.cur : 'coin'})`; $s('#l-rate').textContent = `Rate (${a ? a.cur : 'coin'} per ${b2 ? b2.cur : 'coin'})`;
     $s('#f-conv2').hidden = !conv;
     $s('#pair').textContent = a ? (conv ? (b2 ? `${a.cur}/${b2.cur}  ·  you give ${a.cur} and receive ${b2.cur}` : '') : `${a.cur}/${cc}  ·  ${side === 'buy' ? 'buying' : 'selling'} ${a.cur} ${side === 'buy' ? 'with' : 'for'} ${cc}`) : '';
     { const slot = $s(conv ? (t1 ? '#slot-fee' : '#slot-b') : '#slot-a'), box = $s('#f-cash'); if (box.parentNode !== slot) slot.appendChild(box); }   // when converting, "Pay the fee from" comes last, under the fee
@@ -234,7 +240,6 @@ export function openTrade(pre = {}) {
     const $ = (id) => s.el.querySelector(id);
     $('#tr-platbar').onclick = () => f.plat._pk && f.plat._pk.open();
     $('#tile-a').onclick = () => openCoinPicker('asset'); $('#tile-b').onclick = () => openCoinPicker('asset2'); $('#tile-c').onclick = () => f.cash._pk && f.cash._pk.open();
-    f.querySelectorAll('[data-know]').forEach((b) => { b.onclick = () => { known = b.dataset.know; sync(''); }; });
   }
   let when = old ? old.date : nowStamp(); const whenBtn = s.el.querySelector('#tr-when'), showWhen = () => { const v = whenBtn.querySelector('.v'); (v || whenBtn).textContent = String(when).slice(0, 16); };
   whenBtn.onclick = () => openDatePicker(when, (v) => { when = v; showWhen(); }, { title: 'When Was It?' }); showWhen();
@@ -242,6 +247,7 @@ export function openTrade(pre = {}) {
   if (old) {   // fill the form from the saved trade
     const x = old.trade; if (t1 && (x.feeAmt > 0 || x.feeOther)) feeOpen = true; f.plat.value = exchangeOf(acct(x.asset)) || ''; fillAsset(x.asset); if (x.asset2) f.asset2.value = x.asset2; if (pre.cashAcct) { fillCash(pre.cashAcct); f.cash.value = pre.cashAcct; }
     f.qty.value = String(x.qty); side = x.side; sync('');
+    typed.push('qty', x.side === 'convert' ? 'qty2' : 'total');
     if (x.side === 'convert') { f.qty2.value = String(x.qty2); f.worth.value = String(r6(x.valueHome)); } else { f.total.value = String(r6(x.paidAmt)); const pm = String(old.notes || '').match(/Price ([\d.]+)/); f.price.value = pm ? pm[1] : String(r6(x.paidAmt / x.qty)); priceTouched = true; }
     if (x.feeOther && acct(x.feeOther)) { feeOther = true; fillFeeAcct(); f.feeAcct.value = x.feeOther; }
     sync(''); if (x.feeAmt > 0) { f.feeMode.value = 'fixed'; f.fee.value = String(x.feeAmt); if ([...f.feeIn.options].some((o) => o.value === x.feeCur)) f.feeIn.value = x.feeCur; } sync('');

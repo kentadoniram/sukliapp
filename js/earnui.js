@@ -4,7 +4,7 @@ import { esc, sheet, toast, ACT } from './ui.js';
 import { button, textField, selectField, card as uiCard } from './components.js';
 import { syncEarnRates, apyHistOf, apyAt, dayHours, cfgOf, e8, e8Ms, e8Label, logOf, subscriptions, H, runEarn, tzOf, tzName, earnStartOf, defaultFrom } from './earn.js';
 const dec = (cur) => Math.max(2, Math.min(8, (CUR[cur] || { dec: 8 }).dec));
-const num = (n, cur) => fmt(n, cur);
+const num = (n, cur) => fmt(n, cur, { cut2: true });   // shown with at most 2 decimals; stored amounts keep their full precision
 export function openEarn(id, focus = '') {
   let pick = '09:00';
   commitQuiet((d) => { syncEarnRates(d); });   // adopt any rate typed on the account page, so both views agree
@@ -123,6 +123,6 @@ export function openEarnDay(t) {
   const db = get(), a = db.accounts.find((x) => x.id === t.earnAcct), d = dayHours(db, t), z = d.z != null ? d.z : (a ? tzOf(db, a) : 0), cur = t.cur;
   const rows = d.hours.slice().reverse(), tot = d.hours.reduce((q, x) => q + x[1], 0);
   sheet(`<p class="hint">${esc(a ? a.name : 'Earn')} · ${esc(t.earnDay)} on the platform clock (${tzName(z)}). ${d.done ? 'This day is finished.' : '<b>Still adding up:</b> a new hour is added at the top of every hour until midnight.'}</p>
-    <div class="facts three"><div><span>Hours</span><b>${rows.length}</b></div><div><span>Total So Far</span><b class="cg">${fmt(tot, cur)}</b></div><div><span>Credited To</span><b>${esc((db.accounts.find((x) => x.id === t.acct) || {}).name || '')}</b></div></div>
-    ${rows.length ? `<ul class="calfacts">${rows.map((x) => `<li><span>${esc(e8Label(x[0], z))}</span><b>${fmt(x[1], cur)}</b></li>`).join('')}</ul>` : '<p class="muted">The hours are no longer kept for this day.</p>'}`, { title: 'Interest Earned', wide: true });
+    <div class="facts three"><div><span>Hours</span><b>${rows.length}</b></div><div><span>Total So Far</span><b class="cg">${num(tot, cur)}</b></div><div><span>Credited To</span><b>${esc((db.accounts.find((x) => x.id === t.acct) || {}).name || '')}</b></div></div>
+    ${rows.length ? `<ul class="calfacts">${rows.map((x) => `<li><span>${esc(e8Label(x[0], z))}</span><b>${num(x[1], cur)}</b></li>`).join('')}</ul>` : '<p class="muted">The hours are no longer kept for this day.</p>'}`, { title: 'Interest Earned', wide: true });
 }

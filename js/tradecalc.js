@@ -25,3 +25,30 @@ export function tradeBook(txs) {
   const total = realized.reduce((s, r) => s + r.gain, 0);
   return { pos, realized, total };
 }
+
+// Quantity, price and total (or, for a swap, give, get and rate) describe one trade: any two give the third.
+//   order = the fields the person typed, oldest first; the two typed last are the ones believed, the remaining field is worked out.
+export const TRIO = { trade: ['qty', 'price', 'total'], swap: ['qty', 'qty2', 'rate'] };
+export function fillMissing(kind, v, order) {
+  const trio = TRIO[kind], pick = order.filter((k) => trio.includes(k) && v[k] > 0).slice(-2);
+  if (pick.length < 2) return null;
+  const want = trio.find((k) => !pick.includes(k)), x = (k) => v[k];
+  const val = kind === 'trade'
+    ? { total: () => x('qty') * x('price'), price: () => x('total') / x('qty'), qty: () => x('total') / x('price') }[want]()
+    : { rate: () => x('qty') / x('qty2'), qty2: () => x('qty') / x('rate'), qty: () => x('qty2') * x('rate') }[want]();
+  return Number.isFinite(val) && val > 0 ? { key: want, value: val } : null;
+}
+
+// Futures positions. A futures entry is booked on the margin account: opening costs only its fee, closing books the realized profit or loss.
+//   t.fut = { action: 'open' | 'close', dir: 'long' | 'short', sym, qty, price, entry (close), pnl (close, before the fee), fee, lev }
+// A position is one coin, one direction, on one margin account; its entry price is the average of what was opened.
+export function futBook(txs) {
+  const pos = new Map(), closed = [];
+  for (const t of txs.filter((q) => !q.deleted && q.fut).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))) {
+    const x = t.fut, key = `${t.acct}|${x.sym}|${x.dir}`; if (!pos.has(key)) pos.set(key, { acct: t.acct, sym: x.sym, dir: x.dir, qty: 0, entry: 0 });
+    const p = pos.get(key);
+    if (x.action === 'open') { p.entry = (p.entry * p.qty + x.price * x.qty) / (p.qty + x.qty); p.qty += x.qty; }
+    else { p.qty = Math.max(0, p.qty - x.qty); if (p.qty < 1e-12) { p.qty = 0; p.entry = 0; } closed.push({ id: t.id, date: t.date, acct: t.acct, sym: x.sym, dir: x.dir, qty: x.qty, pnl: x.pnl, fee: x.fee || 0 }); }
+  }
+  return { pos, closed, open: [...pos.values()].filter((p) => p.qty > 0), realized: closed.reduce((s, c) => s + c.pnl - c.fee, 0) };
+}

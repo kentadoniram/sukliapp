@@ -46,6 +46,7 @@ import './compare.js';
 import './loans.js';
 import './loanwizard.js';
 import './trades.js';
+import './futures.js';
 import { commitQuiet } from './core.js';
 
 const routes = { home, ledger, review, accounts, reports, settings, calendar, budget, cashflow, categories, accountset: accountSettings, outlook, bin, analytics, invest: investments, debts, owed, reimburse, savings, spend, trips, styleguide, modelguide, modelslab, rates: () => { setTimeout(() => bindRateCompare(document), 30); return rateCompare(); } };
