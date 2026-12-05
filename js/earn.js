@@ -1,7 +1,10 @@
 // Crypto Earn: automatic subscriptions and hourly earnings, always on UTC+8 (the exchange clock), never the phone's own timezone.
 // A subscription at 15:09 starts earning at 16:00 and the first hourly payout is recorded at 17:00 (both rules can be changed per product).
 // Hourly payouts are kept in a small log (settings.earnLog). After midnight UTC+8 each finished day becomes ONE entry, so Entries stays short.
+import { VERSION } from './version.js';
 import { get, balances, stamp, rateFor, findOrAddCategory, nowStamp, uid, walletOf } from './core.js';
+// Earnings saved by an older version of the app are worked out again, once, after every update (so a fix to the sums shows up without editing an old entry)
+export const engineStamp = () => `${VERSION.major}.${VERSION.change}`;
 export const H = 3600e3, E8 = 8 * H, YEAR_H = 8760;
 const p2 = (n) => String(n).padStart(2, '0');
 const r8 = (n) => Math.round(n * 1e8) / 1e8;
@@ -99,7 +102,7 @@ const sameXf = (p, q) => !!p && !!q && p[0] === q[0] && p[1] === q[1] && p[2] ==
 function xfChangedFrom(oldM, newM) { let from = null; const hit = (x) => { if (x != null && (from === null || x < from)) from = x; };
   for (const k of new Set([...Object.keys(oldM), ...Object.keys(newM)])) if (!sameXf(oldM[k], newM[k])) { if (oldM[k]) hit(oldM[k][0]); if (newM[k]) hit(newM[k][0]); }
   return from; }
-export const earnEdited = (db) => db.accounts.some((a) => isEarnOn(a) && ((a.earn.paidTo != null && a.earn.paidTo !== cfgOf(a).payTo) || (a.earn.xf && xfChangedFrom(a.earn.xf, xfMap(db, a)) !== null) || (a.earn.ahPrev && apyChangeFrom(a.earn.ahPrev, apyHistOf(a.earn)) !== null)));
+export const earnEdited = (db) => db.accounts.some((a) => isEarnOn(a) && (a.earn.engV !== engineStamp() || (a.earn.paidTo != null && a.earn.paidTo !== cfgOf(a).payTo) || (a.earn.xf && xfChangedFrom(a.earn.xf, xfMap(db, a)) !== null) || (a.earn.ahPrev && apyChangeFrom(a.earn.ahPrev, apyHistOf(a.earn)) !== null)));
 // Earn hours from `fromMs` on are worked out again from the subscriptions and unsubscriptions as they are now. Hours before it stay as they were.
 function recalcHours(db, a, fromMs, now) {
   const c = cfgOf(a), log = logOf(db, a.id), E = a.earn, off = tzOf(db, a), start = floorHour(fromMs), upto = floorHour(now), dayFrom = e8(start, off).day;
@@ -173,6 +176,7 @@ export function runEarn(db, now = Date.now()) {
     // 1b. a subscribe or unsubscribe was edited, moved or deleted: work the affected hours out again
     let redone = null; { const cur = xfMap(db, a); let f = E.xf ? xfChangedFrom(E.xf, cur) : null; E.xf = cur;
       const ah = apyHistOf(c); if (E.ahPrev) { const g = apyChangeFrom(E.ahPrev, ah); if (g !== null) f = f === null ? g : Math.min(f, g); } E.ahPrev = ah;
+      if (E.engV !== engineStamp()) { f = 0; E.engV = engineStamp(); }   // first run on this version: everything from the start
       if (f !== null) redone = recalcHours(db, a, f, now); }
     // 2. hourly payouts, one per full hour that has passed
     const upto = floorHour(now), subs = subscriptions(db, a);

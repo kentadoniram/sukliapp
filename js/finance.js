@@ -4,6 +4,7 @@ import {
   BASE, HOME, homeFx, CUR, accountMap, balances, openDates, catMap, deltaFor, feeOf, findOrAddCategory, live, monthParts, partsBetween,
   nowStamp, rateFor, shiftMonth, stamp, thisMonth, daysInMonth, fmt,
   today, lastDay, p2 } from './core.js';
+import { engineStamp } from './earn.js';
 import { totals, baselineMonths } from './insights.js';
 import { sum as ssum, median, mad, robustZ, trend, forecastSeries, quantile } from './stats.js';
 import { merchantKey } from './merchants.js';
@@ -213,6 +214,8 @@ export function interestDrift(db) {
   for (const a of live(db.accounts)) {
     if (a.archived || isLiability(a) || (a.earn && a.earn.on) || !hasRate(a)) continue;
     const cur = intSigOf(db, a.id), prev = a.intSig; a.intSig = cur;
+    const eng = engineStamp(), stale = a.intEngV !== eng; a.intEngV = eng;   // saved by an older version: work it out again, once, from its first interest entry
+    if (stale) { let first = ''; for (const t of db.txs) if (!t.deleted && t.auto && String(t.id).startsWith(`int-${a.id}-`)) { const d = String(t.date).slice(0, 10); if (!first || d < first) first = d; } if (first) { redo[a.id] = first; continue; } }
     if (!prev) continue;
     let from = '';
     for (const k of new Set([...Object.keys(prev), ...Object.keys(cur)])) if (prev[k] !== cur[k]) for (const v of [prev[k], cur[k]]) { const d = v && v.slice(0, 10); if (d && (!from || d < from)) from = d; }

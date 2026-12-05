@@ -14,7 +14,7 @@ import { INV_RANGES } from './config.js';
 import { priceDay, platformDay, zoneFor, zoneLabel } from './timezone.js';
 import { groupColor, compact, WALLETS, WALLET_INFO, walletOf, accLabel, get, commit, uid, stamp, balances, homeFx, fmt, HOME, CUR, CRYPTO, curName, rateFor, nowStamp, today, findOrAddCategory, factorFor, allCurrencies, ensureCurrency } from './core.js';
 import { ACT, sheet, ic, esc, toast, promptDialog, confirmDialog } from './ui.js';
-import { hdr, backHdr, coll, pieLabels, ui, investCard, t1seg, monthSelect } from './screens.js';
+import { hdr, backHdr, coll, pieLabels, ui, investCard, t1seg } from './screens.js';
 import { openAccountDetail, openAccount } from './accpage.js';
 import { tradeBook } from './tradecalc.js';
 import { pendingReview } from './tradereview.js';
@@ -130,6 +130,7 @@ function dashTabs() {
 // an account type (Spot, Margin, Futures, Options, Earn...) can be switched off per platform in Edit Platform; its accounts then stay out of the Investments tab
 export const typeHidden = (db, a) => { const ex = exchangeOf(a); if (!ex) return false; const m = ((db.settings || {}).invHiddenTypes || {})[ex]; return !!m && m.includes(walletOf(a)); };
 const OV = '__overview';
+const PNL = {};   // the figures behind each Overall PnL row, refreshed on every draw
 let freshVisit = true;   // true until the Investments page has drawn once after you arrive
 window.addEventListener('hashchange', () => { if (!/^#\/invest/.test(location.hash)) freshVisit = true; });
 const wtabs = () => { try { return JSON.parse(localStorage.getItem('sukli-wtab') || '{}'); } catch { return {}; } };
@@ -313,7 +314,7 @@ export function investments(db) {
   // v16.52: trading profit and loss and interest earned are two separate blocks with their own totals, so the two are never mixed
   const gains = book.realized.length || earnedTx.length || unreal ? panel('i-gain', `Gains <small class="muted gsum">trading ${sg(tradeTotal)} · interest ${sg(earned)}</small>`,
     `<div class="gblk"><h3 class="gh">Trading Profit and Loss <b class="${cl(tradeTotal)}">${sg(tradeTotal)}</b></h3>
-      <ul class="calfacts"><li><span>Unrealized Profit <small class="muted">on paper, still held</small></span><b class="${cl(unreal)}">${sg(unreal)}</b></li><li><span>Realized Profit <small class="muted">locked in by selling</small></span><b class="${cl(book.total)}">${sg(book.total)}</b></li><li><span>Realized, this year</span><b class="${cl(thisYear)}">${sg(thisYear)}</b></li><li><span><b>Trading profit and loss</b></span><b class="${cl(tradeTotal)}">${sg(tradeTotal)}</b></li></ul>
+      <ul class="calfacts"><li><span>Unrealized Profit <small class="muted">on paper, still held</small></span><b class="${cl(unreal)}">${sg(unreal)}</b></li><li><span>Realized Profit <small class="muted">locked in by selling</small></span><b class="${cl(book.total)}">${sg(book.total)}</b></li><li><span>Realized, this year</span><b class="${cl(thisYear)}">${sg(thisYear)}</b></li><li>${rowBtn('inv-pnl', '<b>Overall PnL</b> <small class="muted">open for the graph</small>', `<b class="${cl(tradeTotal)}">${sg(tradeTotal)}</b>`, '')}</li></ul>
       ${book.realized.length ? selectBtn('inv-sales', 'Recent sales', 'day · month · year') : ''}
       <p class="hint">Buying and selling only, after fees (average-cost method). Units you held before using Sukli have no known cost and are left out. Interest is not in this figure.</p></div>
     <div class="gblk"><h3 class="gh">Interest Earned <b class="${cl(earned)}">${sg(earned)}</b></h3>
@@ -366,6 +367,16 @@ export function investments(db) {
     return `${button({ html: `<i class="badge sm bg-line">${esc((a.name || '?').slice(0, 1))}</i><span class="rmain"><strong>${esc(a.name)}</strong><small>${esc(a.exchange || (a.type === 'invest' ? 'Investment' : 'Other product'))} · ${f2(b, a.cur)}</small></span><span class="ramt"><b>${priced(db, a) ? money(val(db, a, b)) : '<small class="muted">no rate</small>'}</b></span>`, kind: 'plain', cls: 'row acct', act: 'acct', attr: { 'data-id': a.id } })}`; }).join('')}</div>`, '') : '';
   // ---------- the four sections: Overview, the chosen platform, Calendar, Accounts ----------
   const cryptoAcc = items.filter((a) => catOf(a) === 'crypto'), catItems = { stock: [], gov: [], other: [] };
+  // profit and loss of any set of accounts: the figures, plus the running total over time, kept for the "Overall PnL" card
+  const pnlOf = (accs) => {
+    const ids = new Set(accs.map((a) => a.id)), opens = accs.map((a) => ({ a, o: openCost(a, bal.get(a.id) || 0, book.pos.get(a.id), got) })), cost = opens.reduce((q, x) => q + x.o.cost, 0);
+    const unrealP = opens.reduce((q, { a, o }) => { const px = homeFx(db, a.cur) || 0; return o.cost > 0 && px ? q + o.qty * px - o.cost : q; }, 0);
+    const realP = book.realized.filter((x) => ids.has(x.acct)), realAll = realP.reduce((q, x) => q + x.gain, 0), yrNow = String(new Date().getFullYear()), realYr = realP.filter((x) => x.date.startsWith(yrNow)).reduce((q, x) => q + x.gain, 0);
+    const earnAll = earnedTx.filter((t) => ids.has(earnAcctOf(t))).reduce((q, t) => q + eVal(t), 0), pnl = unrealP + realAll, pct = cost > 0 ? unrealP / cost * 100 : null;
+    let run = 0; const curve = [...realP].sort((x, y) => String(x.date).localeCompare(String(y.date))).map((x) => ({ l: String(x.date).slice(0, 10), v: (run += x.gain) * invK }));
+    curve.push({ l: localDay(new Date()), v: pnl * invK });
+    return { cost, unrealP, realAll, realYr, earnAll, pnl, pct, curve };
+  };
   for (const a of items) if (catOf(a) !== 'crypto') catItems[catOf(a)].push(a);
   const platMap = new Map();
   for (const a of cryptoAcc) { const k = platOf(a); if (!platMap.has(k)) platMap.set(k, []); if (showEmpty || keepEmpty(a) || Math.abs(bal.get(a.id) || 0) > 1e-12) platMap.get(k).push(a); }
@@ -374,11 +385,9 @@ export function investments(db) {
   const platPage = () => {
     if (!sel) return '<p class="empty">No platform yet. Open Accounts, or give an account an exchange or platform in its settings.</p>';
     const list = platMap.get(sel) || [], accs = cryptoAcc.filter((a) => platOf(a) === sel), ids = new Set(accs.map((a) => a.id)), tot = exSum(list);
-    const opens = accs.map((a) => ({ a, o: openCost(a, bal.get(a.id) || 0, book.pos.get(a.id), got) })), cost = opens.reduce((q, x) => q + x.o.cost, 0);
-    const unrealP = opens.reduce((q, { a, o }) => { const px = homeFx(db, a.cur) || 0; return o.cost > 0 && px ? q + o.qty * px - o.cost : q; }, 0);
-    const realP = book.realized.filter((x) => ids.has(x.acct)), realAll = realP.reduce((q, x) => q + x.gain, 0), realYr = realP.filter((x) => x.date.startsWith(yr)).reduce((q, x) => q + x.gain, 0);
-    const earnP = earnedTx.filter((t) => ids.has(earnAcctOf(t))), earnAll = earnP.reduce((q, t) => q + eVal(t), 0), pnl = unrealP + realAll, pct = cost > 0 ? unrealP / cost * 100 : null;
+    const P = pnlOf(accs), { cost, unrealP, realAll, realYr, earnAll, pnl, pct } = P;
     const sgn = (v) => `${v >= 0 ? '+' : '−'}${money(Math.abs(v))}`;
+    PNL.plat = { title: `Overall PnL · ${sel}`, P, money };
     const RG = INV_RANGES, full = valueSeries(db, (a) => ids.has(a.id)), days = (RG.find((r) => r[0] === INV.rg) || RG[3])[1], cut = days ? localDay(new Date(Date.now() - days * 864e5)) : '', sub = days ? full.filter((p) => p.d >= cut) : full, ser = (sub.length >= 2 ? sub : full.slice(-2)).map((p) => ({ l: p.d, v: p.v * invK }));
     const graph = full.length >= 2 ? `<div class="segm invrg" role="group" aria-label="Range">${RG.map(([l]) => button({ html: l, kind: 'plain', cls: l === INV.rg ? 'on' : '', pressed: l === INV.rg, act: 'inv-range', attr: { 'data-v': l } })).join('')}</div><div class="invline">${lineChart(ser, `${sel} value over time`, (n) => f2(n, invC), 320, false, 92)}</div>
       <p class="hint invspan">${esc(ser[0].l)} to ${esc(ser[ser.length - 1].l)}</p>` : '<p class="hint">Not enough history yet. A point is saved each day something is recorded on this platform or a price changes.</p>';
@@ -393,7 +402,7 @@ export function investments(db) {
     const hero = one
       ? investCard({ label: 'Total asset value', value: money(tot), eq: altOf(db, tot) ? `≈ ${altOf(db, tot)}` : '', series: sSeries, tips: sSeries.map((p) => `${dl(p.d)} · ${money(p.v)}`), id: 'plat-card', aria: `${sel} total asset value and daily PnL`, act: '', cls: 'plat-hero', pc: platColor(sel), sparkLabel: `${sel} value over time`, kicker: `${platformChoices(db).length > 1 ? button({ html: `${platIcon(sel, 'xs')}<b>${esc(sel)}</b><span class="pkcar" aria-hidden="true">▾</span>`, kind: 'plain', cls: 'platsw', act: 'inv-platpick', aria: `Switch platform, now ${sel}`, title: 'Switch platform' }) : `${platIcon(sel, 'xs')}<b>${esc(sel)}</b>`}`,
           chip: dp.base > 0 ? { up: dp.pnl >= 0, txt: `${dsgn}${dpct ? ` · ${dpct}` : ''}`, name: 'Daily PnL', cls: 'dpnl' } : { up: true, flat: true, txt: '—', name: 'Daily PnL · no earlier price', cls: 'dpnl' },
-          rows: [['Daily PnL', dp.base > 0 ? `${dsgn}${dpct ? ` · ${dpct}` : ''}` : '—', '', dtone], ['Overall PnL', sgn(pnl), pct === null ? '' : `${pct >= 0 ? '+' : '−'}${Math.abs(pct).toFixed(2)}% open`, cl(pnl) === 'cg' ? 'good' : 'bad']] })
+          rows: [['Daily PnL', dp.base > 0 ? `${dsgn}${dpct ? ` · ${dpct}` : ''}` : '—', '', dtone], ['Overall PnL', sgn(pnl), pct === null ? '' : `${pct >= 0 ? '+' : '−'}${Math.abs(pct).toFixed(2)}% open`, cl(pnl) === 'cg' ? 'good' : 'bad', 'inv-pnl']] })
       : `<section class="nwcard one plat-hero"${pcStyle(platColor(sel))}><div class="nwmain nwsplit"><div class="nwl"><div class="phead">${platformChoices(db).length > 1 ? button({ html: `${platIcon(sel, 'xs')}<b>${esc(sel)}</b><span class="pkcar" aria-hidden="true">▾</span>`, kind: 'plain', cls: 'platsw', act: 'inv-platpick', aria: `Switch platform, now ${sel}`, title: 'Switch platform' }) : `${platIcon(sel, 'xs')}<b>${esc(sel)}</b>`}</div><span>Total asset value</span><b>${money(tot)}</b>${eqLine(db, tot)}
           <small class="dpnl-l ${dp.pnl >= 0 ? 'cg' : 'cr'}"><em>Daily PnL</em> ${dp.base > 0 ? `${dsgn}${dpct ? ` · ${dpct}` : ''}` : 'no earlier price yet'}</small>
           <small class="opnl-l ${cl(pnl)}"><em>Overall PnL</em> ${sgn(pnl)}${pct === null ? '' : ` · ${pct >= 0 ? '+' : '−'}${Math.abs(pct).toFixed(2)}% open`}</small></div><span class="ivgraph"><span class="ivmini">${miniSvg(sSeries)}</span></span></div></section>`;
@@ -438,6 +447,7 @@ export function investments(db) {
     const dlab = (ds) => new Date(ds.slice(0, 10) + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), tips = series.map((p) => `${dlab(p.d)} · ${money(p.v)}`);
     let chip = null;
     if (series.length > 1) { const cut = new Date(); cut.setDate(cut.getDate() - 30); const key = localDay(cut), ref = [...series].reverse().find((p) => p.d <= key) || series[0], ch = ref.v > 0 ? (series[series.length - 1].v - ref.v) / ref.v : null; if (ch != null && isFinite(ch)) chip = { up: ch >= 0, txt: `${Math.abs(ch * 100).toFixed(ch !== 0 && Math.abs(ch) < 0.1 ? 1 : 0)}%`, name: ref === series[0] && ref.d > key ? `since ${dlab(ref.d)}` : 'vs 30 days ago' }; }
+    const OP = pnlOf(cryptoAcc); PNL.home = { title: 'Overall PnL', P: OP, money };
     const cryptoV = exSum(crypto), otherV = exSum(other), pct = (v) => (total > 0 ? `${Math.round((v / total) * 100)}%` : '');
     return investCard({ label: `Market value in ${invC}`, value: money(total), eq: altOf(db, total) ? `≈ ${altOf(db, total)}` : '', series, tips, chip, rows: [[`Crypto · ${crypto.length} asset${crypto.length === 1 ? '' : 's'}`, fmt(cryptoV, invC, { round: true }), pct(cryptoV)], [`Other · ${other.length}`, fmt(otherV, invC, { round: true }), pct(otherV)]] }) + `<p class="hint inv-upd" title="Live crypto prices, and the latest price you set or traded">${updatedLine(db)}</p>`;
   };
@@ -454,7 +464,7 @@ export function investments(db) {
   setTimeout(() => { if (ensureUsdt()) window.dispatchEvent(new Event('sukli-render')); }, 30);
   setTimeout(() => { const el = document.getElementById('ivmini'); if (el) el.innerHTML = miniSvg(valueSeries(get())); }, 40);
   const enter = INV.fresh; INV.fresh = false;
-  return `<div class="invpage sec-${INV.sec}${enter ? ' enter' : ''}">${(INV.sec === 'platform' ? backHdr : hdr)(INV.sec === 'platform' ? platCatLabel() : 'Investments', `${INV.sec === 'calendar' ? monthSelect() : ''}${button({ label: `${invC} ▾`, kind: 'ghost', size: 'sm', cls: 'curchip', act: 'inv-cur', aria: `Show Investments in ${invC}. Tap to change.`, title: 'Currency shown in Investments' })}`, { bar: look().design !== 'legacy' && INV.sec !== 'platform' })}${secBody}</div>`;
+  return `<div class="invpage sec-${INV.sec}${enter ? ' enter' : ''}">${(INV.sec === 'platform' ? backHdr : hdr)(INV.sec === 'platform' ? platCatLabel() : 'Investments', `${button({ label: `${invC} ▾`, kind: 'ghost', size: 'sm', cls: 'curchip', act: 'inv-cur', aria: `Show Investments in ${invC}. Tap to change.`, title: 'Currency shown in Investments' })}`, { bar: look().design !== 'legacy' && INV.sec !== 'platform' })}${secBody}</div>`;
 }
 
 // manual tickers: any coin, token, stock or fund, on any platform or market (Tokyo, Korea, NASDAQ...), kept apart from real currencies
@@ -867,3 +877,15 @@ ACT['plat-tx'] = () => {   // the Recent Transactions card, opened right where y
 ACT['go-home'] = () => { location.hash = '#/home'; };
 ACT['go-home-acc'] = () => { location.hash = '#/accounts'; };
 ACT['inv-add'] = (el) => invEntryMenu({ id: el && el.dataset ? el.dataset.id : '', ex: el && el.dataset ? el.dataset.ex : '' });
+
+ACT['inv-pnl'] = () => {
+  const c = INV.sec === 'platform' ? PNL.plat : PNL.home; if (!c) return;
+  const { P, money } = c, sgn = (v) => `${v >= 0 ? '+' : '−'}${money(Math.abs(v))}`, tone = (v) => (v > 0 ? 'cg' : v < 0 ? 'cr' : '');
+  const chart = P.curve.length >= 2 ? `<div class="invline">${lineChart(P.curve, 'Profit and loss over time', (n) => f2(n, invC), 320, false, 120)}</div><p class="hint invspan">${esc(P.curve[0].l)} to ${esc(P.curve[P.curve.length - 1].l)}. Sales add their profit on the day they happen; the last point also counts today's gain on what you still hold.</p>` : '<p class="hint">Nothing sold yet, so there is no history to draw. Today the whole figure is the gain on what you still hold.</p>';
+  sheet(`<section class="invcard"><b class="pnlbig ${tone(P.pnl)}">${sgn(P.pnl)}</b>${chart}<ul class="calfacts">
+    <li><span>Unrealized <small class="muted">still held</small></span><b class="${tone(P.unrealP)}">${sgn(P.unrealP)}</b></li>
+    <li><span>Realized <small class="muted">sold</small></span><b class="${tone(P.realAll)}">${sgn(P.realAll)}</b></li>
+    <li><span>Realized this year</span><b class="${tone(P.realYr)}">${sgn(P.realYr)}</b></li>
+    <li><span>Cost of what you still hold</span><b>${P.cost > 0 ? money(P.cost) : '—'}</b></li>
+    <li><span>Interest earned <small class="muted">not in PnL</small></span><b class="${tone(P.earnAll)}">${sgn(P.earnAll)}</b></li></ul></section>`, { title: c.title, wide: true });
+};
