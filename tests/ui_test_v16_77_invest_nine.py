@@ -24,8 +24,8 @@ with sync_playwright() as p:
     ok('8 Recent transactions opens its card directly', pg.locator('.sheet').last.inner_text().startswith('Recent transactions') and pg.evaluate("scrollY") < 50); pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
     # calendar
     pg.evaluate("document.querySelector('[data-act=inv-sec][data-v=calendar]').click()"); pg.wait_for_timeout(600)
-    lab = pg.evaluate("document.querySelector('.t1top .mscard h1').innerText")
-    ok('2 month label shows once %r' % lab, 'Dec 2026Dec' not in lab.replace('\n', '') and len(lab) < 20 and pg.locator('.invcal .mscard').count() == 0 and pg.locator('.t1top .monthsel + .curchip, .t1top .curchip').count() == 1)
+    lab = pg.evaluate("document.querySelector('.invcal .mscard h1').innerText")
+    ok('2 month label shows once %r' % lab, 'Dec 2026Dec' not in lab.replace('\n', '') and len(lab) < 20 and pg.locator('.t1top .mscard').count() == 0 and pg.locator('.t1top .monthsel + .curchip, .t1top .curchip').count() == 1)
     al = pg.evaluate("(()=>{const h=document.querySelector('.invcal .nj-home').getBoundingClientRect(),f=document.querySelector('.invcal .invacctpick .pkbtn').getBoundingClientRect();return [Math.round(h.top),Math.round(f.top),Math.round(h.height),Math.round(f.height)]})()")
     ok('9 Home and the platform filter share one row %s' % al, abs(al[0] + al[2] / 2 - (al[1] + al[3] / 2)) <= 3)
     pg.click('.invsum [data-act=inv-xfer]'); pg.wait_for_timeout(400)

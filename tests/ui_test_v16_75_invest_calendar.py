@@ -32,9 +32,9 @@ with sync_playwright() as p:
     ok('Holdings pills: no text clipped, padding kept, pills sized to text %s' % r, len(r) >= 3 and all(x[1] and x[3] >= 10 for x in r) and len({x[2] for x in r}) > 1)
     # calendar
     pg.evaluate("document.querySelector('[data-act=inv-sec][data-v=calendar]')?.click()"); pg.wait_for_timeout(500)
-    ok('Investments calendar: standard month selector and Home button', pg.locator('.t1top .monthsel .mscard').count() == 1 and pg.locator('.t1top .curchip').count() == 1 and pg.locator('.invcal .nj-home').count() == 1 and pg.locator('.invcal .invmonth').count() == 0)
-    pg.click('.t1top .mscard'); pg.wait_for_timeout(300); ok('month panel opens in place', pg.locator('#mspanel:not([hidden]) .msm').count() == 12)
-    pg.click('.t1top .mscard'); pg.wait_for_timeout(200)
+    ok('Investments calendar: standard month selector and Home button', pg.locator('.invcal .monthsel .mscard').count() == 1 and pg.locator('.t1top .curchip').count() == 1 and pg.locator('.invcal .nj-home').count() == 1 and pg.locator('.invcal .invmonth').count() == 0)
+    pg.click('.invcal .mscard'); pg.wait_for_timeout(300); ok('month panel opens in place', pg.locator('#mspanel:not([hidden]) .msm').count() == 12)
+    pg.click('.invcal .mscard'); pg.wait_for_timeout(200)
     pg.click('.invsum [data-act=inv-flow][data-k=inflow]'); pg.wait_for_timeout(300); t = pg.locator('.sheet').last.inner_text(); ok('Inflow opens its entries %s' % t[:60].replace('\n', ' '), 'Earn pay' in t and 'Fee cost' not in t); pg.keyboard.press('Escape'); pg.wait_for_timeout(250)
     pg.click('.invsum [data-act=inv-flow][data-k=outflow]'); pg.wait_for_timeout(300); t = pg.locator('.sheet').last.inner_text(); ok('Outflow opens its entries', 'Fee cost' in t and 'Earn pay' not in t); pg.keyboard.press('Escape'); pg.wait_for_timeout(250)
     pg.click('.invsum [data-act=inv-xfer]'); pg.wait_for_timeout(300); t = pg.locator('.sheet').last.inner_text()

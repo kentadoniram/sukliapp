@@ -18,7 +18,7 @@ with sync_playwright() as p:
     pg.evaluate(SEED)
     pg.evaluate("async()=>{const c=await import('/js/core.js');c.commit((d)=>{d.settings.rates=Object.assign({},d.settings.rates,{USDT:1});d.settings.invCur='USDT'})}")
     pg.evaluate("localStorage.setItem('sukli-dpanels','[\"i-gain\"]')"); pg.evaluate("location.hash='#/invest'"); pg.wait_for_timeout(1500)
-    pg.click('.gblk .rowbtn >> nth=0'); pg.wait_for_timeout(500)
+    pg.click('.gblk .rowbtn[data-act=inv-earned] >> nth=0'); pg.wait_for_timeout(500)
     w=pg.inner_text('.sheet')
     ok('amounts use the Investments currency (USDT) with the home equivalent under them', '₮' in w and '≈ ₱' in w, w[:200])
     sizes=pg.evaluate("""()=>{const q=(s)=>[...document.querySelectorAll(s)].filter(e=>e.offsetWidth).map(e=>parseFloat(getComputedStyle(e).fontSize));return {h2:q('.sheet h2')[0],sub:q('.sheet .subh'),row:q('.sheet .dsrow span')}}""")
