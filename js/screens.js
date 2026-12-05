@@ -1005,6 +1005,7 @@ ACT['home-cur'] = () => openCurrencyPicker(async (c) => {
   toast(`Totals are now shown in ${c}.`);
 }, { title: 'Home Currency' });
 ACT.look = (el) => { setLook({ [el.dataset.k]: el.dataset.v }); window.dispatchEvent(new Event('sukli-render')); };
+ACT.coindec = (el) => { commit((d) => { d.settings.coinFull = el.dataset.v === 'full'; }); };
 ACT.hidestyle = (el) => { priv.setStyle(el.dataset.v); applyHide(); window.dispatchEvent(new Event('sukli-render')); };
 ACT.remind = (el) => { commit((d) => { d.settings.remindDays = +el.dataset.v; }); };
 export function settings(db) {
@@ -1049,6 +1050,7 @@ export function settings(db) {
       <div class="field"><span>“Spent each day” chart on Home</span><div class="segm" role="group" aria-label="Chart direction">${[['v', 'Vertical bars'], ['h', 'Horizontal bars']].map(([v, l]) => `${button({ html: `${l}`, kind: 'plain', cls: `${weekMode() === v ? 'on' : ''}`, act: 'week-mode', pressed: weekMode() === v, attr: { 'data-v': v } })}`).join('')}</div></div>
       <div class="field"><span>Tap feedback</span>${(() => { const c = feedbackCfg(); return `<label class="check"><input type="checkbox" data-fb="haptic" ${c.haptic ? 'checked' : ''}> Vibrate a little when I tap</label><label class="check"><input type="checkbox" data-fb="visual" ${c.visual ? 'checked' : ''}> Flash the button I tapped</label><label class="check"><input type="checkbox" data-fb="sound" ${c.sound ? 'checked' : ''}> Soft click sound</label><label class="check"><input type="checkbox" data-fb="overlay" ${c.overlay !== false ? 'checked' : ''}> Real switch on keys, Save and + (iPhone)</label>${button({ label: 'Test the buzz', kind: 'ghost', size: 'sm', act: 'fb-test' })}<label class="check realsw"><input type="checkbox" switch id="fb-realsw" aria-label="Real switch test"> <span>Tap this real switch. You should feel a small tick. If you do, your phone and its System Haptics are fine.</span></label>`; })()}
         <small class="hint">Some iPhones and browsers cannot vibrate, so the flash (and the click, if you turn it on) tells you the tap worked.</small></div>
+      <div class="field"><span>Decimals shown for amounts</span>${segBtns('coindec', 'dec', [['2', '2 decimals'], ['full', 'Coins in full']], db.settings.coinFull ? 'full' : '2')}<small class="hint">Only changes how amounts look. Stored amounts and every calculation keep their full precision.</small></div>
       <div class="field"><span>When amounts are hidden (the eye button)</span>${segBtns('hidestyle', 'style', [['dot', 'Dots  ₱•••••'], ['blur', 'Blur']], priv.style)}</div>
       <div class="field"><span>Reminders: cards, loans, bills and money owed to you</span>${segBtns('remind', 'days', [[3, '3 days'], [5, '5 days'], [7, '7 days'], [10, '10 days']], db.settings.remindDays || 5)}
         <small class="hint">How early a reminder appears on Home and in the notification bell before a card, loan, bill or money owed to you is due. A web page cannot send alerts when it is closed, so for phone alerts use “Add reminders to my calendar” on the card’s account page.</small></div>

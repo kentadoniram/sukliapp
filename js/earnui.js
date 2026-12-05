@@ -88,7 +88,7 @@ export function openEarn(id, focus = '') {
       <div class="btnrow">${button({ label: 'Done', kind: 'primary', attr: { 'data-ew': 'done' } })}</div>
       ${subs.length ? `<h3>Latest Subscriptions</h3><ul class="calfacts">${subs.map((x) => `<li><span>${num(x.amt, cur)}${x.auto ? ' · auto' : ''}<br><small class="muted">Subscribed ${esc(e8Label(x.sub, off))} · earning starts ${esc(e8Label(x.start, off))} · first accrual ${esc(e8Label(x.first, off))}</small></span></li>`).join('')}</ul>` : ''}
       <h3>Today So Far <small class="muted">${esc(today)}</small></h3>
-      <p><b>${num(tsum, cur)}</b> in ${todayH.length} hours. It becomes one entry after midnight (${tz}).</p>${todayH.length ? hrs(todayH) : ''}
+      <p><b>${num(tsum, cur)}</b> in ${todayH.length} hours. It becomes one entry after midnight (${tz}), credited to <b>${c.payTo === 'earn' ? 'Earn' : 'Spot'}</b>.</p>${todayH.length ? hrs(todayH) : ''}
       <h3>Daily History</h3>
       ${log.days.length ? log.days.slice(0, 60).map((d) => `${uiCard({ kind: 'cardbox', tag: 'div', body: `${button({ label: `${open.has(d.day) ? '▾' : '▸'} ${d.day} · ${num(d.amt, cur)} · ${d.hours.length} hours`, kind: 'link', attr: { 'data-ew': 'day', 'data-v': d.day } })}${open.has(d.day) ? hrs(d.hours.slice().reverse(), d.z != null ? d.z : off) : ''}` })}`).join('') : '<p class="empty">No finished days yet.</p>'}` : ''}`;
   };
@@ -119,10 +119,15 @@ export function openEarn(id, focus = '') {
 ACT['earn-open'] = (el) => openEarn(el.dataset.id, el.dataset.focus || '');
 
 // tapping a day's "Interest Earned" entry: the hours behind it (the total is still growing while the day is open)
+// where an interest entry was credited: the wallet (Spot or Earn) and the account name
+const credAcct = (db, t) => db.accounts.find((x) => x.id === t.acct) || {};
+const credWallet = (db, t) => (credAcct(db, t).id ? walletOf(credAcct(db, t)) : '');
+const credName = (db, t) => { const x = credAcct(db, t); return x.id ? `${x.name} (${walletOf(x)})` : 'an account that no longer exists'; };
 export function openEarnDay(t) {
   const db = get(), a = db.accounts.find((x) => x.id === t.earnAcct), d = dayHours(db, t), z = d.z != null ? d.z : (a ? tzOf(db, a) : 0), cur = t.cur;
   const rows = d.hours.slice().reverse(), tot = d.hours.reduce((q, x) => q + x[1], 0);
   sheet(`<p class="hint">${esc(a ? a.name : 'Earn')} · ${esc(t.earnDay)} on the platform clock (${tzName(z)}). ${d.done ? 'This day is finished.' : '<b>Still adding up:</b> a new hour is added at the top of every hour until midnight.'}</p>
-    <div class="facts three"><div><span>Hours</span><b>${rows.length}</b></div><div><span>Total So Far</span><b class="cg">${num(tot, cur)}</b></div><div><span>Credited To</span><b>${esc((db.accounts.find((x) => x.id === t.acct) || {}).name || '')}</b></div></div>
+    <div class="facts three"><div><span>Hours</span><b>${rows.length}</b></div><div><span>Total So Far</span><b class="cg">${num(tot, cur)}</b></div><div><span>Credited To</span><b>${esc(credWallet(db, t))}</b></div></div>
+    <p class="hint">The interest was added to <b>${esc(credName(db, t))}</b>.</p>
     ${rows.length ? `<ul class="calfacts">${rows.map((x) => `<li><span>${esc(e8Label(x[0], z))}</span><b>${num(x[1], cur)}</b></li>`).join('')}</ul>` : '<p class="muted">The hours are no longer kept for this day.</p>'}`, { title: 'Interest Earned', wide: true });
 }

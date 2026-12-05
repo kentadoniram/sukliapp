@@ -89,13 +89,17 @@ export function fmt(n, cur = BASE, opts = {}) {
   const hide = priv.on && !opts.force;
   if (hide && priv.style !== 'blur') return c.sym + '•••••';
   if (hide) return '\u2063' + fmt(n, cur, { ...opts, force: true }) + '\u2063';
-  const dec = opts.round ? 0 : opts.dp2 ? 2 : c.dec;      // dp2: the Investments cards show exactly 2 decimals (display only; stored numbers are untouched)
+  const full = !!opts.full || !!(state && state.settings && state.settings.coinFull);   // Settings can show coins in full precision; the default is 2 decimals everywhere
+  const dec = opts.round ? 0 : opts.dp2 ? 2 : full ? c.dec : Math.min(c.dec, 2);      // display only: stored numbers and calculations keep their full precision
   let abs = Math.abs(n || 0);
   if (opts.cut2 && dec >= 2) abs = Math.trunc(abs * 100 + 1e-7) / 100;   // list view only: show at most 2 decimals (cut, not rounded); stored value is untouched
-  const s = abs.toLocaleString('en-US', { minimumFractionDigits: Math.min(dec, 2), maximumFractionDigits: !opts.cut2 && !opts.dp2 && CRYPTO.includes(cur) ? Math.max(dec, unitDec(cur)) : dec });   // coins keep up to 8 decimals, no trailing zeros past 2
+  const s = abs.toLocaleString('en-US', { minimumFractionDigits: Math.min(dec, 2), maximumFractionDigits: full && !opts.cut2 && !opts.dp2 && CRYPTO.includes(cur) ? Math.max(dec, unitDec(cur)) : dec });   // coins keep up to 8 decimals, no trailing zeros past 2
   const sign = n < 0 && abs >= Math.pow(10, -dec) / 2 ? '−' : (opts.sign && n > 0 ? '+' : '');
   return sign + c.sym + s;
 }
+
+// a coin quantity as text: 2 decimals by default, up to 8 when Settings asks for full precision (display only)
+export const qtyText = (n) => (+n || 0).toLocaleString('en-US', { maximumFractionDigits: state && state.settings && state.settings.coinFull ? 8 : 2 });
 
 // short money for tight places (calendar cells): 1.2k, 85k, 1.3M
 export function compact(n, cur = BASE) {

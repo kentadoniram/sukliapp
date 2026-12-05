@@ -12,7 +12,7 @@ import { oddsBlock } from './probview.js';
 import { addDays } from './rolling.js';
 import { INV_RANGES } from './config.js';
 import { priceDay, platformDay, zoneFor, zoneLabel } from './timezone.js';
-import { groupColor, compact, WALLETS, WALLET_INFO, walletOf, accLabel, get, commit, uid, stamp, balances, homeFx, fmt, HOME, CUR, CRYPTO, curName, rateFor, nowStamp, today, findOrAddCategory, factorFor, allCurrencies, ensureCurrency } from './core.js';
+import { groupColor, compact, qtyText, WALLETS, WALLET_INFO, walletOf, accLabel, get, commit, uid, stamp, balances, homeFx, fmt, HOME, CUR, CRYPTO, curName, rateFor, nowStamp, today, findOrAddCategory, factorFor, allCurrencies, ensureCurrency } from './core.js';
 import { ACT, sheet, ic, esc, toast, promptDialog, confirmDialog } from './ui.js';
 import { hdr, backHdr, coll, pieLabels, ui, investCard, t1seg } from './screens.js';
 import { openAccountDetail, openAccount } from './accpage.js';
@@ -685,7 +685,7 @@ const tokList = (r) => {
   const fpct = `${(r.feeRate * 100).toFixed(r.feeRate * 100 < 1 ? 2 : 1)}%`;   // the fee rate you really paid on this coin (fees / value traded), else the default
   // v16.49: each connected group sits in its own bordered box with a small title, so they are easy to tell apart
   const grp = (t, rows) => `<div class="tokgrp"><h4 class="tokgh">${t}</h4><ul class="calfacts tokfacts">${rows.join('')}</ul></div>`;
-  return `<div class="tokgroups">${grp('Holdings and cost', [line('Current Holdings', money(r.value), '', '', r.qty > 0 ? `${r.qty.toLocaleString('en-US', { maximumFractionDigits: 8 })} ${esc(r.cur)}` : ''),
+  return `<div class="tokgroups">${grp('Holdings and cost', [line('Current Holdings', money(r.value), '', '', r.qty > 0 ? `${qtyText(r.qty)}} ${esc(r.cur)}` : ''),
     line('Current Cost', r.cost > 0 ? money(r.cost) : 'not known', '', 'what you paid for what you hold'),
     line('Average Cost', r.avgCost != null ? px(r.avgCost) : 'not known', '', 'per unit'),
     line(`Breakeven Price (at ${fpct} Fee)`, r.breakeven != null ? px(r.breakeven) : 'not known', '', 'per unit, after a selling fee')])}

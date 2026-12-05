@@ -2,7 +2,7 @@
 import { catIcon } from './caticons.js';
 import { button, textField, selectField, card as uiCard } from './components.js';
 import { pickAll } from './picker.js';
-import { isEarnAcct, EARN_BLOCK, openDateOf, openDates, WALLETS, WALLET_INFO, walletOf } from './core.js';
+import { isEarnAcct, EARN_BLOCK, openDateOf, openDates, WALLETS, WALLET_INFO, walletOf, qtyText } from './core.js';
 import { tipBtn, calcHtml, bindCalc, COMP_LABEL, rateAt, hasRate } from './interest.js';
 import { exchangeOf, canonPlatform, nearPlatform, platformNames, assetPerfHtml, platOf, catOf } from './invest.js';
 import { CATS, setSec, INV } from './invnav.js';
@@ -104,7 +104,7 @@ function sideSwitch(side) {
 const tint = (s) => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return `hsl(${h % 360} 58% 46%)`; };
 function invCards(list, val, db, bal) {
   const tick = db.settings.tickers || {};
-  const prod = (a) => { const v = bal.get(a.id) || 0, ic = assetIcon(a, tick), sym = a.cur === HOME || a.cur === 'USD' ? a.name : ((tick[a.cur] && tick[a.cur].ticker) || a.cur), n = v.toLocaleString('en-US', { maximumFractionDigits: 8 });
+  const prod = (a) => { const v = bal.get(a.id) || 0, ic = assetIcon(a, tick), sym = a.cur === HOME || a.cur === 'USD' ? a.name : ((tick[a.cur] && tick[a.cur].ticker) || a.cur), n = qtyText(v);
     return button({ html: `<i class="badge sm ${ic.coin ? 'coinbadge' : ''}"${bgStyle(ic.coin ? 'transparent' : 'var(--xfer)')}>${ic.html}</i>
       <span class="rmain"><strong>${esc(sym)}</strong><small>${esc(walletOf(a) || 'Other')} · ${esc(n)} ${esc(a.cur)}</small></span>
       <span class="ramt"><b class="${val(a) < 0 ? 'neg' : ''}">${money(val(a))}</b></span>`, kind: 'plain', cls: 'row acct invprod', act: 'acct', attr: { 'data-id': a.id, style: `--pc:${tint(a.cur)}` } }); };
@@ -658,7 +658,7 @@ export function openInterestDetail(t) {
   const db = get(), a = db.accounts.find((x) => x.id === t.acct); if (!a) return false;
   const pct = t.taxPct != null ? t.taxPct : 0, gross = t.gross != null ? t.gross : t.amount;
   const s = sheet(`<div class="facts three"><div><span>Interest</span><b>${money(gross, a.cur)}</b></div><div><span>Tax ${pct}%</span><b class="cr">${money(t.tax || 0, a.cur)}</b></div><div><span>Credited</span><b class="cg">${money(t.amount, a.cur)}</b></div></div>
-    <p class="hint">${esc(a.name)} · ${esc(String(t.date).slice(0, 10))}. Current tax rate for this account: <b>${interestTaxPct(a)}%</b>. Changing it recalculates every interest entry this account has earned.</p>
+    <p class="hint">Credited to <b>${esc(a.name)} (${esc(walletOf(a))})</b> · ${esc(String(t.date).slice(0, 10))}. Current tax rate for this account: <b>${interestTaxPct(a)}%</b>. Changing it recalculates every interest entry this account has earned.</p>
     <label class="amtwrap sm"><input id="it-pct" inputmode="decimal" value="${interestTaxPct(a)}" aria-label="Tax percent"><b>% tax on interest</b></label>
     <div class="btnrow">${button({ label: 'Close', kind: 'ghost', attr: { 'data-close2': true } })}${button({ label: 'Apply to all', kind: 'primary', attr: { 'data-go': true } })}</div>`, { title: 'Interest Details' });
   s.el.querySelector('[data-close2]').onclick = () => s.close();

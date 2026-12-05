@@ -2,7 +2,7 @@
 // marked as a trade (not ordinary spending), with fees saved as a financial loss and gains or losses worked out by average cost.
 import { typeNames } from './accpage.js';
 import { COIN_COLORS, COIN_FALLBACK } from './palette.js';
-import { accLabel, assetName, isEarnAcct, get, commit, uid, stamp, nowStamp, rateFor, homeFx, walletOf, fmt, HOME, balances, findOrAddCategory, softDelete, exactAmt } from './core.js';
+import { accLabel, assetName, isEarnAcct, get, commit, uid, stamp, nowStamp, rateFor, homeFx, walletOf, fmt, HOME, balances, findOrAddCategory, softDelete, exactAmt, qtyText } from './core.js';
 import { seg, button, textField, selectField } from './components.js';
 import { look } from './appearance.js';
 import { ACT, sheet, esc, toast, confirmDialog } from './ui.js';
@@ -25,7 +25,7 @@ const r6 = (n) => Math.round(n * 1e6) / 1e6;
 const t1Seg = (name, options, value, aria) => seg({ options: options.map((o) => ({ ...o, attr: { [`data-${name}`]: o.value, ...(o.title ? { title: o.title } : {}) } })), value, aria });
 const GLYPH = { BTC: '₿', ETH: 'Ξ', USDT: '₮', USDC: '$', BNB: 'B', SOL: 'S', XRP: 'X', DOGE: 'Ð' };
 const coinBadge = (cur) => { const c = COIN_COLORS[cur] || COIN_FALLBACK, g = GLYPH[cur] || String(cur || '?')[0]; return `<span class="tr-coin"${bgStyle(c)} aria-hidden="true">${esc(g)}</span>`; };
-const shortQty = (n) => (+n || 0).toLocaleString('en-US', { maximumFractionDigits: 8 });
+const shortQty = (n) => qtyText(n);
 
 export function openTrade(pre = {}) {
   try { ensureUsdt(); } catch { /* keep going */ }
@@ -304,7 +304,7 @@ ACT['trade-new'] = (el) => openTrade({ asset: el && el.dataset ? el.dataset.id :
 function tradeDetail(t) {
   const db = get(), f = tradeFacts(db, t), fee = db.txs.find((q) => !q.deleted && q.tradeOf === t.id);
   const li = (k, v, sub = '') => `<li><span>${esc(k)}</span><b class="kv">${esc(v)}${sub ? `<small>${esc(sub)}</small>` : ''}</b></li>`;
-  const feeVal = f.fee > 0 ? f.feeText : fee ? `${fee.amount.toLocaleString('en-US', { maximumFractionDigits: 8 })} ${fee.cur}` : f.feeText;
+  const feeVal = f.fee > 0 ? f.feeText : fee ? `${qtyText(fee.amount)} ${fee.cur}` : f.feeText;
   const s = sheet(`<p class="tdname"><b>${esc(t.name)}</b></p><ul class="calfacts tradefacts">
     ${li('Filled Price', f.priceText)}
     ${li('Quantity', f.qtyText)}

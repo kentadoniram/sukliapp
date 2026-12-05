@@ -1,5 +1,6 @@
 // Investments > Gains and Fees: windows with the full records behind the short lists on the cards.
 // The cards only store what they computed in DETAIL; tapping a row or the "Recent" / "Latest Fees" select opens it here.
+import { qtyText } from './core.js';
 import { esc, ACT, sheet } from './ui.js';
 import { money as homeMoney } from './screens.js';
 import { button, segChoice, selectField } from './components.js';
@@ -16,7 +17,7 @@ const block = (title, g) => (g.length ? `<h3 class="subh">${title}</h3><div clas
 ACT['inv-earned'] = (el) => {
   const yrOnly = el && el.dataset && el.dataset.r === 'yr', rows = DETAIL.earned.filter((r) => !yrOnly || String(r.date).startsWith(DETAIL.yr)), tot = rows.reduce((q, r) => q + r.v, 0);
   const ds = rows.map((r) => String(r.date).slice(0, 10)).sort(), days = new Set(ds).size, list = rows.slice().sort((a, b) => (String(a.date) < String(b.date) ? 1 : -1)).slice(0, 10);
-  const amt = (r) => `${r.amt.toLocaleString('en-US', { maximumFractionDigits: 8 })} ${esc(r.cur || '')}`;
+  const amt = (r) => `${qtyText(r.amt)} ${esc(r.cur || '')}`;
   const s = sheet(`<div class="debtsum"><div class="dsrow"><span>Earned, ${yrOnly ? `this year (${DETAIL.yr})` : 'all time'}</span><b>${money(tot)}${homeNote(tot)}</b></div><div class="dsrow"><span>Entries</span><b>${rows.length}</b></div>
     <div class="dsrow"><span>Days with interest</span><b>${days}</b></div>${days ? `<div class="dsrow"><span>First / last entry</span><b>${esc(ds[0])} · ${esc(ds[ds.length - 1])}</b></div><div class="dsrow"><span>Average per day with interest</span><b>${money(tot / days)}${homeNote(tot / days)}</b></div>` : ''}</div>
     ${block('By account', group(rows, (r) => r.acct))}${block('By kind', group(rows, (r) => r.kind))}${block('By month', group(rows, (r) => String(r.date).slice(0, 7)).sort((a, b) => (a[0] < b[0] ? 1 : -1)).slice(0, 18))}

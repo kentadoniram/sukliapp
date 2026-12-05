@@ -1,8 +1,8 @@
 // What a recorded trade was, worked out only from the numbers saved with it (the price, the quantities, the value in HOME at that time and the
 // fee), so a trade always reads the same later, whatever today's rates are. Used by the trade detail window and the one-line summary in lists.
-import { fmt, HOME } from './core.js';
+import { fmt, HOME, qtyText } from './core.js';
 
-const qty = (n, cur) => `${(+n || 0).toLocaleString('en-US', { maximumFractionDigits: 8 })} ${cur}`;
+const qty = (n, cur) => `${qtyText(n)} ${cur}`;
 const unit = (n) => (+n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: Math.abs(n) < 1 ? 8 : 2 });
 export function tradeFacts(db, t) {
   const x = t && t.trade; if (!x) return null;
