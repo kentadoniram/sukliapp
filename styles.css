@@ -4653,9 +4653,9 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 /* Related, small and borderless, beside a transfer's title */
 .relink { margin-left: var(--sp-2); font-size: var(--fz-11); font-weight: 600; color: var(--accent); white-space: nowrap; cursor: pointer; text-decoration: underline; text-underline-offset: var(--ul-off); }
 /* the platform name on its card is the platform switch */
-.platsw { display: inline-flex; align-items: center; gap: var(--sp-3); min-height: var(--h-36); padding: 0 var(--sp-4) 0 var(--sp-2); border: var(--bw) solid var(--gline); border-radius: var(--r-ctl); background: var(--gchip); color: var(--gink); cursor: pointer; }
+.platsw { display: inline-flex; align-items: center; gap: var(--sp-3); min-height: var(--h-36); padding: 0 var(--sp-4) 0 var(--sp-2); border: var(--bw) solid transparent; border-radius: var(--r-ctl); background: transparent; color: var(--gink); cursor: pointer; }
 .platsw b { color: inherit; }
-.platsw .pkcar { color: var(--gsub); font-size: var(--fz-11); }
+.platsw .pkcar { color: var(--gink); font-size: var(--fz-20); line-height: 1; }
 .platsw:focus-visible { outline: var(--bw-2) solid var(--line); outline-offset: var(--ring-off); }
 
 /* v16.78 */
