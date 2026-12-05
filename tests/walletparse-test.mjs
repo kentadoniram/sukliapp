@@ -84,3 +84,40 @@ console.log('fails', fails); process.exit(fails ? 1 : 0);
     const r = parseWalletText(`Balance\n${b}\nLatest Transactions\nKawasaki Station ¥257\nPurchase\n2 hours ago`);
     if (r.balance !== 5468) { console.log('FAIL balance', b, r.balance); process.exitCode = 1; } else console.log('PASS balance', b);
   } }
+// v16.82: Wallet screenshots with bus rides, "Transit" rows without a "From", "No Charge" card reads, a credit, and the … character
+{ const { parseWalletText } = await import('../js/walletparse.js');
+  const t = `22:19 LTE
+Balance
+¥2,589 Add Money
+Latest Transactions
+Kawasaki Station ¥2,736 >
+From Jōgasaki-Kaigan Statio…
+1 hour ago
+Ito, Shizuoka No Charge >
+Card Read
+3 hours ago
+Jōgasaki-Kaigan Station ¥185 >
+From Izu-Kōgen Station – Tran…
+5 hours ago
+Ito, Shizuoka ¥490 >
+Bus
+7 hours ago
+Izu-Kōgen Station ¥1,760 >
+Transit
+9 hours ago
+Izu-Kōgen Station No Charge >
+From Fuji Station – Transit
+9 hours ago
+Yakō Station +¥10,000 >
+Credit
+17 hours ago
+Kawasaki Station ¥209 >
+From Ōimachi Station – Transit
+Yesterday`;
+  const r = parseWalletText(t, new Date(2026, 11, 5, 22, 19)), k = r.rows.map((x) => x.kind).join(',');
+  const c = (n, v) => { console.log((v ? 'PASS ' : 'FAIL ') + n); if (!v) process.exitCode = 1; };
+  c('balance 2589', r.balance === 2589); c('rows: transit, transit, bus, transit, topup, transit', k === 'transit,transit,bus,transit,topup,transit');
+  c('bus has place and fare', r.rows[2].place === 'Ito, Shizuoka' && r.rows[2].amount === 490);
+  c('Transit-only row has no from', r.rows[3].from === '' && /Kogen|Kōgen/.test(r.rows[3].to) && r.rows[3].amount === 1760);
+  c('ellipsis row keeps its from', /Jogasaki|Jōgasaki/.test(r.rows[0].from) && r.rows[0].to === 'Kawasaki');
+  c('credit is a top-up of 10000', r.rows[4].amount === 10000); c('No Charge rows are not counted as skipped', r.skipped === 0); }

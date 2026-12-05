@@ -9,7 +9,7 @@ const Y = '[¥￥\\\\]';                                                // the r
 const yen = (s) => { const m = String(s).match(new RegExp(Y + '\\s?(\\d{1,3}(?:[,.\\s]\\s?\\d{3}(?!\\d))+|\\d[\\d,\\.]*)')); if (!m) return null; const t = m[1], g = /^\d{1,3}(?:[,.\s]\s?\d{3})+$/.test(t); return Math.round(parseFloat(g ? t.replace(/[,.\s]/g, '') : t.replace(/,/g, ''))); };
 import { findStation } from './stations.js';
 const station = (s) => { const r = rawStation(s), k = findStation(r); return k ? k.name : plain(r); };   /* known station: its own spelling; unknown: marks dropped so names match older entries */
-const rawStation = (s) => String(s || '').normalize('NFC').replace(/[|_]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/\s+stat(i(on?)?)?\.{0,3}\s*$/i, '').replace(/[>›»\s]+$/, '').trim();
+const rawStation = (s) => String(s || '').normalize('NFC').replace(/[|_]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/\s+stat(i(on?)?)?(?:\.{1,3}|…)?\s*$/i, '').replace(/[>›»\s]+$/, '').trim();
 
 // "2 hours ago", "17 hours ago", "Yesterday", "3 days ago", "Oct 28", "Oct 28, 2026", "Just now"
 export function parseWhen(text, now = new Date()) {
@@ -42,14 +42,16 @@ export function parseWalletText(text, now = new Date()) {
   const isAmt = (l) => new RegExp(Y + '\\s?\\d').test(l) && (start >= 0 || !/add money|balance/i.test(l));
   for (; i < lines.length; i++) {
     if (!isAmt(lines[i])) continue;
-    const amount = yen(lines[i]), title = lines[i].replace(new RegExp(Y + '\\s?[\\d,\\.]+.*$'), '').replace(/^[^A-Za-z぀-ヿ一-鿿]+/, '').trim();
+    const amount = yen(lines[i]), title = lines[i].replace(new RegExp(Y + '\\s?[\\d,\\.]+.*$'), '').replace(/^[^A-Za-z぀-ヿ一-鿿]+/, '').replace(/[\s+]+$/, '').replace(/(?:\s+[^\sA-Za-z0-9぀-ヿ一-鿿,]|\s+[a-z])$/, '').trim();   /* marks the overlay buttons leave: "x", "+" */
     const sub = lines[i + 1] || '', when = lines[i + 2] || '';
     if (amount == null || !title) continue;
-    const fm = plain(sub).match(/^from\s+(.+?)\s*(?:[-–—]+\s*(?:tran\w*|tr\W*)?)?\.{0,3}\s*$/i), pu = /^(purchase|payment|charge)/i.test(plain(sub)), tu = /^(add money|top.?up|credit|added)/i.test(plain(sub)) || /\+\s?[¥￥\\]/.test(lines[i]) || /^(add money|top.?up)/i.test(plain(title));
-    const w = parseWhen(when, now);
-    if (!w || (!fm && !pu && !tu)) { out.skipped++; continue; }           // a row cut off at the bottom of the screenshot, or something unknown
+    const fm = plain(sub).match(/^from\s+(.+?)\s*(?:[-–—]+\s*(?:tran\w*|tr\W*)?)?(?:\.{1,3}|…)?\s*$/i), pu = /^(purchase|payment|charge)/i.test(plain(sub)), tu = /^(add money|top.?up|credit|added)/i.test(plain(sub)) || /\+\s?[¥￥\\]/.test(lines[i]) || /^(add money|top.?up)/i.test(plain(title));
+    const w = parseWhen(when, now), bus = /^bus\b/i.test(plain(sub)), tonly = /^transit\b/i.test(plain(sub));   /* a bus ride has no stations; a Transit row without "From" is the exit tap */
+    if (!w || (!fm && !pu && !tu && !bus && !tonly)) { out.skipped++; continue; }           // a row cut off at the bottom of the screenshot, or something unknown
     const row = { amount, when: w.at, exactTime: w.exactTime, ago: plain(when) };
-    if (tu) Object.assign(row, { kind: 'topup', place: plain(title) });
+    if (tu) Object.assign(row, { kind: 'topup', place: plain(title).replace(/^(?:[A-Za-z]{1,2}\s+)+(?=[A-Z][a-z]{2,})/, '') });
+    else if (bus) Object.assign(row, { kind: 'bus', place: plain(title) });
+    else if (tonly) Object.assign(row, { kind: 'transit', to: station(title), from: '' });
     else if (pu) Object.assign(row, { kind: 'purchase', place: plain(title) });
     else Object.assign(row, { kind: 'transit', to: station(title), from: station(fm[1].replace(/\s*[-–—]+\s*tr.*$/i, '')) });
     out.rows.push(row); i += 2;

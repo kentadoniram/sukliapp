@@ -91,6 +91,7 @@ function topupSource(db, card) {
 const expenseCats = (db) => live(db.categories).filter((c) => c.kind === 'expense' && !c.archived);
 function catFor(db, r) {
   const cats = expenseCats(db), isT = isTransportCat(db.categories);
+  if (r.kind === 'bus') return (cats.find((c) => /^bus$/i.test(c.name)) || cats.find((c) => /^train$/i.test(c.name)) || cats.find((c) => isT(c.id)) || cats[0] || {}).id || '';
   if (r.kind === 'transit') return (cats.find((c) => /^train$/i.test(c.name)) || cats.find((c) => isT(c.id)) || cats[0] || {}).id || '';
   const mem = (db.settings.walletCats || {})[r.place]; if (mem && cats.some((c) => c.id === mem)) return mem;
   const bc = bestCats(db, r.place, 1)[0]; if (bc) return bc.id;
@@ -108,6 +109,7 @@ function buyBox(db, r, i, cats) {
     <div class="btnrow tight">${button({ label: r.reimb ? 'Reimbursable: On' : 'Reimbursable', kind: 'toggle', size: 'sm', on: !!r.reimb, act: 'ws-reimb', v: i })}${button({ label: r.split ? 'Split into Items: On' : 'Split into Items', kind: 'toggle', size: 'sm', on: !!r.split, act: 'ws-split', v: i })}</div>${r.split ? '<small class="muted">After you add the entries, the items screen opens for this purchase (items, a discount or tax on the whole bill).</small>' : ''}</div>`;
 }
 
+const isRide = (r) => r.kind === 'transit' || r.kind === 'bus';       /* a train ride or a bus ride: both can be claimed back from an employer */
 const dkey = (r) => stampOf(r.when).slice(0, 10);
 const KIND = { daytrip: 'Day trip', maybe: 'Maybe a day trip', commute: 'Commute', regular: 'Regular rides' };
 function dayHead(rows, i) {
@@ -125,9 +127,9 @@ function render() {
     ${(() => { const co = S.reimbCo != null ? S.reimbCo : lastCompany(db); return `<div class="reimbbox wsreimb">${button({ label: 'Reimbursable (all rides)', kind: 'toggle', on: !!S.rides, act: 'ws-rides' })}${rows.some((r) => r.reimb) ? `${textField({ label: 'Who pays you back?', id: 'ws-co', value: co, placeholder: 'e.g. My Company' })}` : ''}<small class="muted">Rides marked this way are kept in Reimbursement and are not counted as your spending. For a purchase (a meal, supplies) use its own switch.</small></div>`; })()}
     ${selectField({ label: 'Card account', id: 'ws-acct', aria: null, optionsHtml: accts.map((a) => `<option value="${a.id}" ${a.id === S.acct ? 'selected' : ''}>${esc(a.name)}</option>`).join('') })}
     <ul class="wslist">${rows.map((r, i) => `${dayHead(rows, i)}<li class="wsrow ${r.known ? 'known' : ''}"><label class="wsl"><input type="checkbox" data-i="${i}" ${r.on ? 'checked' : ''}>
-      <span class="wst"><b>${r.kind === 'transit' ? `${esc(r.from)} to ${esc(r.to)}` : r.kind === 'topup' ? `Top-up of the card (a transfer, not spending)` : `Purchase: ${esc(r.place)}`}</b><small class="muted">${yen(r.amount)} · ${esc(shown(r))}${r.known ? ' · already in your entries' : ''}</small></span></label>
-      ${(() => { if (r.kind !== 'transit') return ''; const n = fareNote(S.fares, r); return n ? `<p class="hint wsfare">${esc(n.text)}${n.differs ? ` ${button({ html: `Use ${yen(n.usual)}`, kind: 'link', act: 'ws-fare', attr: { 'data-i': i, 'data-v': n.usual } })}` : ''}</p>` : ''; })()}
-      ${r.kind === 'transit' ? `<div class="btnrow tight wsridebtn">${button({ label: r.reimb ? 'Reimbursable: On' : 'Reimbursable', kind: 'toggle', size: 'sm', on: !!r.reimb, act: 'ws-reimb', v: i })}</div>` : ''}
+      <span class="wst"><b>${r.kind === 'transit' ? (r.from ? `${esc(r.from)} to ${esc(r.to)}` : `Train ride to ${esc(r.to)}`) : r.kind === 'bus' ? `Bus: ${esc(r.place)}` : r.kind === 'topup' ? `Top-up of the card (a transfer, not spending)` : `Purchase: ${esc(r.place)}`}</b><small class="muted">${yen(r.amount)} · ${esc(shown(r))}${r.known ? ' · already in your entries' : ''}</small></span></label>
+      ${(() => { if (r.kind !== 'transit') return ''; const n = r.from ? fareNote(S.fares, r) : null; return n ? `<p class="hint wsfare">${esc(n.text)}${n.differs ? ` ${button({ html: `Use ${yen(n.usual)}`, kind: 'link', act: 'ws-fare', attr: { 'data-i': i, 'data-v': n.usual } })}` : ''}</p>` : ''; })()}
+      ${isRide(r) ? `<div class="btnrow tight wsridebtn">${button({ label: r.reimb ? 'Reimbursable: On' : 'Reimbursable', kind: 'toggle', size: 'sm', on: !!r.reimb, act: 'ws-reimb', v: i })}</div>` : ''}
       ${r.kind === 'topup' ? `<select class="wssrc" data-i="${i}" aria-label="Where the money came from">${live(db.accounts).filter((a) => !a.archived && a.id !== S.acct).map((a) => `<option value="${a.id}" ${a.id === r.src ? 'selected' : ''}>From ${esc(a.name)}</option>`).join('')}</select>` : ''}
       ${r.kind === 'purchase' ? buyBox(db, r, i, cats) : ''}</li>`).join('')}</ul>
     ${S.skipped ? `<p class="hint">${S.skipped} row${S.skipped === 1 ? '' : 's'} at the edge of the screenshot could not be read fully and ${S.skipped === 1 ? 'was' : 'were'} skipped. Scroll the Wallet a little and take another screenshot to get them.</p>` : ''}
@@ -160,8 +162,12 @@ function start() {
         const one = parseWalletText(text, ref); skipped += one.skipped; if (balance == null && one.balance != null) balance = one.balance; all.push(...one.rows.map((r) => ({ ...r, pic: fi })));
       }
       // pictures that overlap show the same row twice ("17 hours ago" in one, "Yesterday" in the next): keep one, the one with a time
-      const rows = [];
-      for (const r of all) { const key = (x) => `${x.kind}|${x.amount}|${x.from || ''}|${x.to || ''}|${x.place || ''}`, dup = rows.find((x) => x.pic !== r.pic && key(x) === key(r) && Math.abs(x.when - r.when) <= 36e5 * 36); if (!dup) rows.push(r); else if (!dup.exactTime && r.exactTime) Object.assign(dup, r); }
+      const rows = [], taken = new Set();   /* each earlier row can be the twin of only one later row: two identical bus rides "12 hours ago" and "14 hours ago" stay two */
+      for (const r of all) {
+        const key = (x) => `${x.kind}|${x.amount}|${x.from || ''}|${x.to || ''}|${x.place || ''}`;
+        const dup = rows.filter((x) => x.pic !== r.pic && !taken.has(x) && key(x) === key(r) && Math.abs(x.when - r.when) <= 36e5 * 36).sort((a, b) => Math.abs(a.when - r.when) - Math.abs(b.when - r.when))[0];
+        if (!dup) rows.push(r); else { taken.add(dup); if (!dup.exactTime && r.exactTime) Object.assign(dup, r); }
+      }
       rows.sort((a, b) => b.when - a.when);
       const p = { rows, skipped, balance }, db = get();
       if (!p.rows.length) { stat('No rides found. Is it the Wallet card page showing the list of transactions?'); return; }
@@ -184,8 +190,8 @@ ACT['ws-fare'] = (el) => { if (!S) return; const r = S.rows[+el.dataset.i]; if (
 ACT['ws-day'] = (el) => { if (!S) return; const d = el.dataset.d; S.trip[d] = !S.trip[d]; render(); };
 ACT['ws-grp'] = (el) => { if (!S) return; const [i, g] = el.dataset.v.split(':'), r = S.rows[+i]; if (!r) return; r.grp = r.grp === g ? '' : g; const list = r.grp ? groupCats(get(), r.grp) : []; if (list.length && !list.some((c) => c.id === r.cat)) r.cat = list[0].id; render(); };
 ACT['ws-cat'] = (el) => { if (!S) return; const k = el.dataset.v.indexOf(':'), r = S.rows[+el.dataset.v.slice(0, k)]; if (r) { r.cat = el.dataset.v.slice(k + 1); render(); } };
-const ridesAll = () => { const t = S.rows.filter((r) => r.kind === 'transit'); return t.length > 0 && t.every((r) => r.reimb); };
-ACT['ws-rides'] = () => { if (!S) return; const on = !ridesAll(); S.rows.forEach((r) => { if (r.kind === 'transit') r.reimb = on; }); S.rides = on; if (on && S.reimbCo == null) S.reimbCo = lastCompany(get()); render(); };
+const ridesAll = () => { const t = S.rows.filter(isRide); return t.length > 0 && t.every((r) => r.reimb); };
+ACT['ws-rides'] = () => { if (!S) return; const on = !ridesAll(); S.rows.forEach((r) => { if (isRide(r)) r.reimb = on; }); S.rides = on; if (on && S.reimbCo == null) S.reimbCo = lastCompany(get()); render(); };
 ACT['ws-reimb'] = (el) => { if (!S) return; const r = S.rows[+el.dataset.v]; if (r) { r.reimb = !r.reimb; S.rides = ridesAll(); if (r.reimb && S.reimbCo == null) S.reimbCo = lastCompany(get()); render(); } };
 ACT['ws-split'] = (el) => { if (!S) return; const r = S.rows[+el.dataset.v]; if (r) { r.split = !r.split; render(); } };
 let PEND = [], LIST = [], PEND_GO = null;
@@ -200,7 +206,8 @@ ACT['ws-add'] = () => {
     for (const r of picked) {
       const base = { id: uid(), kind: 'expense', amount: r.amount, cur: 'JPY', fx, date: stampOf(r.when), cat: r.cat, acct: S.acct, notes: 'From a Wallet screenshot', labels: '', items: [], counts: [] };
       if (r.kind === 'topup') { const a = d.accounts.find((x) => x.id === r.src), c = d.accounts.find((x) => x.id === S.acct); d.txs.push(stamp({ id: uid(), kind: 'transfer', amount: r.amount, cur: (a && a.cur) || 'JPY', fx, date: stampOf(r.when), name: transferLabel(a, c), autoName: true, cat: '', acct: r.src, toAcct: S.acct, toAmount: r.amount, fee: 0, feeBy: '', notes: 'From a Wallet screenshot', labels: '', items: [], counts: [] })); continue; }
-      if (r.kind === 'transit') { const dk = dkey(r), v = S.days && S.days.get(dk), tag = S.trip && S.trip[dk]; d.txs.push(stamp({ ...base, ...(r.reimb ? { reimb: { co: rco, st: 'pending' } } : {}), name: tripLabel('Train', r.from, r.to), autoName: true, from: r.from, to: r.to, ...(tag ? { labels: joinTags([...parseTags(base.labels), 'Day Trip']) } : {}), ...(tag && v && v.far ? { loc: { la: Math.round(v.far.la * 100) / 100, lo: Math.round(v.far.lo * 100) / 100 } } : {}) })); }
+      if (r.kind === 'transit') { const dk = dkey(r), v = S.days && S.days.get(dk), tag = S.trip && S.trip[dk]; d.txs.push(stamp({ ...base, ...(r.reimb ? { reimb: { co: rco, st: 'pending' } } : {}), name: r.from ? tripLabel('Train', r.from, r.to) : `Train to ${r.to}`, autoName: true, ...(r.from ? { from: r.from, to: r.to } : {}), ...(tag ? { labels: joinTags([...parseTags(base.labels), 'Day Trip']) } : {}), ...(tag && v && v.far ? { loc: { la: Math.round(v.far.la * 100) / 100, lo: Math.round(v.far.lo * 100) / 100 } } : {}) })); }
+      else if (r.kind === 'bus') d.txs.push(stamp({ ...base, ...(r.reimb ? { reimb: { co: rco, st: 'pending' } } : {}), name: `Bus: ${r.place}`, autoName: true }));
       else if (r.split) { PEND.push(r); d.settings.walletCats[r.place] = r.cat; rememberPlace(d, r.place, r.merchant ? canonMerchant(d, r.merchant) : '', r.merchant ? String(r.branch || '').trim() : ''); }
       else { const mer = r.merchant ? canonMerchant(d, r.merchant) : '', br = mer ? String(r.branch || '').trim() : ''; r.newId = base.id; d.txs.push(stamp({ ...base, ...(r.reimb ? { reimb: { co: rco, st: 'pending' } } : {}), name: `Purchase: ${r.place}`, flag: 'review', ...(mer ? { merchant: mer } : {}), ...(br ? { branch: br } : {}) })); d.settings.walletCats[r.place] = r.cat; rememberPlace(d, r.place, mer, br); }
     }
