@@ -3145,7 +3145,7 @@ img.cimg { width: 100%; height: 100%; border-radius: inherit; object-fit: cover;
 
 .ovpart .ramt, .ovpart .ramt b{white-space:nowrap!important;word-break:normal!important;overflow-wrap:normal!important}
 
-.ovrow .collbody .rows.plain { margin: 0 0 var(--sp-2) var(--sp-10); margin-left: var(--sp-9); }
+.ovrow .collbody .rows.plain { margin: 0 0 var(--sp-2) var(--sp-10); padding-inline-start: var(--sp-5); border-inline-start: var(--bw-2) solid var(--rule); }
 
 /* v15.42: a holding is a 2 x 2 grid: [name | quantity] over [profit or loss | value (home value)] */
 .rows.plain > .row.hold.hold2, .row.hold.hold2{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,auto);grid-template-areas:"ic l1 r1" "ic l2 r2";column-gap:var(--sp-4);row-gap:var(--sp-1);align-items:baseline;text-align:left}
@@ -4261,27 +4261,21 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 
 .tr-coin { width: var(--box-34); height: var(--h-34); border-radius: 50%; color: var(--paper); font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex: none; }
 
-.tr-know { gap: var(--sp-4); font-size: var(--fz-13); color: var(--ink2); }
-
-.tr-know[hidden] { display: none; }
-
 .tr-amt { display: flex; flex-direction: column; }
 
 .tr-amt .two { display: contents; }
 
 .tr-amt .field { margin: 0; order: 2; }
 
- .tr-amt #f-conv2 { order: 5; display: flex; gap: var(--sp-4); }
+ .tr-amt #f-conv2 { order: 5; display: flex; flex-wrap: wrap; gap: var(--sp-4); }
+
+ .tr-amt #f-conv2 > * { flex: 1 1 40%; }
 
  .tr-amt #f-conv2[hidden] { display: none; }
 
 .tr-amt .two > label:first-child { order: 1; }
 
  .tr-amt #f-total { order: 3; }
-
-.trade2[data-know="total"] .tr-amt #f-total { order: 1; }
-
- .trade2[data-know="total"] .tr-amt .two > label:first-child { order: 3; }
 
 .tr-amt .field.derived input { background: var(--paper); font-weight: 600; }
 

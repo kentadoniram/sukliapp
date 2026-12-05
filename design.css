@@ -198,7 +198,6 @@ li.ohr,
 .msyear,
 .avgcard .avghead,
 .holdhead,
-.tr-know,
 .mktbar .mkthead { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); }
 
 /* ---- 3. Radius scale ---- (--r-s, --r-m, --r-l, --r-pill are defined in the palette block above) */
