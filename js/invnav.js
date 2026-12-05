@@ -2,7 +2,7 @@
 // the investment-only calendar and the per-platform transaction list.
 import { ACT, sheet, esc, ic } from './ui.js';
 import { button } from './components.js';
-import { inInvest, platOf } from './invest.js';
+import { inInvest, platOf, platformSummary } from './invest.js';
 import { get, factorFor, thisMonth, shiftMonth, daysInMonth, compact, accountMap, catMap, dayLabel, fmt, HOME } from './core.js';
 import { row, ui, syncMonth, monthSelect } from './screens.js';
 import { openTransfers, openFlows } from './xferview.js';
@@ -39,7 +39,7 @@ ACT['inv-plat'] = (el) => {
 // Overview: a quick way to switch platform without opening the Accounts list
 export const platformChoices = (db) => [...new Set([...db.accounts.filter((a) => !a.deleted && inInvest(a) && !a.invHidden && a.exchange).map((a) => platOf(a)), ...(db.settings.platforms || [])].filter(Boolean))].sort((x, y) => x.localeCompare(y));
 ACT['inv-platpick'] = () => {
-  const db = get(), cur = INV.plat, opts = platformChoices(db).map((x) => ({ value: x, label: x, group: '' }));
+  const db = get(), cur = INV.plat, sum = platformSummary(db), opts = platformChoices(db).map((x) => { const r = sum.get(x); return { value: x, label: x, group: '', big: true, ...(r ? { sub: `${r.n} asset${r.n === 1 ? '' : 's'}`, amt: r.total } : {}) }; });
   if (!opts.length) return;
   pickerList(opts, { title: 'Go to platform', value: cur, onPick: (v) => { if (v) setTimeout(() => ACT['inv-plat']({ dataset: { ex: v } }), 120); } });   // after the list's own history step has settled, so it cannot undo the switch
 };

@@ -35,7 +35,7 @@ with sync_playwright() as p:
     from invnavhelp import go_invest
     go_invest(pg, 'PlatOne'); pg.wait_for_timeout(500)
     ok('the platform name on its card is the switch', pg.locator('.plat-hero [data-act=inv-platpick]').count() == 1)
-    pg.click('[data-act=inv-platpick]'); pg.wait_for_timeout(300); pg.evaluate("[...document.querySelectorAll('.sheet:last-of-type button, .sheet:last-of-type [role=option]')].find(x=>x.textContent.trim()==='PlatTwo')?.click()"); pg.wait_for_timeout(700)
+    pg.click('[data-act=inv-platpick]'); pg.wait_for_timeout(300); pg.evaluate("[...document.querySelectorAll('.sheet:last-of-type button, .sheet:last-of-type [role=option]')].find(x=>x.textContent.trim().startsWith('PlatTwo'))?.click()"); pg.wait_for_timeout(700)
     ok('picking one opens that platform', 'PlatTwo' in pg.locator('.plat-hero').inner_text())
     # no native selects, no Home pop-in
     pg.goto('http://localhost:8123/#/home'); pg.wait_for_timeout(900)

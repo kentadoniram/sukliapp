@@ -14,7 +14,7 @@ export function openTradeReview() {
   const s = sheet('<div id="trv"></div>', { title: 'Review Imported Trades', wide: true }), root = s.el.querySelector('#trv');
   let show = 'todo';
   const draw = () => {
-    const db = get(), all = rebuiltList(db), todo = all.filter((t) => !t.trade.ok), kept = all.filter((t) => t.trade.ok), book = tradeBook(db.txs);
+    const db = get(), all = rebuiltList(db), todo = all.filter((t) => !t.trade.ok), kept = all.filter((t) => t.trade.ok), book = tradeBook(db.txs, db.accounts);
     const gain = new Map(book.realized.map((r) => [r.id, r.gain])), nm = (id) => { const a = db.accounts.find((x) => x.id === id); return a ? a.name : '?'; };
     const list = (show === 'todo' ? todo : kept).slice().sort((x, y) => (x.date < y.date ? 1 : -1));
     const what = (t) => { const x = t.trade, c = (id) => (db.accounts.find((a) => a.id === id) || {}).cur || ''; return x.side === 'buy' ? `Buy ${x.qty} ${c(x.asset)}` : x.side === 'sell' ? `Sell ${x.qty} ${c(x.asset)}` : `Convert ${x.qty} ${c(x.asset)} to ${x.qty2} ${c(x.asset2)}`; };

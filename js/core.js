@@ -84,6 +84,13 @@ export const toRaw = (x, cur) => Math.round(r9(x) * Math.pow(10, unitDec(cur)));
 export const fromRaw = (n, cur) => r9(n / Math.pow(10, unitDec(cur)));
 export const qtyR = (x) => r9(x);   // saved amounts keep all 9 decimals whatever the coin, so "All" can never leave dust behind (older balances may have more digits than the coin's own unit)
 export const exactAmt = (n) => { const t = Math.abs(n) < 5e-10 ? '0' : (+n).toFixed(9); return t.includes('.') ? t.replace(/\.?0+$/, '') : t; };
+// A very small amount, compactly: 0.000001 is written 0.0₍₄₎1, meaning "0.0, then 4 more zeros, then the digits" (display only).
+const SUB = '₀₁₂₃₄₅₆₇₈₉', subNum = (n) => '₍' + String(n).split('').map((d) => SUB[+d]).join('') + '₎';
+export function tinyText(abs, sig = 4) {
+  if (!(abs > 0) || abs >= 0.01) return null;
+  const [m, e] = abs.toExponential(sig - 1).split('e'), digits = m.replace('.', '').replace(/0+$/, '') || '0', zeros = -(+e) - 1;
+  return zeros >= 4 ? `0.0${subNum(zeros - 1)}${digits}` : `0.${'0'.repeat(zeros)}${digits}`;
+}
 export function fmt(n, cur = BASE, opts = {}) {
   const c = CUR[cur] || { sym: cur + ' ', dec: 2 };
   const hide = priv.on && !opts.force;
@@ -92,6 +99,7 @@ export function fmt(n, cur = BASE, opts = {}) {
   const full = !!opts.full || !!(state && state.settings && state.settings.coinFull);   // Settings can show coins in full precision; the default is 2 decimals everywhere
   const dec = opts.round ? 0 : opts.dp2 ? 2 : full ? c.dec : Math.min(c.dec, 2);      // display only: stored numbers and calculations keep their full precision
   let abs = Math.abs(n || 0);
+  if (!full && !opts.round && CRYPTO.includes(cur) && abs > 0 && abs < 0.01) return (n < 0 ? '−' : opts.sign ? '+' : '') + c.sym + tinyText(abs);   // coins: a tiny amount is written compactly, not as 0.00
   if (opts.cut2 && dec >= 2) abs = Math.trunc(abs * 100 + 1e-7) / 100;   // list view only: show at most 2 decimals (cut, not rounded); stored value is untouched
   const s = abs.toLocaleString('en-US', { minimumFractionDigits: Math.min(dec, 2), maximumFractionDigits: full && !opts.cut2 && !opts.dp2 && CRYPTO.includes(cur) ? Math.max(dec, unitDec(cur)) : dec });   // coins keep up to 8 decimals, no trailing zeros past 2
   const sign = n < 0 && abs >= Math.pow(10, -dec) / 2 ? '−' : (opts.sign && n > 0 ? '+' : '');
@@ -99,7 +107,7 @@ export function fmt(n, cur = BASE, opts = {}) {
 }
 
 // a coin quantity as text: 2 decimals by default, up to 8 when Settings asks for full precision (display only)
-export const qtyText = (n) => (+n || 0).toLocaleString('en-US', { maximumFractionDigits: state && state.settings && state.settings.coinFull ? 8 : 2 });
+export const qtyText = (n) => (state && state.settings && state.settings.coinFull ? null : tinyText(Math.abs(+n || 0)) && ((+n < 0 ? '−' : '') + tinyText(Math.abs(+n)))) || (+n || 0).toLocaleString('en-US', { maximumFractionDigits: state && state.settings && state.settings.coinFull ? 8 : 2 });
 
 // short money for tight places (calendar cells): 1.2k, 85k, 1.3M
 export function compact(n, cur = BASE) {

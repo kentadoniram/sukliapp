@@ -91,7 +91,7 @@ export function buyCheck(db, amount, debtRows = []) {
   // 4 past swings: your own sells and what is below cost now
   let swing = { loss: 0, lossN: 0, gain: 0, below: 0 };
   try {
-    const book = tradeBook(db.txs), accts = live(db.accounts);
+    const book = tradeBook(db.txs, db.accounts), accts = live(db.accounts);
     for (const x of book.realized) { if (x.gain < 0) { swing.loss += -x.gain * (homeFx(db, 'USD') ? 1 : 1); swing.lossN++; } else swing.gain += x.gain; }
     const rows = tokenPerformance(db, book, accts, HOME) || [];
     swing.below = rows.filter((r) => r.unreal < 0).reduce((s, r) => s - r.unreal, 0);

@@ -4,10 +4,12 @@
 //   sell     asset = holding sold,   qty = units, valueHome = proceeds
 //   convert  asset = coin given,     qty given;  asset2 = coin received, qty2 received; valueHome = worth of what was received
 // Only units bought through trades have a known cost; what you held before Sukli has none, so it never inflates a gain.
-export function tradeBook(txs) {
+export function tradeBook(txs, accts = []) {
   const pos = new Map(), realized = [];
   const P = (id) => { if (!pos.has(id)) pos.set(id, { qty: 0, cost: 0, paid: {} }); return pos.get(id); };
   const addPaid = (p, cur, amt) => { if (cur && amt > 0) p.paid[cur] = (p.paid[cur] || 0) + amt; };
+  // what you told Sukli you paid for the coins an account started with counts as its first purchase, so selling them at a loss (or a gain) is worked out too
+  for (const a of accts) if (!a.deleted && a.costHome > 0 && a.open > 0) { const p = P(a.id); p.qty += a.open; p.cost += a.costHome; }
   const list = txs.filter((t) => !t.deleted && t.trade).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
   const sellOut = (t, id, qty, proceeds, fee) => {
     const p = P(id), known = Math.min(qty, p.qty), avg = p.qty > 0 ? p.cost / p.qty : 0, share = qty > 0 ? known / qty : 0;
@@ -29,13 +31,13 @@ export function tradeBook(txs) {
 // Quantity, price and total (or, for a swap, give, get and rate) describe one trade: any two give the third.
 //   order = the fields the person typed, oldest first; the two typed last are the ones believed, the remaining field is worked out.
 export const TRIO = { trade: ['qty', 'price', 'total'], swap: ['qty', 'qty2', 'rate'] };
-export function fillMissing(kind, v, order) {
+export function fillMissing(kind, v, order, baseIsGive = false) {
   const trio = TRIO[kind], pick = order.filter((k) => trio.includes(k) && v[k] > 0).slice(-2);
   if (pick.length < 2) return null;
   const want = trio.find((k) => !pick.includes(k)), x = (k) => v[k];
   const val = kind === 'trade'
     ? { total: () => x('qty') * x('price'), price: () => x('total') / x('qty'), qty: () => x('total') / x('price') }[want]()
-    : { rate: () => x('qty') / x('qty2'), qty2: () => x('qty') / x('rate'), qty: () => x('qty2') * x('rate') }[want]();
+    : (baseIsGive ? { rate: () => x('qty2') / x('qty'), qty2: () => x('qty') * x('rate'), qty: () => x('qty2') / x('rate') } : { rate: () => x('qty') / x('qty2'), qty2: () => x('qty') / x('rate'), qty: () => x('qty2') * x('rate') })[want]();
   return Number.isFinite(val) && val > 0 ? { key: want, value: val } : null;
 }
 
@@ -51,4 +53,14 @@ export function futBook(txs) {
     else { p.qty = Math.max(0, p.qty - x.qty); if (p.qty < 1e-12) { p.qty = 0; p.entry = 0; } closed.push({ id: t.id, date: t.date, acct: t.acct, sym: x.sym, dir: x.dir, qty: x.qty, pnl: x.pnl, fee: x.fee || 0 }); }
   }
   return { pos, closed, open: [...pos.values()].filter((p) => p.qty > 0), realized: closed.reduce((s, c) => s + c.pnl - c.fee, 0) };
+}
+
+// How a pair is quoted everywhere (Buy, Sell and Convert): 1 coin = N stablecoin, never the reverse.
+//   The stablecoin (or the dollar) is the quote; with no stablecoin, or two of them, the dearer coin is the base (so the price reads 1 BTC = 15 ETH, not 1 ETH = 0.07 BTC).
+export const STABLES = ['USDT', 'USDC', 'USD'];   // quote coins, most preferred first
+export function pairBase(giveCur, getCur, giveRate = 0, getRate = 0) {
+  const gs = STABLES.includes(giveCur), ts = STABLES.includes(getCur);
+  if (gs !== ts) return ts ? 'give' : 'get';
+  if (gs && ts) return STABLES.indexOf(giveCur) > STABLES.indexOf(getCur) ? 'give' : 'get';
+  return getRate > giveRate ? 'get' : 'give';
 }

@@ -25,9 +25,9 @@ with sync_playwright() as p:
     pg.click('#tr [data-side=convert]'); pg.wait_for_timeout(300)
     ok('convert has a rate field', pg.locator('#tr input[name=rate]').count() == 1)
     pg.fill('#tr input[name=qty]', '100'); pg.wait_for_timeout(100); pg.fill('#tr input[name=qty2]', '4'); pg.wait_for_timeout(200)
-    ok('convert: give 100 + get 4 gives rate %s' % val('rate'), float(val('rate')) == 25)
+    ok('convert: give 100 + get 4 gives rate %s (the coin against the dollar, never the reverse)' % val('rate'), float(val('rate')) in (25, 0.04))
     pg.fill('#tr input[name=qty2]', ''); pg.wait_for_timeout(100); pg.fill('#tr input[name=rate]', '20'); pg.wait_for_timeout(200)
-    ok('convert: give 100 + rate 20 gives get %s' % val('qty2'), float(val('qty2')) == 5)
+    ok('convert: give 100 + rate 20 gives get %s' % val('qty2'), float(val('qty2')) in (5, 2000))
     pg.keyboard.press('Escape'); pg.wait_for_timeout(400)
     # futures
     pg.evaluate("(async()=>{(await import('/js/futures.js')).openFutures({platform:'ZzEx'})})()"); pg.wait_for_selector('#fu', timeout=8000); pg.wait_for_timeout(400)

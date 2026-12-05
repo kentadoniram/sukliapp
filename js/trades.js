@@ -14,6 +14,7 @@ import { priceDay } from './timezone.js';
 import { TOP_TOKENS, ensureAsset, ensureUsdt } from './tokens.js';
 import { openDatePicker } from './datepicker.js';
 import { tradeFacts } from './tradefacts.js';
+import { pairBase } from './tradecalc.js';
 
 import { bgStyle } from './dyn.js';
 const money = (n, cur = HOME) => fmt(n, cur);
@@ -106,7 +107,7 @@ export function openTrade(pre = {}) {
     { const a = acct(f.asset.value); if (a && (exchangeOf(a) || '') !== f.plat.value) { f.plat.value = exchangeOf(a) || ''; fillAsset(a.id); fillCash(); sync(''); return; } }
     fillCash(f.cash.value); });
   // the price fills itself from your last price or the live price (until you type your own); it never replaces what you typed
-  let priceTouched = false, derived = '';
+  let priceTouched = false, derived = '', swapBase = '', swapQuote = '';
   const typed = [];   // the amount fields you typed in, oldest first
   const sig = (n) => +Number(n).toPrecision(10);
   const autoPrice = () => { if (priceTouched || side === 'convert') return; const a0 = acct(f.asset.value), c0 = acct(f.cash.value); if (!a0 || !c0) return; const ra = rateFor(db, a0.cur), rc = rateFor(db, c0.cur);
@@ -131,8 +132,8 @@ export function openTrade(pre = {}) {
     const go = $('.tr-go'), qs = q > 0 ? `${shortQty(q)} ` : '', tot = num(f.total.value), q2 = num(f.qty2.value);
     go.textContent = old ? 'Save changes' : conv ? `Convert ${qs}${a ? a.cur : ''}${b2 ? ` to ${b2.cur}` : ''}` : `${SIDEWORD[side]} ${qs}${a ? a.cur : ''}`;
     f.querySelectorAll('.t1seg').forEach((g) => { const vis = [...g.querySelectorAll('.t1s-slot')].filter((x) => !x.hidden), i = vis.findIndex((x) => x.classList.contains('on')); g.dataset.sel = String(i); g.style.setProperty('--n', String(vis.length)); g.style.setProperty('--sel', String(Math.max(0, i))); });
-    $('#tr-sum').textContent = conv ? (q > 0 && q2 > 0 ? `1 ${b2.cur} = ${shortQty(r6(q / q2))} ${a.cur}${fee > 0 ? ` · fee ${shortQty(r6(fee))} ${fcur}` : ''}` : '')
-      : tot > 0 && c ? `${cc === HOME ? '' : 'About '}${money(tot * (homeFx(db, cc) || 0) || tot, cc === HOME ? cc : HOME)} · ${side === 'buy' ? 'average cost updates after you record' : 'profit is worked out by average cost'}` : '';
+    $('#tr-sum').textContent = conv ? (q > 0 && q2 > 0 ? `1 ${swapBase || b2.cur} = ${shortQty(r6(swapBase === a.cur ? q2 / q : q / q2))} ${swapQuote || a.cur}${fee > 0 ? ` · fee ${shortQty(r6(fee))} ${fcur}` : ''}` : '')
+      : tot > 0 && c ? `${num(f.price.value) > 0 && a ? `1 ${a.cur} = ${shortQty(r6(num(f.price.value)))} ${c.cur} · ` : ''}${cc === HOME ? '' : 'About '}${money(tot * (homeFx(db, cc) || 0) || tot, cc === HOME ? cc : HOME)} · ${side === 'buy' ? 'average cost updates after you record' : 'profit is worked out by average cost'}` : '';
   };
   const openCoinPicker = (target) => {
     const cp = f.plat.value, isB = target === 'asset2', pool = isB ? hold.filter((x) => x.id !== f.asset.value) : hold, wOrd = (x, y) => rankW(walletOf(x) || 'Spot') - rankW(walletOf(y) || 'Spot') || x.cur.localeCompare(y.cur), here = pool.filter((x) => (exchangeOf(x) || '') === cp).sort(wOrd), others = pool.filter((x) => (exchangeOf(x) || '') !== cp).sort((x, y) => (exchangeOf(x) || '').localeCompare(exchangeOf(y) || '') || wOrd(x, y));
@@ -176,14 +177,15 @@ export function openTrade(pre = {}) {
     placePair();
     // Quantity, price and total are three views of one trade: type any two and the third follows (the two typed last win; the live price stands in for a price you have not typed)
     if (['qty', 'price', 'total', 'qty2', 'rate'].includes(from)) { const i = typed.indexOf(from); if (i >= 0) typed.splice(i, 1); if (num(f[from].value) > 0) typed.push(from); }
-    { const cv = side === 'convert', trio = cv ? ['qty', 'qty2', 'rate'] : ['qty', 'price', 'total'], pick = typed.filter((k) => trio.includes(k)).slice(-2);
+    { const cv = side === 'convert', ga0 = acct(f.asset.value), gb0 = acct(f.asset2.value), bg = cv && ga0 && gb0 ? pairBase(ga0.cur, gb0.cur, rateFor(db, ga0.cur) || 0, rateFor(db, gb0.cur) || 0) === 'give' : false, trio = cv ? ['qty', 'qty2', 'rate'] : ['qty', 'price', 'total'], pick = typed.filter((k) => trio.includes(k)).slice(-2);
       priceTouched = typed.includes('price');
       if (!cv && !priceTouched && !(typed.includes('qty') && typed.includes('total'))) autoPrice();
       if (!cv && pick.length < 2 && !pick.includes('price') && num(f.price.value) > 0) pick.push('price');
       derived = pick.length === 2 ? trio.find((k) => !pick.includes(k)) : '';
       const v = (k) => num(f[k].value), put = (k, x) => { if (k !== from && x > 0 && isFinite(x)) { f[k].value = String(k === 'total' ? r6(x) : sig(x)); if (k === 'price' || k === 'rate') f[k].dataset.auto = '1'; } };
       if (derived === 'total') put('total', v('qty') * v('price')); else if (derived === 'price' && v('qty') > 0) put('price', v('total') / v('qty')); else if (derived === 'qty' && v('price') > 0) put('qty', v('total') / v('price'));
-      else if (derived === 'rate' && v('qty2') > 0) put('rate', v('qty') / v('qty2')); else if (derived === 'qty2' && v('rate') > 0) put('qty2', v('qty') / v('rate')); else if (derived === 'qty' && cv && v('rate') > 0) put('qty', v('qty2') * v('rate'));
+      else if (derived === 'rate' && v('qty') > 0 && v('qty2') > 0) put('rate', bg ? v('qty2') / v('qty') : v('qty') / v('qty2')); else if (derived === 'qty2' && v('rate') > 0) put('qty2', bg ? v('qty') * v('rate') : v('qty') / v('rate')); else if (derived === 'qty' && cv && v('rate') > 0) put('qty', bg ? v('qty2') / v('rate') : v('qty2') * v('rate'));
+      swapBase = cv && ga0 && gb0 ? (bg ? ga0.cur : gb0.cur) : ''; swapQuote = cv && ga0 && gb0 ? (bg ? gb0.cur : ga0.cur) : '';
     }
     const q = num(f.qty.value), a = acct(f.asset.value), c = acct(f.cash.value), conv = side === 'convert';
     s.el.querySelector('#f-conv').hidden = !conv; s.el.querySelector('#f-cash').hidden = false; s.el.querySelector('#f-price').hidden = conv; s.el.querySelector('#f-total').hidden = conv;
@@ -193,7 +195,7 @@ export function openTrade(pre = {}) {
     $s('#l-total').textContent = `${side === 'buy' ? 'Total Paid' : 'Total Received'} (${cc})`;
     $s('#l-qty').textContent = `Quantity (${a ? a.cur : 'coin'})`;
     $s('#l-price').textContent = `Price (${cc})`;
-    $s('#l-qty2').textContent = `Quantity (${b2 ? b2.cur : 'coin'})`; $s('#l-rate').textContent = `Rate (${a ? a.cur : 'coin'} per ${b2 ? b2.cur : 'coin'})`;
+    $s('#l-qty2').textContent = `Quantity (${b2 ? b2.cur : 'coin'})`; $s('#l-rate').textContent = swapBase ? `Price (${swapQuote} per ${swapBase})` : 'Price';
     $s('#f-conv2').hidden = !conv;
     $s('#pair').textContent = a ? (conv ? (b2 ? `${a.cur}/${b2.cur}  ·  you give ${a.cur} and receive ${b2.cur}` : '') : `${a.cur}/${cc}  ·  ${side === 'buy' ? 'buying' : 'selling'} ${a.cur} ${side === 'buy' ? 'with' : 'for'} ${cc}`) : '';
     { const slot = $s(conv ? (t1 ? '#slot-fee' : '#slot-b') : '#slot-a'), box = $s('#f-cash'); if (box.parentNode !== slot) slot.appendChild(box); }   // when converting, "Pay the fee from" comes last, under the fee
@@ -210,7 +212,7 @@ export function openTrade(pre = {}) {
       const payer = side === 'buy' ? (c && c.cur) : (a && a.cur), other = want.find((x) => x !== payer) || payer, mk = f.querySelector('[data-resp=maker]'), tk = f.querySelector('[data-resp=taker]');
       mk.dataset.cur = payer || ''; tk.dataset.cur = other || ''; const isMaker = fi.value === payer || payer === other; const ot = f.querySelector('[data-resp=other]'), mOn = !feeOther && isMaker, tOn = !feeOther && !isMaker; mk.classList.toggle('on', mOn); tk.classList.toggle('on', tOn); ot.classList.toggle('on', feeOther); mk.setAttribute('aria-pressed', String(mOn)); tk.setAttribute('aria-pressed', String(tOn)); ot.setAttribute('aria-pressed', String(feeOther)); }
     f.querySelectorAll('[data-side]').forEach((b) => b.classList.toggle('on', b.dataset.side === side));
-    const fcur = (fa && fa.cur) || f.feeIn.value || (c && c.cur), fee = f.feeMode.value === 'none' ? 0 : f.feeMode.value === 'pct' ? ((fcur === (a && a.cur) ? q : (num(f.total.value) || 0)) * num(f.fee.value)) / 100 : num(f.fee.value); s.el.querySelector('#tr-sum').textContent = conv ? `${q || 0} ${a ? a.cur : ''} becomes ${num(f.qty2.value) || 0} ${acct(f.asset2.value) ? acct(f.asset2.value).cur : ''}.${fee ? ` Fee ${money(fee, fcur)} is saved as a financial loss.` : ''}` : (q && num(f.total.value) ? `${side === 'buy' ? 'Buy' : 'Sell'} ${q} ${a ? a.cur : ''} for ${money(num(f.total.value), c ? c.cur : HOME)}.${fee ? ` The fee of ${money(fee, fcur)} is saved separately as a financial loss.` : ''} This is not counted as spending.` : '');
+    const fcur = (fa && fa.cur) || f.feeIn.value || (c && c.cur), fee = f.feeMode.value === 'none' ? 0 : f.feeMode.value === 'pct' ? ((fcur === (a && a.cur) ? q : (num(f.total.value) || 0)) * num(f.fee.value)) / 100 : num(f.fee.value); s.el.querySelector('#tr-sum').textContent = conv ? `${q || 0} ${a ? a.cur : ''} becomes ${num(f.qty2.value) || 0} ${acct(f.asset2.value) ? acct(f.asset2.value).cur : ''}.${num(f.rate.value) > 0 && swapBase ? ` 1 ${swapBase} = ${sig(num(f.rate.value)).toLocaleString('en-US')} ${swapQuote}.` : ''}${fee ? ` Fee ${money(fee, fcur)} is saved as a financial loss.` : ''}` : (q && num(f.total.value) ? `${side === 'buy' ? 'Buy' : 'Sell'} ${q} ${a ? a.cur : ''} for ${money(num(f.total.value), c ? c.cur : HOME)}.${num(f.price.value) > 0 && a && c ? ` 1 ${a.cur} = ${sig(num(f.price.value)).toLocaleString('en-US')} ${c.cur}.` : ''}${fee ? ` The fee of ${money(fee, fcur)} is saved separately as a financial loss.` : ''} This is not counted as spending.` : '');
     { const fc = s.el.querySelector('#feecalc'), pctOn = f.feeMode.value === 'pct' && fee > 0, base = fcur === (a && a.cur) ? q : (num(f.total.value) || 0);   // shows what the percentage comes to, in the fee coin
       fc.hidden = !pctOn; fc.textContent = pctOn ? `${num(f.fee.value)}% of ${exactAmt(base)} ${fcur || ''} = ${exactAmt(fee)} ${fcur || ''}` : ''; }
     if (t1) t1Refresh(from, { a, c, b2, conv, q, fee, fcur, cc });

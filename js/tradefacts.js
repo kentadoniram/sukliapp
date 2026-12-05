@@ -1,17 +1,20 @@
 // What a recorded trade was, worked out only from the numbers saved with it (the price, the quantities, the value in HOME at that time and the
 // fee), so a trade always reads the same later, whatever today's rates are. Used by the trade detail window and the one-line summary in lists.
-import { fmt, HOME, qtyText } from './core.js';
+import { fmt, HOME, qtyText, rateFor, tinyText } from './core.js';
+import { pairBase } from './tradecalc.js';
 
 const qty = (n, cur) => `${qtyText(n)} ${cur}`;
-const unit = (n) => (+n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: Math.abs(n) < 1 ? 8 : 2 });
+const unit = (n) => (Math.abs(+n) > 0 && Math.abs(+n) < 0.01 ? tinyText(Math.abs(+n)) : (+n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: Math.abs(n) < 1 ? 8 : 2 }));
 export function tradeFacts(db, t) {
   const x = t && t.trade; if (!x) return null;
   const A = new Map(db.accounts.map((a) => [a.id, a])), a = A.get(x.asset), b = x.asset2 ? A.get(x.asset2) : null, ac = a ? a.cur : '?', bc = b ? b.cur : '';
   const conv = x.side === 'convert', buy = x.side === 'buy', paidCur = x.paidCur || ac, paidAmt = x.paidAmt != null ? x.paidAmt : 0;
   const side = conv ? 'Convert' : buy ? 'Buy' : 'Sell';
   // filled price: what one unit of the asset cost or sold for (for a convert: how much of the other coin one unit bought)
-  const price = conv ? (x.qty > 0 ? x.qty2 / x.qty : 0) : (x.qty > 0 ? paidAmt / x.qty : 0);
-  const priceText = conv ? `1 ${ac} = ${unit(price)} ${bc}` : `1 ${ac} = ${unit(price)} ${paidCur}`;
+  // always the coin against the stablecoin (1 BTC = 45,000 USDT), never the reverse
+  const baseGive = conv ? pairBase(ac, bc, rateFor(db, ac) || 0, rateFor(db, bc) || 0) === 'give' : true;
+  const price = conv ? (baseGive ? (x.qty > 0 ? x.qty2 / x.qty : 0) : (x.qty2 > 0 ? x.qty / x.qty2 : 0)) : (x.qty > 0 ? paidAmt / x.qty : 0);
+  const priceText = conv ? (baseGive ? `1 ${ac} = ${unit(price)} ${bc}` : `1 ${bc} = ${unit(price)} ${ac}`) : `1 ${ac} = ${unit(price)} ${paidCur}`;
   const qtyText = conv ? `${qty(x.qty, ac)} → ${qty(x.qty2, bc)}` : `${buy ? '+' : '−'}${qty(x.qty, ac)}`;
   const valueCur = conv ? ac : paidCur, valueAmt = conv ? x.qty : paidAmt, home = +x.valueHome || 0;
   const rate = valueAmt > 0 ? home / valueAmt : 0;   // HOME per one unit of the currency the value is in, as saved with the trade

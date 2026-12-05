@@ -16,7 +16,7 @@ with sync_playwright() as p:
     ok('hero text laid out', pg.evaluate("getComputedStyle(document.querySelector('.nwmain, .inv-card .sc-front')).display")=='grid')
     pg.click('[data-act=inv-new]'); pg.click('[data-k=coin]'); pg.wait_for_selector('#ic')
     print(pg.locator('.chip.plat b').count(), repr(pg.inner_text('.platlist')[:80])); ok('platform chips bold with history first', pg.locator('.chip.plat b').count()>5 and 'You used' in pg.inner_text('.platlist'))
-    pg.locator('.chip.plat', has_text='Moomoo').click(); ok('chip fills platform', pg.input_value('#ic [name=ex]')=='Moomoo')
+    pg.evaluate("document.querySelectorAll('#ic details.needmore').forEach(d=>d.open=true)"); pg.locator('.chip.plat', has_text='Moomoo').click(); ok('chip fills platform', pg.input_value('#ic [name=ex]')=='Moomoo')
     choose(pg,'#ic [name=type]',value='stock'); pg.fill('#ic [name=coin]','NVDA'); choose(pg,'#ic [name=market]',value='NASDAQ'); choose(pg,'#ic [name=quote]',value='PHP'); pg.fill('#ic [name=price]','7000'); pg.fill('#ic [name=amt]','2')
     pg.click('#ic button:text-is("Add asset")'); pg.wait_for_timeout(700)
     # set price twice -> history

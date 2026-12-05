@@ -27,7 +27,7 @@ with sync_playwright() as p:
     pg.evaluate("async()=>{const m=await import('/js/invest.js');m.addAsset({})}"); pg.wait_for_selector('form input[name=coin]'); pg.wait_for_timeout(300)
     for n in ['type','coin','name','market','quote','price','cg','wallet']:
         ok('add asset has %s'%n, pg.locator('form [name=%s]'%n).count()>=1)
-    ok('ticker required and upper-case styled', pg.get_attribute('form input[name=coin]','required') is not None and 'uppercase' in (pg.get_attribute('form input[name=coin]','style') or ''))
+    ok('ticker required and upper-case styled', pg.get_attribute('form input[name=coin]','required') is not None and pg.get_attribute('form input[name=coin]','autocapitalize') == 'characters' and not pg.get_attribute('form input[name=coin]','style'))
     ok('rows keep their ids', pg.locator('#walf,#mk,#cgf').count()==3 and pg.locator('#cg-h').count()==1)
     clear(pg)
     pg.evaluate("async()=>{const m=await import('/js/invest.js');m.openIncome({})}"); pg.wait_for_timeout(500)

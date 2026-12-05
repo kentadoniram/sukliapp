@@ -1266,6 +1266,12 @@ html.kb .scrim { inset: auto; left: 0; right: 0; top: var(--vvt, 0px); height: v
 
 .row.pk-opt.on strong{font-weight:700}
 
+.row.pk-opt.lg { grid-template-columns: 1fr auto auto; gap: var(--sp-4); }
+
+.row.pk-opt.lg strong { font-size: var(--fz-18); }
+
+.row.pk-opt.lg .ramt { font-size: var(--fz-16); }
+
 .row.pk-opt:active{background:var(--tint, var(--grey-a18))}
 
 .pkbtn:focus{outline:none}
