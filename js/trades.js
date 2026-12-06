@@ -122,7 +122,7 @@ export function openTrade(pre = {}) {
     const pbH = `<span class="tr-pico" aria-hidden="true">${esc((plat || '?')[0].toUpperCase())}</span><span class="tr-pn"><b>${esc(plat || 'No platform')}</b>${plat ? ` <span>· ${esc(wl)} wallet</span>` : ''}</span><em>Change</em>`; { const pb = $('#tr-platbar'); if (pb._h !== pbH) { pb._h = pbH; pb.innerHTML = pbH; } }   // only repaint when it changed, so a tap that starts while a field blurs is not lost
     const T = (id, on, cap, html) => { $(`#tslot-${id}`).hidden = !on; if (on) { $(`#cap-${id}`).textContent = cap; const tl = $(`#tile-${id}`); if (tl._h !== html) { tl._h = html; tl.innerHTML = html; } } };
     const heldOn = (x) => `You hold ${shortQty(bals.get(x.id) || 0)} on ${exchangeOf(x) || 'this account'}`;
-    T('a', !!a, conv ? 'YOU SEND' : side === 'buy' ? 'YOU GET' : 'YOU SELL', a ? tileHtml(a.cur, a.cur, conv ? `Balance ${shortQty(bals.get(a.id) || 0)}` : heldOn(a)) : '');
+    T('a', !!a, conv ? 'YOU SEND' : side === 'buy' ? 'YOU BUY' : 'YOU SELL', a ? tileHtml(a.cur, a.cur, conv ? `Balance ${shortQty(bals.get(a.id) || 0)}` : heldOn(a)) : '');
     T('b', conv && !!b2, 'YOU RECEIVE', b2 ? tileHtml(b2.cur, b2.cur, heldOn(b2)) : '');
     T('c', !conv && !!c, side === 'buy' ? 'YOU PAY WITH' : 'YOU GET PAID IN', c ? tileHtml(c.cur, `${c.cur} · ${walletOf(c) || typeNames[c.type] || 'Account'}`, `Balance ${shortQty(bals.get(c.id) || 0)}`) : '');
     { const dk = conv ? '' : derived; f.querySelectorAll('.field').forEach((x) => x.classList.toggle('derived', !!dk && x.querySelector(`[name=${dk}]`) !== null)); if (conv) { const r = f.rate.closest('label'); if (r) r.classList.toggle('derived', derived === 'rate'); } }
@@ -135,27 +135,36 @@ export function openTrade(pre = {}) {
     $('#tr-sum').textContent = conv ? (q > 0 && q2 > 0 ? `1 ${swapBase || b2.cur} = ${shortQty(r6(swapBase === a.cur ? q2 / q : q / q2))} ${swapQuote || a.cur}${fee > 0 ? ` · fee ${shortQty(r6(fee))} ${fcur}` : ''}` : '')
       : tot > 0 && c ? `${num(f.price.value) > 0 && a ? `1 ${a.cur} = ${shortQty(r6(num(f.price.value)))} ${c.cur} · ` : ''}${cc === HOME ? '' : 'About '}${money(tot * (homeFx(db, cc) || 0) || tot, cc === HOME ? cc : HOME)} · ${side === 'buy' ? 'average cost updates after you record' : 'profit is worked out by average cost'}` : '';
   };
+  // one picker for the coin (Get / Sell), the coin you convert into, and the account the money comes from or goes to: the platform you are on is open at the top,
+  // the rest sits in folds (any fold that holds the current choice starts open), and a search opens what matches
   const openCoinPicker = (target) => {
-    const cp = f.plat.value, isB = target === 'asset2', pool = isB ? hold.filter((x) => x.id !== f.asset.value) : hold, wOrd = (x, y) => rankW(walletOf(x) || 'Spot') - rankW(walletOf(y) || 'Spot') || x.cur.localeCompare(y.cur), here = pool.filter((x) => (exchangeOf(x) || '') === cp).sort(wOrd), others = pool.filter((x) => (exchangeOf(x) || '') !== cp).sort((x, y) => (exchangeOf(x) || '').localeCompare(exchangeOf(y) || '') || wOrd(x, y));
-    const row = (x, sub) => button({ html: `${coinBadge(x.cur)}<span class="tr-tt"><b>${esc(x.cur)}</b><small>${esc(sub)}</small></span><span class="tr-bal"><b>${shortQty(bals.get(x.id) || 0)}</b><small>≈ ${money((bals.get(x.id) || 0) * (homeFx(db, x.cur) || 0))}</small></span>`, kind: 'plain', cls: `tr-prow${x.id === f[target].value ? ' on' : ''}`, attr: { 'data-v': x.id, 'data-q': `${x.cur} ${assetName(x)} ${exchangeOf(x) || ''}`.toLowerCase() } });
-    const have = new Set(holdFor(cp).map((x) => x.cur)), tops = isB || !cp ? [] : TOP_TOKENS.filter((t) => !have.has(t.c));
+    const cp = f.plat.value, isB = target === 'asset2', isC = target === 'cash', here0 = (x) => (exchangeOf(x) || '') === cp, pool = isC ? cash : isB ? hold.filter((x) => x.id !== f.asset.value) : hold, cur = f[target].value;
+    const wOrd = (x, y) => rankW(walletOf(x) || 'Spot') - rankW(walletOf(y) || 'Spot') || x.cur.localeCompare(y.cur), byPlat = (x, y) => (exchangeOf(x) || '').localeCompare(exchangeOf(y) || '') || wOrd(x, y);
+    const here = pool.filter((x) => inInvest(x) && here0(x)).sort(wOrd), others = pool.filter((x) => inInvest(x) && !here0(x)).sort(byPlat), bank = isC ? pool.filter((x) => !inInvest(x)).sort((x, y) => (x.cur === HOME ? 0 : 1) - (y.cur === HOME ? 0 : 1) || x.cur.localeCompare(y.cur) || (x.name || '').localeCompare(y.name || '')) : [];
+    const row = (x, sub) => { const b = bals.get(x.id) || 0, fiat = isC && !inInvest(x), home = money(b * (homeFx(db, x.cur) || 0));
+      return button({ html: `${coinBadge(x.cur)}<span class="tr-tt"><b>${esc(fiat ? x.name || x.cur : x.cur)}</b><small>${esc(sub)}</small></span><span class="tr-bal"><b>${fiat ? money(b, x.cur) : shortQty(b)}</b><small>${fiat && x.cur === HOME ? '' : `≈ ${home}`}</small></span>`, kind: 'plain', cls: `tr-prow${x.id === cur ? ' on' : ''}`, attr: { 'data-v': x.id, 'data-q': `${x.cur} ${x.name || ''} ${assetName(x)} ${exchangeOf(x) || ''} ${typeNames[x.type] || ''}`.toLowerCase() } }); };
+    const have = new Set(holdFor(cp).map((x) => x.cur)), tops = isB || isC || !cp ? [] : TOP_TOKENS.filter((t) => !have.has(t.c));
     const oPlats = [...new Set(others.map((x) => exchangeOf(x) || 'No platform'))];
-    const ps = sheet(`<div class="trade2 tr-pick"><label class="tr-search"><span aria-hidden="true">⌕</span><input type="search" placeholder="Search coin or ticker" autocomplete="off" aria-label="Search coin or ticker"></label>
-      ${here.length ? `<div class="tr-psec"><div class="tr-ph"><span class="tr-pico">${esc((cp || '?')[0].toUpperCase())}</span><b>On ${esc(cp || 'this platform')}</b><span>· what you hold here</span></div><div class="tr-card tr-raised">${here.map((x) => row(x, walletOf(x) || 'Spot')).join('')}</div></div>` : ''}
+    const fold = (id, label, list, mk, open) => list.length ? `${button({ html: `<span>${esc(label)}</span><span aria-hidden="true">›</span>`, kind: 'plain', cls: 'tr-other', attr: { 'aria-expanded': String(open), 'data-fold': id } })}<div class="tr-card tr-raised" id="tr-f-${id}" ${open ? '' : 'hidden'}>${list.map(mk).join('')}</div>` : '';
+    const inList = (l) => l.some((x) => x.id === cur);
+    const ps = sheet(`<div class="trade2 tr-pick"><label class="tr-search"><span aria-hidden="true">⌕</span><input type="search" placeholder="${isC ? 'Search account or currency' : 'Search coin or ticker'}" autocomplete="off" aria-label="${isC ? 'Search account or currency' : 'Search coin or ticker'}"></label>
+      ${here.length ? `<div class="tr-psec"><div class="tr-ph"><span class="tr-pico">${esc((cp || '?')[0].toUpperCase())}</span><b>On ${esc(cp || 'this platform')}</b><span>· ${isC ? 'accounts here' : 'what you hold here'}</span></div><div class="tr-card tr-raised">${here.map((x) => row(x, walletOf(x) || 'Spot')).join('')}</div></div>` : ''}
       ${tops.length ? `<div class="tr-psec"><p class="tr-pcap">Not held yet on ${esc(cp)} · top coins</p><div class="tr-chips">${tops.map((t, i) => `${button({ label: t.c, kind: 'plain', cls: `tr-chip${i >= 8 ? ' more' : ''}`, attr: { ...(i >= 8 ? { hidden: true } : {}), 'data-v': `tok:${t.c}`, 'data-q': `${t.c} ${t.n}`.toLowerCase() } })}`).join('')}${tops.length > 8 ? button({ label: 'More…', kind: 'plain', cls: 'tr-chip', attr: { 'data-more': true } }) : ''}</div></div>` : ''}
-      ${others.length ? `${button({ html: `<span>Other platforms: ${esc(oPlats.slice(0, 3).join(', '))}${oPlats.length > 3 ? '…' : ''}</span><span aria-hidden="true">›</span>`, kind: 'plain', cls: 'tr-other', attr: { 'aria-expanded': 'false' } })}<div class="tr-card tr-raised" id="tr-others" hidden>${others.map((x) => row(x, `${exchangeOf(x) || 'No platform'} · ${walletOf(x) || 'Spot'}`)).join('')}</div>
-      <p class="tr-note">Picking a coin from another platform switches the whole form to that platform.</p>` : ''}</div>`, { title: isB ? 'Convert into' : side === 'buy' ? 'You get' : side === 'sell' ? 'You sell' : 'Convert from' });
-    const root = ps.el, others$ = root.querySelector('#tr-others'), otherBtn = root.querySelector('.tr-other');
-    const showOthers = (on) => { if (others$) { others$.hidden = !on; otherBtn.setAttribute('aria-expanded', String(on)); } };
+      ${fold('bank', 'Bank, cash and wallets', bank, (x) => row(x, `${x.cur} · ${typeNames[x.type] || 'Account'}`), inList(bank) || !here.length)}
+      ${fold('others', `Other platforms: ${oPlats.slice(0, 3).join(', ')}${oPlats.length > 3 ? '…' : ''}`, others, (x) => row(x, `${exchangeOf(x) || 'No platform'} · ${walletOf(x) || 'Spot'}`), inList(others))}
+      ${isC ? button({ label: 'Add a new account', kind: 'link', attr: { 'data-add': true } }) : others.length ? '<p class="tr-note">Picking a coin from another platform switches the whole form to that platform.</p>' : ''}</div>`, { title: isC ? (side === 'convert' ? 'Pay the fee from' : side === 'buy' ? 'You pay with' : 'You get paid in') : isB ? 'Convert into' : side === 'buy' ? 'You buy' : side === 'sell' ? 'You sell' : 'Convert from' });
+    const root = ps.el, showFold = (b, on) => { const box = root.querySelector(`#tr-f-${b.dataset.fold}`); if (box) { box.hidden = !on; b.setAttribute('aria-expanded', String(on)); } };
     root.addEventListener('click', (e) => {
-      const v = e.target.closest('[data-v]'), more = e.target.closest('[data-more]');
+      const v = e.target.closest('[data-v]'), more = e.target.closest('[data-more]'), fb = e.target.closest('[data-fold]'), ad = e.target.closest('[data-add]');
       if (v) { ps.close(); f[target].value = v.dataset.v; f[target].dispatchEvent(new Event('change', { bubbles: true })); }
       else if (more) { root.querySelectorAll('.tr-chip.more').forEach((x) => { x.hidden = false; }); more.remove(); }
-      else if (e.target.closest('.tr-other')) showOthers(others$.hidden);
+      else if (fb) showFold(fb, fb.getAttribute('aria-expanded') !== 'true');
+      else if (ad) { ps.close(); s.close(); import('./accpage.js').then((m) => m.openAccount(null, { exchange: f.plat.value })); }
     });
+    const open0 = new Map([...root.querySelectorAll('[data-fold]')].map((b) => [b, b.getAttribute('aria-expanded') === 'true']));
     root.querySelector('input').addEventListener('input', (e) => { const qy = e.target.value.trim().toLowerCase();
       root.querySelectorAll('[data-q]').forEach((x) => { const hit = !qy || x.dataset.q.includes(qy); x.hidden = !hit || (!qy && x.classList.contains('more')); if (qy && hit && x.classList.contains('more')) x.hidden = false; });
-      const mb = root.querySelector('[data-more]'); if (mb) mb.hidden = !!qy; if (qy) showOthers(true); else showOthers(false); });
+      const mb = root.querySelector('[data-more]'); if (mb) mb.hidden = !!qy; for (const [b, was] of open0) showFold(b, qy ? true : was); });
   };
   // Swap layout (16.50/16.51): when converting, the two assets sit side by side in one row, each with its own amount, and the swap button sits between them.
   // The existing fields are moved, not copied, so every calculation keeps working; leaving Convert puts each one back where it was.
@@ -163,14 +172,14 @@ export function openTrade(pre = {}) {
   const part = () => ({ a: t1 ? s.el.querySelector('#tslot-a') : fld(f.asset), b: t1 ? s.el.querySelector('#tslot-b') : fld(f.asset2), c: t1 ? s.el.querySelector('#tslot-c') : fld(f.cash), qa: fld(f.qty), qb: fld(f.qty2) });
   const placePair = () => {
     const P = part(), L = s.el.querySelector('#tp-from'), R = s.el.querySelector('#tp-to'), conv = side === 'convert';
-    // Buy: pay with (cash) on the left, get (asset) on the right. Sell: sell (asset) on the left, get paid in (cash) on the right. Convert: send / receive, each with its amount.
-    const want = new Map(conv ? [[P.a, L], [P.qa, L], [P.b, R], [P.qb, R]] : side === 'buy' ? [[P.c, L], [P.a, R]] : [[P.a, L], [P.c, R]]);
+    // Buy and Sell share one layout: the coin on the left, the account on the right (only the captions change). Convert: send / receive, each with its amount.
+    const want = new Map(conv ? [[P.a, L], [P.qa, L], [P.b, R], [P.qb, R]] : [[P.a, L], [P.c, R]]);
     for (const el of Object.values(P)) { if (!el) continue; const cell = want.get(el);
       if (cell) { if (!homes.has(el)) { const ph = document.createComment('home'); el.before(ph); homes.set(el, ph); } if (el.parentNode !== cell) cell.appendChild(el); }
       else if (homes.has(el) && (el.parentNode === L || el.parentNode === R)) homes.get(el).after(el); }
     // keep the order inside each cell: the asset or account first, its amount under it
     for (const cell of [L, R]) { const q = [P.qa, P.qb].find((x) => x && x.parentNode === cell); if (q) cell.appendChild(q); }
-    s.el.querySelector('#tr-pair').hidden = false;
+    s.el.querySelector('#tr-pair').hidden = false; s.el.querySelector('#tr-swap-p').hidden = !conv;   // swapping only means something when converting
     f.querySelectorAll('.tr-tiles, .tr-swaprow').forEach((x) => { x.hidden = true; });
   };
   const sync = (from) => {
@@ -233,7 +242,7 @@ export function openTrade(pre = {}) {
       f.asset2.innerHTML = grp(hold.filter((x) => x.id !== f.asset.value), f.plat.value, a1); f.asset2.value = a1;
       if (f.asset2.value !== a1) f.asset2.value = (hold.find((x) => x.id !== f.asset.value) || {}).id || '';
       f.qty.value = q2; f.qty2.value = q1; f.asset2.dispatchEvent(new Event('change', { bubbles: true }));
-    } else { side = side === 'buy' ? 'sell' : 'buy'; }
+    }
     sync('');
   };
   f.querySelectorAll('.tr-swap').forEach((b) => { b.onclick = doSwap; });
@@ -241,7 +250,7 @@ export function openTrade(pre = {}) {
   if (t1) {
     const $ = (id) => s.el.querySelector(id);
     $('#tr-platbar').onclick = () => f.plat._pk && f.plat._pk.open();
-    $('#tile-a').onclick = () => openCoinPicker('asset'); $('#tile-b').onclick = () => openCoinPicker('asset2'); $('#tile-c').onclick = () => f.cash._pk && f.cash._pk.open();
+    $('#tile-a').onclick = () => openCoinPicker('asset'); $('#tile-b').onclick = () => openCoinPicker('asset2'); $('#tile-c').onclick = () => openCoinPicker('cash');
   }
   let when = old ? old.date : nowStamp(); const whenBtn = s.el.querySelector('#tr-when'), showWhen = () => { const v = whenBtn.querySelector('.v'); (v || whenBtn).textContent = String(when).slice(0, 16); };
   whenBtn.onclick = () => openDatePicker(when, (v) => { when = v; showWhen(); }, { title: 'When Was It?' }); showWhen();

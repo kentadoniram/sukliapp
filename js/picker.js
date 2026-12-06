@@ -18,7 +18,7 @@ const readOptions = (sel) => {
   return out.filter((o) => o.value !== '__new');
 };
 
-// A group label written as "A › B › C" is a path: each part is a level you can open or close on its own. Nothing is open until you open it
+// A group label written as "A › B › C" is a path: each part is a level you can open or close on its own. Only the levels that lead to the current choice start open
 // (a search opens everything that matches). levels = { A: ['Platform', 'Account type'] } adds a small caption to each level so you can tell what it is.
 const SEP = ' › ';
 function treeHtml(hit, open, searching, value, levels) {
@@ -34,10 +34,12 @@ function treeHtml(hit, open, searching, value, levels) {
     return `<div class="pk-node pkd${path.length}">${button({ html: `${icon('down', 'chev')}<span class="pkgl">${ic}<b>${esc(k.name)}</b></span><span class="pkmeta">${holds(k) ? '<i class="pkdot" title="Holds your current choice"></i>' : ''}<small class="muted">${count(k)}</small></span>`, kind: 'plain', cls: `pk-gh pkh${path.length}`, attr: { 'data-g': key, 'aria-expanded': String(isOpen) } })}<div class="pk-kids" ${isOpen ? '' : 'hidden'}><div class="rows plain">${walk(k, p)}</div></div></div>`; }).join('')}${n.opts.map((o) => leaf(o, path.length)).join('')}`;
   return walk(root, []);
 }
+/* "A › B › C" gives A, A › B and A › B › C: the levels that lead to the current choice, which start open so it is never hidden inside folded groups */
+const prefixes = (g) => { const parts = g ? g.split(SEP) : []; return parts.map((_, i) => parts.slice(0, i + 1).join(SEP)); };
 export function pickerList(options, { value = '', title = 'Choose', onAdd = null, addLabel = 'Add new', collapse = false, tree = false, levels = {}, onPick }) {
   const many = options.length > SEARCH_AFTER;
   // collapse: each group is a heading you can open or close; only the group holding the current choice starts open
-  const cur = options.find((o) => o.value === value), open = new Set(tree ? [] : collapse && cur ? [cur.group] : (collapse ? [(options.find((o) => o.group) || {}).group] : []));
+  const cur = options.find((o) => o.value === value), open = new Set(tree ? prefixes(cur && cur.group) : collapse && cur ? [cur.group] : (collapse ? [(options.find((o) => o.group) || {}).group] : []));
   // tree lists get the same currency chips as the account list in a new entry (one habit for every account or asset choice)
   const accOf = new Map(get().accounts.map((x) => [x.id, x])), curs = tree ? [...new Set(options.map((o) => (accOf.get(o.value) || {}).cur).filter(Boolean))] : [];
   let chip = '';

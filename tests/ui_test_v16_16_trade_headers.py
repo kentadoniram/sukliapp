@@ -31,7 +31,7 @@ with sync_playwright() as p:
     # trade form
     pg.evaluate("async()=>{const t=await import('/js/trades.js');t.openTrade({platform:'Bitget'});}"); pg.wait_for_timeout(600)
     ok('platform is chosen once in a bar at the top', 'Bitget' in pg.locator('#tr-platbar').inner_text() and pg.locator('#tr-platbar').is_visible())
-    ok('asset tiles show YOU GET / YOU PAY WITH', pg.locator('#cap-a').inner_text() == 'YOU GET' and pg.locator('#cap-c').inner_text() == 'YOU PAY WITH')
+    ok('asset tiles show YOU BUY / YOU PAY WITH', pg.locator('#cap-a').inner_text() == 'YOU BUY' and pg.locator('#cap-c').inner_text() == 'YOU PAY WITH')
     pg.fill('input[name=qty]', '0.01'); pg.fill('input[name=price]', '98400'); pg.wait_for_timeout(200)
     ok('total is worked out', abs(float(pg.input_value('input[name=total]')) - 984) < 1e-6)
     ok('action button names the trade', pg.locator('.tr-go').inner_text().startswith('Buy 0.01'))

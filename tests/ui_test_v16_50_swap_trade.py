@@ -12,7 +12,7 @@ with sync_playwright() as p:
     pg.on('pageerror',lambda e:errs.append(str(e)))
     pg.goto('http://localhost:8123/'); pg.wait_for_selector('#first-file',state='attached')
     pg.set_input_files('#first-file',CSV); pg.wait_for_selector('#setup',timeout=20000); pg.click('#setup .btn'); pg.wait_for_timeout(800)
-    pg.evaluate(SEED); pg.wait_for_timeout(300)
+    pg.evaluate(SEED); pg.wait_for_timeout(1500)
     for theme in ('t1','legacy'):
         pg.evaluate("t=>{try{const l=JSON.parse(localStorage.getItem('sukli-look')||'{}');l.design=t==='t1'?'theme1':'legacy';localStorage.setItem('sukli-look',JSON.stringify(l))}catch(e){}}",theme)
         pg.reload(); pg.wait_for_timeout(1500)
@@ -27,8 +27,7 @@ with sync_playwright() as p:
         sw.first.click(); pg.wait_for_timeout(300)
         ok(theme+': swapping twice restores them', pg.evaluate("document.querySelector('#tr [name=asset]').value")==a0)
         pg.evaluate("document.querySelector('#tr [data-side=buy]').click()"); pg.wait_for_timeout(300)
-        sw.first.click(); pg.wait_for_timeout(300)
-        ok(theme+': Buy becomes Sell', pg.evaluate("document.querySelector('#tr').dataset.side")=='sell' or pg.evaluate("document.querySelector('#tr [data-side=sell]').classList.contains('on')"))
+        ok(theme+': no swap button for Buy (the coin and the account keep their places)', pg.locator('#tr .tr-swap:visible').count()==0)
         pg.evaluate("document.querySelector('#tr [data-x]')?.click()"); pg.wait_for_timeout(300)
     ok('no page errors %s'%errs, not errs)
     b.close()

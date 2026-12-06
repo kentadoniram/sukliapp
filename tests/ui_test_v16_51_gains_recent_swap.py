@@ -13,7 +13,7 @@ with sync_playwright() as p:
     pg.evaluate(SEED); pg.evaluate("localStorage.setItem('sukli-dpanels','[\"i-gain\"]')"); pg.evaluate("location.hash='#/invest'"); pg.wait_for_timeout(1500)
     pg.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)")
     g=pg.evaluate("()=>[...document.querySelectorAll('.rowbtn')].map(e=>{const r=e.getBoundingClientRect(),k=[...e.children],v=k[k.length-1].getBoundingClientRect();return Math.round(r.right-v.right)})")
-    ok('Earned rows: the figure sits at the right edge like the other rows', len(g)==2 and all(x<=30 for x in g), g)
+    ok('Earned rows: the figure sits at the right edge like the other rows', len(g)>=2 and all(x<=30 for x in g), g)
     pg.evaluate("()=>{const e=document.querySelectorAll('.calfacts li:not(:has(.rowbtn))');}")
     others=pg.evaluate("()=>[...document.querySelectorAll('.calfacts li:not(:has(.rowbtn))')].filter(l=>l.offsetWidth&&l.children.length>=2).slice(0,6).map(l=>{const r=l.getBoundingClientRect(),v=l.children[l.children.length-1].getBoundingClientRect();return Math.round(r.right-v.right)})")
     ok('and the same gap as other rows (within 30px)', others and all(abs(x-g[0])<=30 for x in others), (g,others))

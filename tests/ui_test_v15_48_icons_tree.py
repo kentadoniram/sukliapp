@@ -27,10 +27,10 @@ with sync_playwright() as p:
     # tree
     pg.evaluate("(async()=>{const m=await import('/js/trades.js');m.openTrade({side:'buy'})})()"); pg.wait_for_selector('#tr'); pg.wait_for_timeout(400)
     pg.evaluate("document.querySelector('#tr [name=asset]')._pk.open()"); pg.wait_for_selector('.pk-list'); pg.wait_for_timeout(200)
-    ok('tree starts closed', pg.locator('.pk-opt').filter(visible=True).count()==0)
-    pg.locator('.pk-gh.pkh0').first.click(); pg.wait_for_timeout(150)
+    ok('tree opens the levels that hold the current choice', pg.locator('.pk-opt.on').filter(visible=True).count()==1 and pg.locator('.pk-gh.pkh0').first.get_attribute('aria-expanded')=='true')
+    pg.wait_for_timeout(150)
     ok('platform headers in the tree have icons', pg.locator('.pk-gh.pkh1 .pbadge').count()>=2)
-    pg.locator('.pk-gh.pkh1').first.click(); pg.wait_for_timeout(150); pg.locator('.pk-gh.pkh2').first.click(); pg.wait_for_timeout(200)
+    pg.wait_for_timeout(200)
     ok('asset rows look like the entry account rows (badge, name, balance)', pg.locator('.pk-opt.row.cur .badge').count()>=1 and pg.locator('.pk-opt.row.cur .ramt small').first.inner_text()=='balance')
     pg.locator('.pk-opt').filter(visible=True).first.click(); pg.wait_for_timeout(300)
     ok('picking a row fills the field', 'BTC' in pg.evaluate("document.querySelector('#tr [name=asset]').value && document.querySelector('#tr [name=asset]').selectedOptions[0].textContent"))
