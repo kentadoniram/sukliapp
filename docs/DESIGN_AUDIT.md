@@ -1,175 +1,72 @@
-# Sukli design and quality audit (updated 16.65)
+# Sukli design and quality audit (updated 16.85, 2026-12-06)
 
-History: first measured on the 16.50 code (audit written in 16.51), cleaned up in 16.55, bottom action bars unified in 16.55. Numbers come from `tests/ui_test_component_rules.py` (the ratchets) and a quick count script run on `design.css` + `styles.css` + `js/*.js`.
+How this file is organised: **A. Open items** (everything unfinished, most useful first), **B. Scoreboard** (the numbers the tests guard, measured now), **C. Completed work** (newest first, summarised), **D. Removed or replaced** (what was taken out, and why). Nothing from earlier versions was deleted: the full original text up to 16.74 is kept word for word in `DESIGN_AUDIT_ARCHIVE.md` (the "§" numbers below point to its sections).
 
-## 1. Scoreboard
+## A. Open items and pending tasks
 
-| What | 16.50 (found) | 16.55 (now) | Ratchet (can only go down) |
-|---|---|---|---|
-| Distinct `font-size` values | 80 | **16** (scale: 10, 11, 12, 13, 14, 16, 18, 20, 24, 30, 40, 46, plus `inherit`, the iOS-zoom guard and two `clamp()` headings) | 20 |
-| Class names in the CSS that nothing uses | about 70 | **0** (21 names look unused but are built in JS at run time: `nf-*`, `pvf-*`, `pkh0-2`, `ui-card--*`; they are exempt) | 0 |
-| Inline `style="..."` in `js/*.js` | 126 | **32**, all data-driven (bar widths, category colours, marker positions); one helper module `js/dyn.js` builds them | 34 |
-| Distinct `padding` values | 146 | **101**, written with the `--sp-0` to `--sp-10` scale | 105 |
-| Hand-made label-and-figure `space-between` rules | 79 | **11** (two shared definitions; what is left are button-reset rows and grid layouts that need their own rule) | 12 |
-| Raw `px` `border-radius` values | 110 values (45 distinct) | **0**, all use `--r-xxs` to `--r-pill` | 0 |
-| `!important` | 59 | 59 (not touched) | 59 |
-| Selectors defined in both `styles.css` and `design.css` | 34 | **10** (16.57: was 77 after 16.55) | 10 |
-| Selectors written more than once in the same file | not counted (171 in `styles.css`) | **90** (16.57; the rest have another rule between them that changes the same property, so merging would change the look) | 92 |
-| Hard-coded px in margin, gap, padding | many | **0**, all `--sp-N` | 0 |
-| Hard-coded 1px/2px border widths | 140+ | **0**, `--bw` / `--bw-2` | 0 |
-| Distinct hard-coded shadow values (box-shadow, text-shadow, drop-shadow) outside the token blocks | 56 | **0** (v16.59: all are tokens: `--sh-*`, `--ring-1..4` with `--ring-c`, `--ic-sh-*`, `--fx-*`) | `ui_test_component_rules.py` |
-| "v16.N" override blocks appended to `design.css` | 19 | 28 | none yet |
-| Hand-written buttons, field labels, raw hex colours | 0 | 0 | 0 |
-
-## 2. What changed in 16.55
-* **Fonts.** Every `font-size` is one of the `--fz-N` tokens. Odd steps (12.5, 13.5, 15, 17, 19, 22, 26, 32, 34) were folded into their nearest step, so a few headings are 1 to 2 px smaller (the Home title is 24 px, was 26 px). Unused tokens were deleted.
-* **Dead CSS.** 48 unused class names deleted together with their rules. Each of the 21 that remain was checked: JS builds the name (`nf-${kind}`, `pvf-${v}`, `pkh${depth}`, `ui-card--${design}`). The test now fails if a new unused class appears.
-* **Inline styles.** Static ones became classes (`.bg-line`, `.bg-in`, `.bg-bad`, `.stop-gink`, `.my-2`, `.panY`). Data-driven ones go through `bgStyle`, `wStyle`, `hStyle`, `leftStyle`, `pcStyle`, `colorStyle`, `selStyle` in `js/dyn.js`, so the rule "no static styling in JS" is in one place.
-* **Padding.** Every pixel value was snapped to the spacing scale. Equivalent shorthands were merged (`a b a b` is `a b`). The rest are real one-off combinations.
-* **Label-and-figure rows.** One definition for rows with the label on the left and the figure on the right (aligned on the text baseline) and one for headings with an action on the right (centred). Individual rules only add what is special about them.
-* **Radii.** All raw values mapped to the scale (3, 6, 8, 10, 12, 14, 16, 18, 22, pill). Corner shapes such as "top only" keep their shape.
-
-## 3. Bottom action bars: compact floating pills (16.55)
-Before, some bars were a full-width block (a filled strip with a top line across the screen): the pop-up footer ("Remove items" and "Done"), the wallet-scan bar, the new-category bar. Others were already floating pills. Now **one rule** in `design.css` draws every bottom bar the same way: the bar itself is invisible (no fill, no line, no shadow, pointer events off) and only the buttons are drawn, auto width, pill shaped, with the float shadow. It covers `#btns` and the last button row of a form, `.newcat`, the date-picker bar, `.wsstick` and `.popfoot`. The old full-bar rules were deleted, so no second design is left to come back. Equal-width button rows (`.btnrow.oneline`, the platform actions) are pills of their own width too. `.btn.wide` was already forced to auto width in 16.5x.
-
-Not changed on purpose: pickers and list rows that fill the width (`.acctbtn`, `.picbtn`, `.whenbtn`, list rows with an arrow). They are fields and rows, not action buttons.
-
-## 4. Keeping the reader's place (16.55)
-Cause: every change in the "Split into items" box (add item, quantity, discount, tax, Done) and in the Shared Bill window rebuilt the whole HTML of the box, and the scrolling area of the pop-up went back to the top. On a phone it also happened when the keyboard closed. Fix: `keepScroll()` in `js/ui.js` remembers the scroll position of the window and of any pop-up body, redraws, and puts the position back immediately, on the next frame, and again when the keyboard has gone. "+ Add item" scrolls the new row into view instead. Covered by `ui_test_v16_55_scroll_pills.py`.
-
-## 5. Why screens still drift, and what is left
-Root cause in one line: new features were added as new classes and new CSS blocks, not as instances of a shared row, tile or section component. Still open:
-1. **Stat tile and section block** as shared components (`.facts`, `.nwcard`, analytics tiles). The row is done (`.kvrow` / `rowHtml()`).
-2. **Finish merging.** 10 selectors still exist in both files and 90 are written twice in one file, each because another rule sits between them. Resolving those means deciding which of the two looks is the intended one, screen by screen. That is also what makes the `!important` count (59) go down.
-3. **Fold the 28 "v16.N" blocks** at the end of `design.css` into the sections they belong to.
-4. **Padding** can go lower only by redesigning spacing per component (card, row, tile) rather than snapping numbers.
-5. **Tests by role, not by selector** (`aria-label`, role), so a restyle does not break them.
-
-## 6. Has quality degraded?
-In structure, not in function. The specificity race and duplicated components (five row layouts, three segment styles, two form themes) were real. 16.55 reduces the duplication in sizes, spacing, radii and bars; the override layers (section 5, items 2 and 3) are the main thing left. No speed problem was found: the performance suite and the 20,000-entry test pass.
-
-## 7. 16.57 standardisation
-Method for merging: for every selector written more than once, the rules were combined into the last one (the one that already wins), and only when no rule in between sets the same property on a selector that can match the same element, including rules inside `@media`. 153 rules were merged this way; 102 pairs were skipped. Spacing: every `margin`, `gap` and `padding` pixel value was snapped to the `--sp-0` to `--sp-10` scale (so some gaps moved by 1 to 2 px). Borders: `--bw` and `--bw-2`. Shadows: simple one-colour shadows were mapped to the `--sh-xs`, `--sh-soft`, `--sh-float`, `--sh-pop` and `--sh-panel` steps by blur size. Still hard-coded on purpose: icon and avatar sizes, grid column widths, focus rings and the multi-layer button shadows of the themed styles. A pre-existing quirk noticed in passing: with no spending in the last 7 days, the Home 'Spent Each Day' card overlaps the card below it; not changed in this release.
-
-
-## 8. 16.58 switches
-Two switch designs remain, on purpose: the sliding `.t1seg` (Theme 1) and the pill-style `.segm` / `.segi` (everything that used to be a plain `.seg`, built by `seg()` in `js/components.js`). The plain `.seg` switch and its size variants were removed (60 CSS rules). The entry form hides empty rows (`#entry > :empty`) so a hidden row can no longer push the form down on Transfer.
-
-
-## 9. 16.59 shadows
-Shadow tokens live in `design.css`. Those that read a per-element colour (`--ring-c`, `--c`) are declared on `*` so each element works out its own value; the rest are on `:root`. To change a shadow, change the token. A new test fails if a rule outside the token blocks writes its own shadow.
-
-
-## 10. 16.62 re-measure (Crypto Loan added, 16.60 to 16.62)
-Measured on 16.62 with `tests/ui_test_component_rules.py` and a count script over `design.css` (1,247 lines), `styles.css` (4,634 lines) and `js/*.js`. Everything the ratchets guard is unchanged: font sizes 16, padding values 99, `!important` 59, inline `style=` 32, space-between rules 12, selectors written twice 89 (both files 10), and 0 for hard-coded px in margin/gap/padding, 1px/2px borders, shadows, radii, raw hex in CSS and unused class names. The Crypto Loan screens (`.cloan`, `.clrow`, `.ltvchip`, `.clcoll`) use only tokens (`--sp-N`, `--bw`, `--r-card`, `--bad`, `--fz-N`, `--h-chip`); the one ratchet they touched (space-between rules 13 to 12) was fixed by sharing one rule.
-
-What the ratchets do **not** cover yet, measured now:
-
-| Still hard-coded | Count (16.62) | Where | Comment |
-|---|---|---|---|
-| `width` / `height` / `min-` / `max-` in px | 334 uses, 92 distinct values | `styles.css` | Mostly icon, avatar and badge boxes (22, 18, 40, 24, 44 px) and `max-width: 360px` cards. The biggest remaining hard-coded group. |
-| Hex colours in `js/*.js` | 257 uses, 199 distinct | `appearance.js` 165 (theme and colour presets), `platicons.js` 50 (exchange brand colours), `invest.js` 17, `core.js` 12, `trades.js` 9, `screens.js` 4 | Theme presets and brand colours are data, but they are not in one table; `#FFFFFF` alone appears 28 times. |
-| `rgb()` / `rgba()` outside token blocks | 15 | `styles.css` (scrims, mode-switch animation, a few fallbacks) | Scrims and white overlays can be `--scrim`, `--on-dark-1..3` tokens. |
-| `top` / `left` / `right` / `bottom` / `inset` in px | 57 | `styles.css` | Mostly badge dots and sticky offsets. |
-| `z-index` | 37 uses, 15 distinct values | both files | There is no layer scale; 50 and 60 (scrims, drawer) and a handful of 1, 2, 5 and 40. |
-| `transition` / `animation` durations | 62 uses, 26 distinct | `styles.css` | Same few timings written 26 ways. |
-| `font-size` / `line-height` in px | 8 and 6 | `styles.css` | Left over from before the `--fz-N` scale. |
-| Hand-made override blocks `v16.N` in `design.css` | 29 (28 in 16.59) | `design.css` | Each is a layer that wins by order or `!important`. |
-| `!important` | 59 | both | Not touched since 16.50. |
-| Selectors written in both files | 10 | both | Same as 16.57. |
-
-## 11. Plan to reduce hard-coding (in order of payoff)
-1. **Size tokens for boxes (biggest group, 334 uses).** Add `--box-xs`, `--box-sm`, `--box-md`, `--box-lg` (18, 22, 24, 40, 44 px collapse to four icon/avatar/badge sizes) and `--maxw-card`, `--maxw-sheet`. Replace width/height pairs that are really "an icon box" with one `--box-*`. Then add a ratchet "hard-coded px in width/height" starting at the current 334 and lowering it each release. Expect 334 to fall to about 100 (the real exceptions: chart sizes, map and receipt images).
-2. **One colour table for JavaScript.** Move the 199 hex values in `appearance.js` and `platicons.js` into a single `js/palette.js` (named presets, brand colours, `WHITE`, `INK`) and have the other files import from it. Then a ratchet "hex literals outside `palette.js`" (now 257 minus the 215 in those two files) goes to 0 for the other four files first.
-3. **Scrim and overlay tokens.** `--scrim`, `--on-dark-1`, `--on-dark-2`, `--on-dark-3` in `design.css` for the 15 `rgba()` uses; add them to the existing "no raw colour outside tokens" rule.
-4. **Layer scale.** `--z-raised`, `--z-sticky`, `--z-sheet`, `--z-drawer`, `--z-toast` replace the 15 distinct `z-index` values; ratchet "z-index number outside tokens".
-5. **Motion tokens.** `--t-fast`, `--t-base`, `--t-slow` and `--ease` for the 26 distinct durations; ratchet likewise.
-6. **Position offsets (57) and last px font sizes (14).** Snap to `--sp-N` and `--fz-N` in one pass; add both to the existing spacing and font ratchets.
-7. **Fold the 29 `v16.N` blocks** into the sections they belong to, one block per release, checking each screen visually. This is what lowers `!important` (59) and the 10 selectors that exist in both files; every merge needs a screenshot comparison because it changes which look wins.
-8. **Shared stat tile and section block** (section 5, item 1), so new features such as Crypto Loan reuse a component instead of adding `.cloan`-style classes. Crypto Loan is the newest example of the drift: it adds 14 new rules that a shared "list card with a status chip" would have covered.
-
-Rule for new work, effective now: a new feature may add no new hard-coded px size, colour, z-index or duration; if the token does not exist yet, add the token first. Steps 1 to 5 each take one release and one new ratchet; after step 5 the scoreboard has no unguarded hard-coded category left except icon artwork and chart geometry.
-
-
-## 12. 16.63: steps 1 and 2 of the plan done
-| What | 16.62 | 16.63 | Guard |
-|---|---|---|---|
-| Hard-coded px in `width` / `height` / `min-` / `max-` | 334 uses, 92 distinct | **30** (one-off sizes; 50 `--box-N` tokens now cover the rest, 1px and 2px use `--bw` / `--bw-2`) | ratchet, limit 30, lower each release |
-| Hex colours in `core.js`, `invest.js`, `trades.js`, `screens.js` | 42 | **0** (moved to `js/palette.js`; `screens.js` uses `var(--ok)`, `var(--accent)`, `var(--muted)`, `var(--warn)`) | ratchet: no hex outside `palette.js` |
-| Hex colours in `receiptimg.js`, `scan.js`, `styleguide.js` | 6 | **0** (`CANVAS_WHITE`, `CANVAS_GREY`, `PREVIEW_DARK` in `palette.js`) | same ratchet |
-| Hex colours still allowed | | `appearance.js` 165, `platicons.js` 51 | per-file allowance, to be moved into `palette.js` |
-
-Method for sizes: for each integer px value that appears twice or more in a size property, one token `--box-N: Npx` was added to `design.css` and the rule now says `var(--box-N)`; values that appear once stay literal (they are the 30). Nothing was rounded, so the look is unchanged: the width, height, min and max of every element on four screens was compared before and after, with 0 differences, and screenshots of ten screens were identical apart from a timing toast. Next in the plan: step 3 (scrim and overlay tokens), then z-index scale, motion tokens, position offsets, then moving `appearance.js` and `platicons.js` into `palette.js`.
-
-
-## 13. 16.65: steps 3 to 8 of the plan
-| Step | What changed | 16.63 | 16.65 | Guard |
+| # | Item | Where it stands (16.85) | Next step | Source |
 |---|---|---|---|---|
-| 3 | Overlay tokens: `--scrim`, `--grey-a08/12/18/25`, `--white-a08/16/22/28/70` | 15 `rgba()` | **0** (one `hsl(var(--gh) ...)` per-hue tint stays; it is computed) | ratchet |
-| 4 | Layer scale: `--z-raised`, `--z-over`, `--z-pop`, `--z-sticky`, `--z-bar`, `--z-scrim`, `--z-sheet`, `--z-drawer`, `--z-top`, `--z-max` (+ `--z-3/4/6/8/9`) | 37 uses, 15 values | **0** numbers | ratchet |
-| 5 | Motion: `--t-fast .12s`, `--t-base .15s`, `--t-mid .2s`, `--t-slow .3s`, `--t-slower .6s`, `--t-loop-1..4`; `--ease-std/emph/pop/out/inout` | 62 uses, 26 durations, 5 cubic-beziers | **0** | ratchet |
-| 6 | Offsets: on-scale values use `--sp-N` (negative as `calc(var(--sp-N) * -1)`), the rest `--off-N` (3, 5, 7, 14, 17, 18, 30, 38, 46, 58, 60, 70, 72, 96); px fonts use `--fz-input` (the 16px no-zoom floor for fields), `--fz-N`; px line-heights use `--box-N` | 57 offsets, 14 px fonts/line-heights | **0** | ratchet |
-| 7 | Fold: the v16.37 Tax / Discount row flex rules removed (all overridden by the later grid rules) | 29 blocks | **28** | screenshots before and after identical |
-| 8 | Shared `statTile(s)`, `listRow`, `sectionBlock` in `components.js`; Crypto Loan rebuilt on them | 14 own CSS rules | **6** | dead-class ratchet |
+| 1 | **Shared constants for time and compounding.** `864e5` is still written 55 times in `js/`; `/ 365` and `3600e3` are spread over many files; interest is compounded in six places with slightly different formulas | Not started | Add `js/time.js` (`DAY_MS`, `HOUR_MS`, `DAYS_PER_YEAR`) and one `compound(rate, periodsPerYear, n)` in `interest.js`; the other five call it. Add a ratchet that counts `864e5` | §14 |
+| 2 | **Shared helpers instead of copies.** `const num =` is copied in 18 files, `const sum =` in 18, plus `money`, `addDays` (4 different versions), `r8`, `r2`, `pct`, `round` | Not started | Export one of each (`num`, `sum`, `r8`, `round`, `money`/`moneyR`, one tested `addDays`) and import it; add a ratchet per helper | §14 |
+| 3 | **Tax constants.** Japan consumption tax 0.08 / 0.1 is typed twice in `receipt.js`; Crypto Loan limits (80 / 92 % LTV, 2 %, 3 days) live in `cryptoloan.js` | Not started | `TAX_STD`, `TAX_REDUCED` and the loan limits into `config.js` | §14 |
+| 4 | **Theme and brand colours.** `appearance.js` (theme and colour presets) and `platicons.js` (exchange brand colours) still hold their own hex values; all other files already read `palette.js` | Open (the test has a per-file allowance for these two) | Move both tables into `palette.js` as named presets; then the "no hex outside `palette.js`" limit has no exceptions | §13, §14 |
+| 5 | **Override layers.** About 27 `v16.N` comment blocks in `styles.css` and 28 in `design.css` (broad count, 16.85), `!important` 59, 91 selectors written twice in one file, 10 defined in both files | Ratchets hold (limits 59 / 92 / 10) but none has gone down since 16.65 | Fold one or two blocks per release with before and after screenshots. Easy first: v16.32 tax check box, v16.52 Investments cards, v16.50 swap button, v16.54 inline-style classes. The v16.55 action bar and v16.50 checkbox are tied to `!important` and `html.kb` rules, so they need a visual test of every sheet | §5, §13 |
+| 6 | **Stat tile and section block on older screens.** `statTiles`, `listRow`, `sectionBlock` exist and Crypto Loan uses them; Earn, Debts and the Accounts rows still use their own classes. The Trade picker (16.83 / 16.84) and the new Performance card (`.perfsum`) added their own small rules in the same way | Partly done | Move Earn, Debts, Accounts rows and the Performance summary onto the shared components | §5.1, §13 step 8 |
+| 7 | **Hover and focus check as a routine.** In 16.85 a sweep (`tests/hover_sweep.py`) found the drawer Scan button turning white on hover in light mode; it is fixed, and the sweep finds nothing else in light or dark, Theme 1 or legacy, on 12 screens. Only the drawer and the Scan menu are in the test suite so far | New in 16.85 | Add more screens to `ui_test_v16_85.py` (Settings, Calendar, entry form); run the sweep after any change to hover rules | 16.85 |
+| 8 | **Tests by role, not by selector** (`aria-label`, role) so a restyle does not break them. 16.83 and 16.84 each broke 3 to 4 older tests that looked for `.tr-psec`, "YOU BUY" or "starts fully collapsed" | Not started | Prefer `data-` hooks and roles in new tests; convert the Trade and picker tests first | §5.5 |
+| 9 | **Padding scale.** 101 distinct padding values (limit 105) | Low priority | Only by redesigning spacing per component (card, row, tile), not by snapping numbers | §5.4 |
+| 10 | **Small leftovers, not re-checked since 16.66:** 3 inline `style="font-size:..."` in `styleguide.js`; 3 raw `<button` strings (against 769 `button()` calls); Home "Spent Each Day" card overlapping the card below it when there is no spending in the last 7 days | Unknown | Re-check each; fix or remove from this list | §7, §14 |
+| 11 | **Speed.** Analytics at 20,000 rows draws in about 1.1 s (limit 2 s). Four tests are flaky under load and pass on rerun: `ui_test_v15_50_glance`, `ui_test_outlook_forecast`, `ui_test_v16_2_review_calendar_spend`, `ui_test_fee_asset_interest_dest_item_tax` (and now and then `ui_test_v15_38_invest`, `ui_test_v16_79_trade_futures`) | Watching | Make the waits in the flaky tests depend on the page, not on fixed timeouts | §14 |
 
-Offsets were first snapped (3 to 4, 5 to 6, 14 to 16, 18 to 20); the pixel comparison showed the sliding switch pill and a badge moving by 1 to 2px, so off-scale values kept their exact size as `--off-N` tokens instead. Only the Investments status line moved (0.1px; font range 9 to 11.5px became 10 to 12px).
+## B. Scoreboard (measured on 16.85 with `tests/ui_test_component_rules.py`)
 
-What is left: `appearance.js` (165 hex) and `platicons.js` (51) into `palette.js`; the remaining 28 `v16.N` blocks, one or two per release with before and after screenshots (the next easy ones: v16.32 tax check box, v16.52 Investments cards, v16.50 swap button, v16.54 inline-style classes; the v16.55 action bar and v16.50 checkbox are tangled with `!important` and `html.kb` rules in `styles.css`, so they need a visual test of every sheet); `!important` (59) goes down as those fold; the 30 one-off sizes left in `width` / `height`; migrating the older screens (Earn, Debts, Accounts rows) onto `listRow` / `statTiles`.
+| What | Found (16.50) | Now | Limit (can only go down) |
+|---|---|---|---|
+| Distinct `font-size` values | 80 | **17** | 20 |
+| Unused class names in the CSS | about 70 | **0** | 0 |
+| Inline `style="..."` in `js/*.js` | 126 | **32** (all data-driven, built in `js/dyn.js`) | 34 |
+| Distinct `padding` values | 146 | **101** | 105 |
+| Hand-made label-and-figure `space-between` rules | 79 | **12** | 12 |
+| `!important` | 59 | **59** | 59 |
+| Selectors in both CSS files | 34 | **10** | 10 |
+| Selectors written more than once in one file | 171 | **91** | 92 |
+| Hard-coded px in margin, gap, padding | many | **0** | 0 |
+| Hard-coded px in width / height / min / max | 334 | **0** | 0 |
+| Hard-coded border widths, outlines, letter-spacing, grid, translate, blur, font shorthand, shadows, `rgba()`, z-index, durations, easing, offsets, px fonts | hundreds | **0 in every group** | 0 |
+| Raw `border-radius` px | 110 | **0** | 0 |
+| Hex colours outside `palette.js` (JS) and outside `:root` (CSS) | 257 / many | CSS **0**; JS only `appearance.js` and `platicons.js` (item A4) | allowance for those two |
+| Hand-written buttons, field labels | 0 | **0** | 0 |
 
-## 14. 16.66 audit: design, formulas and repeated code (2026-12-02)
+Everything else in the suite: 216 UI test scripts, `qa/run_qa.py --quick` 98 checks, `sys_static` 7/7.
 
-**QA result.** Full suite 183 scripts, QA 117/117 pass, static 7/7, golden numbers 11/11, component rules all pass. Intermittent only under load (pass when re-run): `ui_test_v15_50_glance`, `ui_test_outlook_forecast`, `ui_test_v16_2_review_calendar_spend`, `ui_test_fee_asset_interest_dest_item_tax`. One performance note: analytics at 20k rows draws in about 1.1 s (limit 2 s).
+## C. Completed work (newest first)
 
-**Design: clean at the ratchets.** 0 hard-coded px in margin/padding/gap, 0 rgba, 0 numeric z-index, 0 duration or easing literals, 0 px fonts, 0 hex in JS outside `palette.js`/`appearance.js`/`platicons.js`. What is left:
-
-| Item | Count | Fix |
+| Release | What was done | Detail |
 |---|---|---|
-| px in width/height (ratchet limit 30; 8 are one-offs like `.row` 36px, `.fab`, switches 50/51px, inputs 64/74/104/130px) | 30 | `--box-N` for each, limit to 0 |
-| `appearance.js` / `platicons.js` hex | 165 / 51 | move into `palette.js` |
-| v16.N override blocks in `styles.css` | 22 | fold one per release |
-| Selectors in both CSS files | 11 | remove the `styles.css` copy |
-| `!important` | 25 (18 + 7) | falls with the folds |
-| inline `style="font-size:12px;..."` in `styleguide.js` | 3 | tokens |
+| **16.85** | **Add Investment row:** "Home" and "Add investment" (and every other button in the Investments action rows) are one height (32 px, tokens `--h-32`) and centred on one line; the Home pill was 36 px and the button 28 px. **Hover:** the drawer's Scan button no longer turns white in light mode (the generic drawer link hover was winning over its fill; it now skips `.dscanbtn`). New `tests/hover_sweep.py` finds buttons whose contrast drops on hover | `ui_test_v16_85.py` |
+| 16.84 | Trade: "You pay with" and "You buy into" are two rows; tiles, badges and picker rows smaller; picker has a collapsible section for this platform and a tree for other platforms. Subscript has no parentheses (`0.0₄1`). Performance card redesigned (Paid / Worth now / Gain, one row and one bar per asset) | `ui_test_v16_84.py` |
+| 16.83 | Trade: Buy and Sell share one layout; "You pay with" is the same platform-first picker as the coin; every tree picker opens the levels that lead to its current choice | `ui_test_v16_83_trade_layout.py` |
+| 16.82 | Pasmo and Suica reader fixes (Bus rows, "Transit" without "From", "…", overlapping screenshots) | not a design item |
+| 16.81 | Add Asset redesigned to use the standard sections; platform switch rows show asset count and total; compact tiny-number format | `ui_test_v16_81.py` |
+| 16.80 | Global two-decimal display (Settings toggle for full precision); platform switch blends with the background and has a larger chevron | `ui_test_v16_80_display.py` |
+| 16.78 | Calendar selector in the same row as the platform selector; platform switch contrast fixed; Overall PnL clickable | `ui_test_v16_78_*.py` |
+| 16.75 to 16.77 | Investments tweaks (Update price, no flashing on Home, Overview without a Record button) | README |
+| 16.74 | **Step 1 of the design plan finished:** every remaining typed number in the design became a token (border and outline widths, focus offsets, letter-spacing, grid and flex sizes, translate, blur, font shorthand, inline px). Six screens compared before and after, light and dark, at 320 and 402 px: pixel-identical except one clock digit | archive §15 |
+| 16.66 | Full audit of formulas and repeated code (produced items A1 to A3 and A10) | archive §14 |
+| 16.65 | Steps 3 to 8: overlay, layer, motion and offset tokens; px fonts to `--fz-N`; shared `statTile`, `listRow`, `sectionBlock`; Crypto Loan rebuilt on them; one `v16.N` block folded | archive §13 |
+| 16.63 | Steps 1 and 2: 50 `--box-N` size tokens (334 to 30 hard-coded sizes); hex in `core`, `invest`, `trades`, `screens`, `receiptimg`, `scan`, `styleguide` moved to `palette.js` | archive §12 |
+| 16.62 | Re-measure after Crypto Loan; the plan to remove hard-coding written (8 steps, in order of payoff) | archive §10, §11 |
+| 16.59 | Shadows are tokens (`--sh-*`, `--ring-*`); a test fails if a rule writes its own shadow | archive §9 |
+| 16.58 | One plain switch design removed (60 rules); two remain on purpose: sliding `.t1seg` and pill `.segm` | archive §8 |
+| 16.57 | Standardisation: 153 duplicate rules merged (102 skipped on purpose), spacing, borders and shadows snapped to tokens | archive §7 |
+| 16.55 | Font sizes 80 to 16 values; 48 dead classes deleted; static inline styles became classes and the rest go through `dyn.js`; padding snapped to the scale; radii to the scale; one rule for label-and-figure rows; **bottom action bars** unified as floating pills; **scroll position** kept when a pop-up redraws (`keepScroll()`) | archive §2 to §4 |
+| 16.51 | First audit (measured on the 16.50 code), written to this file | archive §1, §5, §6 |
 
-**Formulas and constants: the real remaining hard-coding.**
+## D. Removed or replaced
 
-| Item | Where | Fix |
-|---|---|---|
-| Day, hour length `864e5` (58 uses in 30 files), `3600e3` (14 in 10 files), `/ 365` (13 in 7 files) | everywhere | one `time.js`: `DAY_MS`, `HOUR_MS`, `DAYS_PER_YEAR` |
-| Compounding written four ways: `cryptoloan.js` (hourly, daily), `interest.js` (`compInterest`, `PER_YEAR`), `debtplan.js` (`monthlyRate`), `loancalc.js` and `debts.js` (`/12`), `accpage.js` (`/100/365`) | 6 files | one `compound(rate, periodsPerYear, n)` in `interest.js`; others call it |
-| Tolerances `1e-9`, `1e-12`, `1e-6`, written 41 times | 12 files | `EPS` constants in one file (`mlkit.js` keeps its own numeric ones) |
-| Japan consumption tax `0.08 / 0.1` typed twice | `receipt.js` 288, 292 | `TAX_STD`, `TAX_REDUCED` in `config.js` |
-| Rounding `Math.round(n * 100) / 100` | 16 uses, 12 files | `round(n, dp)` |
-| Crypto Loan levels 80 / 92 / 2 % / 3 days | `cryptoloan.js` | already named constants; move to `config.js` with the other limits |
-
-**Repeated instead of reusable.**
-
-| Helper | Copies | Fix |
-|---|---|---|
-| `num` (identical parse-with-comma) | 9 identical, 17 total | export one `num` from `core.js` |
-| `money = fmt(n, HOME[, {round}])` | 15 | `money(n)` / `moneyR(n)` from `screens.js` |
-| `sum` | 9 identical, 12 total (`stats.js` already exports it) | import `sum` |
-| `addDays` | 4 different implementations (UTC, local, noon) | one in `rolling.js` or `time.js`, tested on DST |
-| `r8` | 3 | one in `core.js` |
-| `r2`, `pct` | 3, 6 | shared |
-| Raw `<button` strings | 3 (vs 769 `button()` calls) | convert |
-
-**Order of payoff.** (1) `time.js` constants and `compound()` (one formula source for every interest model); (2) shared `num/sum/money/r8/round`; (3) tax constants; (4) the 30 box sizes to 0; (5) palette for `appearance.js`; (6) fold v16.N blocks. Each step gets a ratchet like the CSS ones (count of `864e5`, of `const num =`, of `const sum =`).
-
-## 15. 16.74 audit, step 1: design literals (2026-12-03)
-
-**Result.** Margin, padding and gap were already at 0 typed px. This step finished the rest of the design numbers. Measured before: 17 border widths (3, 4, 6, 2.5 px), 19 outline widths and offsets, 6 letter-spacings, 5 underline offsets, 65 px values in grid columns, flex basis, translate, blur, background size and position and font shorthand, and 30 px width/height values. After: 0 in every group, all through tokens in `design.css`.
-
-| Group | Tokens | Ratchet (limit 0) |
-|---|---|---|
-| Border, outline, stroke widths | `--bw-3`, `--bw-4`, `--bw-6`, `--bw-dot` (with `--bw`, `--bw-2`) | border and outline widths and offsets |
-| Focus ring and underline offsets | `--ring-off`, `--ring-off-in`, `--ring-off-out`, `--ring-off-neg`, `--ul-off` | same |
-| Letter-spacing | `--ls-1`, `--ls-2`, `--ls-3` | letter-spacing |
-| Grid columns/rows, flex basis, width/height | `--box-N` (22 new sizes) | grid and flex; width/height/min/max |
-| Translate, background position, blur, perspective | `--off-N`, `--blur-5`, `--blur-7`, `--persp` | translate, blur, background |
-| Font shorthand | `--fz-9`, `--fz-12`, `--fz-15` | font shorthand |
-| Inline px in `js` style attributes | `--fz-N` | inline px in js |
-
-**Check.** Six screens (Home, Calendar, Accounts, Investments, Analytics, Settings) rendered before and after, light and dark, at 320 and 402 px: pixel-identical, except a 6 x 8 px clock digit on Home.
-
-**Still open from section 14:** `time.js` and `compound()`, shared `num/sum/money/r8/round`, tax constants, `appearance.js` and `platicons.js` hex, the v16.N override folds and `!important` count.
+* 16.58: the plain `.seg` switch and its size variants (60 CSS rules).
+* 16.57: 153 duplicate CSS rules merged into the rule that already won.
+* 16.55: 48 unused class names and their rules; full-width bottom bars (replaced by floating pills); odd font steps (12.5, 13.5, 15, 17, 19, 22, 26, 32, 34) folded into the nearest step, so a few headings became 1 to 2 px smaller.
+* 16.65: the v16.37 Tax / Discount row flex rules (all overridden by later grid rules).
+* 16.85: the generic hover on the drawer's Scan button (now excluded); no other rule removed.
+* Roadmap entries that moved: "Fold the v16.N blocks" (old plan step 7) and "shared stat tile" (old step 8) are now items A5 and A6; "box sizes", "scrim tokens", "layer scale", "motion tokens", "position offsets" (old steps 1, 3 to 6) are finished and listed in C.

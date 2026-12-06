@@ -480,7 +480,7 @@ input:focus, select:focus, textarea:focus { outline: var(--bw-2) solid var(--lin
 
 .drawer a { display: flex; align-items: center; gap: var(--sp-6); min-height: var(--h-field); padding: 0 var(--sp-4); border-radius: var(--r-m); color: var(--ink); text-decoration: none; font-weight: 550; }
 
-.drawer a:hover { background: var(--tint); }
+.drawer a:not(.dscanbtn):hover { background: var(--tint); }
 
 .drawer a.on { background: var(--tint); color: var(--line); }
 
@@ -3404,7 +3404,7 @@ img.cimg { width: 100%; height: 100%; border-radius: inherit; object-fit: cover;
 .ins.worth details[open]>summary::before{transform:rotate(45deg);margin-top:calc(-1 * var(--sp-3))}
 
 /* smaller primary buttons at the top of Investments */
-.invpage .btnrow.invact .btn,.invpage .hact .curchip{min-height:var(--h-28);padding:var(--sp-1) var(--sp-4);font-size:var(--fz-12);border-radius:var(--r-ctl);line-height:1.2}
+.invpage .btnrow.invact .btn,.invpage .hact .curchip{min-height:var(--h-32);padding:var(--sp-1) var(--sp-4);font-size:var(--fz-12);border-radius:var(--r-ctl);line-height:1.2}
 
 .invpage .btnrow.invact{gap:var(--sp-2)}
 
@@ -3933,7 +3933,7 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 
 :root[data-design="theme1"] .drawer a { min-height: var(--h-42); gap: var(--sp-5); border-radius: var(--r-card); font-weight: 600; }
 
-:root[data-design="theme1"] .drawer a:hover { background: var(--gchip); }
+:root[data-design="theme1"] .drawer a:not(.dscanbtn):hover { background: var(--gchip); }
 
 :root[data-design="theme1"] .drawer a.on { background: var(--gchip); color: var(--gink); box-shadow: var(--sh-navon); }
 
@@ -4583,7 +4583,7 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 .confirm-text { font-size: var(--fz-18); white-space: pre-line; }
 
 /* v16.25 — navigation jumps (Investments / Home) look different from action buttons */
-.navjump { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: var(--h-36); padding: 0 var(--sp-5); border: 0; border-radius: var(--r-pill); font-size: var(--fz-13); font-weight: 700; cursor: pointer; background: color-mix(in srgb, var(--navjump, var(--iv-rec)) 14%, transparent); color: var(--navjump, var(--iv-rec)); }
+.navjump { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: var(--h-32); padding: 0 var(--sp-5); border: 0; border-radius: var(--r-pill); font-size: var(--fz-13); font-weight: 700; cursor: pointer; background: color-mix(in srgb, var(--navjump, var(--iv-rec)) 14%, transparent); color: var(--navjump, var(--iv-rec)); }
 
 .navjump span[aria-hidden] { font-size: var(--fz-18); line-height: 1; }
 
