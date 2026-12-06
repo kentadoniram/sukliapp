@@ -12,7 +12,7 @@ import { softDelete, subscribe } from './core.js';
 import { acctPic, isImg } from './pictures.js';
 import {
   get, commit, uid, stamp, nowStamp, rateFor, fmt, BASE, HOME, homeFx, allCurrencies, curName, CUR, balances, catMap, accountMap, live, groupColor, groupLetter,
-  adjustmentCategory, shiftMonth, thisMonth, monthLabel, monthParts, deltaFor, dayLabel,
+  adjustmentCategory, r9, shiftMonth, thisMonth, monthLabel, monthParts, deltaFor, dayLabel,
 } from './core.js';
 import { transferHints } from './finance.js';
 import { lockInfo, interestPreview, promoStatus, rateHistory, debtPreview, hasDebtInt, accountHistory, netWorth, cardInfo, billingPeriods, statementSummary, postedDay, cardReminders, cardIcs, interestChangeFrom, isLiability, setLiab, today, postInterest, postDebtInterest, interestTaxPct, retaxInterest } from './finance.js';
@@ -603,7 +603,7 @@ export function openAccount(id, preset = {}) {
     e.preventDefault();
     const real = num(new FormData(rec).get('real'));
     if (!isFinite(real)) return;
-    const diff = Math.round((real - bal) * 100) / 100;
+    const diff = r9(real - (balances(get()).get(id) || 0));   // every decimal counts: rounding to cents left a small rest when the real balance was 0 and the app held a fraction
     if (!diff) { toast('Already matches.'); s.close(); return; }
     commit((d) => {
       const c = adjustmentCategory(d);

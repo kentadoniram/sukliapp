@@ -1,12 +1,13 @@
 // Investments: the four sections (Overview, the chosen platform, Calendar, Accounts), their bottom bar, the two-level Accounts list,
 // the investment-only calendar and the per-platform transaction list.
 import { ACT, sheet, esc, ic } from './ui.js';
-import { button } from './components.js';
+import { button, seg } from './components.js';
 import { inInvest, platOf, platformSummary } from './invest.js';
 import { get, factorFor, thisMonth, shiftMonth, daysInMonth, compact, accountMap, catMap, dayLabel, fmt, HOME } from './core.js';
 import { row, ui, syncMonth, monthSelect } from './screens.js';
 import { openTransfers, openFlows } from './xferview.js';
 import { pickerList } from './picker.js';
+import { earnedPred } from './tokenperf.js';
 
 const rd = (k, d) => { try { return localStorage.getItem(k) || d; } catch { return d; } };
 const wr = (k, v) => { try { localStorage.setItem(k, v); } catch { /* blocked */ } };
@@ -73,11 +74,22 @@ export const isInvTx = (t, ids) => !t.deleted && (ids.has(t.acct) || ids.has(t.t
 export function invTxs(db, ids) { return db.txs.filter((t) => isInvTx(t, ids)).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)); }
 
 // transaction list for one platform (newest first, in steps)
+// the filters of the Recent Transactions list: what to show by kind of entry
+const TXF = [['all', 'All'], ['buy', 'Buy only'], ['sell', 'Sell only'], ['trade', 'Buy and sell'], ['earn', 'Interest earn only']];
+const txFilter = (db, f) => { if (f === 'buy' || f === 'sell') return (t) => t.trade && t.trade.side === f; if (f === 'trade') return (t) => t.trade && (t.trade.side === 'buy' || t.trade.side === 'sell'); if (f === 'earn') return earnedPred(db); return () => true; };
 export function txList(db, ids, key, step = 25) {
-  const all = invTxs(db, ids), n = Math.max(step, +(rd('sukli-invtx-' + key, '') || step)), accts = accountMap(db), cats = catMap(db);
-  if (!all.length) return '<p class="empty">No transactions on this platform yet.</p>';
-  return `<div class="rows invtx">${all.slice(0, n).map((t) => row(t, accts, cats)).join('')}</div>${all.length > n ? `<div class="btnrow left">${button({ label: `Show more (${all.length - n} left)`, kind: 'ghost', size: 'sm', act: 'inv-more', attr: { 'data-k': key, 'data-n': n + step } })}</div>` : ''}`;
+  const fl = String(rd('sukli-invtxf', 'all')), f = TXF.some((x) => x[0] === fl) ? fl : 'all', keep = txFilter(db, f);
+  const every = invTxs(db, ids), all = every.filter(keep), n = Math.max(step, +(rd('sukli-invtx-' + key, '') || step)), accts = accountMap(db), cats = catMap(db);
+  if (!every.length) return '<p class="empty">No transactions on this platform yet.</p>';
+  const bar = `<div class="txfbar">${seg({ options: TXF.map(([value, label]) => ({ value, label })), value: f, act: 'inv-txf', aria: 'Show which transactions', cls: 'txf' })}</div>`;
+  if (!all.length) return `${bar}<p class="empty">Nothing of this kind on this platform yet.</p>`;
+  return `${bar}<div class="rows invtx">${all.slice(0, n).map((t) => row(t, accts, cats)).join('')}</div>${all.length > n ? `<div class="btnrow left">${button({ label: `Show more (${all.length - n} left)`, kind: 'ghost', size: 'sm', act: 'inv-more', attr: { 'data-k': key, 'data-n': n + step } })}</div>` : ''}`;
 }
+ACT['inv-txf'] = (el) => {
+  wr('sukli-invtxf', el.dataset.v);
+  const card = el.closest('.invcard');   // the card inside the Recent Transactions sheet is not redrawn by the page, so redraw it here
+  if (card && card.parentElement && !card.closest('#plattx')) { const db = get(), sel = card.dataset.key, ids = new Set(db.accounts.filter((a) => !a.deleted && inInvest(a) && platOf(a) === sel).map((a) => a.id)); card.innerHTML = txList(db, ids, sel); } else rerender();
+};
 ACT['inv-more'] = (el) => { wr('sukli-invtx-' + el.dataset.k, el.dataset.n); rerender(); };
 
 // investment-only calendar

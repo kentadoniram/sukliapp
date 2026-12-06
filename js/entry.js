@@ -1125,7 +1125,8 @@ export function openEntry(opts = {}) {
       case 'allamt': { const a0 = acctOf(f.acct); if (!a0) { toast('Choose the From account first.'); break; }
         let v = r9(balances(get()).get(f.acct) || 0); let fee = parseFloat(String(f.fee || '').replace(/,/g, '')) || 0;
         if (fee > 0 && f.feeSuggested && !f.feeTouched) { f.fee = ''; f.feeSuggested = false; f.feeTouched = true; fee = 0; const fe = $f('f-fee'); if (fe) fe.value = ''; toast('Moving the whole balance. The guessed fee was cleared. Type a fee if there is one.'); }
-        if (f.feeBy !== 'to' && fee > 0) v = r9(v - fee);   // a fee taken from the sender comes out of the same balance
+        if (f.feeBy !== 'to' && f.feeMode === 'pct' && num(f.feePct) > 0) v = r9(v / (1 + num(f.feePct) / 100));   // a percentage fee grows with the amount, so the amount is the balance divided by 1 + the percentage: nothing is left over
+        else if (f.feeBy !== 'to' && fee > 0) v = r9(v - fee);   // a fee taken from the sender comes out of the same balance
         if (!(v > 0)) { toast('There is nothing to move from this account.'); break; }
         const am = $f('f-amount'); am.value = exactAmt(v); am.dispatchEvent(new Event('input', { bubbles: true })); break; }
       case 'amtclear': { f.amount = ''; const am = $f('f-amount'); am.value = ''; showCalcRes(); syncX(); heavy(); if (!f.calc) am.focus(); break; }
@@ -1218,7 +1219,7 @@ export function openEntry(opts = {}) {
     if (expr && v > 0) { const a = acctOf(f.acct); res = '= ' + fmt(v, a ? a.cur : HOME, { force: !priv.on }); }
     else if (expr && f.amount) res = 'keep typing\u2026';
     el.innerHTML = `<span class="calcexpr">${work || '\u00a0'}</span><b class="calcval${expr && v > 0 ? '' : ' wait'}">${res}</b>`;
-    el.scrollTop = el.scrollHeight;
+    const ex = el.firstElementChild; if (ex) ex.scrollTop = ex.scrollHeight;
   }
   function renderKeypad() {
     const kp = $f('keypad'), amt = $f('f-amount');

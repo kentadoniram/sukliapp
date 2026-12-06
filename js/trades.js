@@ -29,6 +29,7 @@ const GLYPH = { BTC: '₿', ETH: 'Ξ', USDT: '₮', USDC: '$', BNB: 'B', SOL: 'S
 const coinBadge = (cur) => { const c = COIN_COLORS[cur] || COIN_FALLBACK, g = GLYPH[cur] || String(cur || '?')[0]; return `<span class="tr-coin"${bgStyle(c)} aria-hidden="true">${esc(g)}</span>`; };
 const shortQty = (n) => qtyText(n);
 
+const DEF_FEE_PCT = 0.1;   // a typical exchange fee, in % of the trade; every new trade starts with it
 export function openTrade(pre = {}) {
   try { ensureUsdt(); } catch { /* keep going */ }
   const db = get(), old = pre.edit ? db.txs.find((q) => q.id === pre.edit && !q.deleted && q.trade) : null;
@@ -56,14 +57,15 @@ export function openTrade(pre = {}) {
   const platOpt = (sel) => [...plats, ''].map((p) => `<option value="${esc(p)}" ${p === sel ? 'selected' : ''}>${esc(p || 'No platform / other')}</option>`).join('');
   const holdFor = (p) => hold.filter((a) => (exchangeOf(a) || '') === p);
   const grp = (l, p, sel) => treeOpts(l, sel, p);
+  const DEF_FEE_MODE = old ? 'none' : 'pct';
   const t1 = look().design !== 'legacy', hide = t1 ? ' tr-hide' : '';
   const sideSeg = `<div class="segm" role="group" aria-label="Kind">${[['buy', 'Buy'], ['sell', 'Sell'], ['convert', 'Convert']].map(([v, l]) => `${button({ html: `${l}`, kind: 'plain', cls: `${(pre.side || 'buy') === v ? 'on' : ''}`, attr: { 'data-side': v } })}`).join('')}</div>`;
   const tile = (id, cap) => `<div class="tr-slot" id="tslot-${id}" hidden><span class="tr-cap" id="cap-${id}">${cap}</span>${button({ html: '', kind: 'plain', cls: 'tr-tile', id: `tile-${id}` })}</div>`;
   const feeOpts = t1 ? [{ label: 'No fee', value: 'none' }, { label: '% of trade', value: 'pct' }, { label: 'Fixed', value: 'fixed' }] : [{ label: '0 Fee', value: 'none' }, { label: 'Fixed Amount', value: 'fixed' }, { label: '% of the Trade', value: 'pct' }];
-  const feeSeg = t1 ? t1Seg('fm', feeOpts, 'none', 'Trading fee') : seg({ options: feeOpts, value: 'none', data: 'fm', aria: 'Trading fee' });
+  const feeSeg = t1 ? t1Seg('fm', feeOpts, DEF_FEE_MODE, 'Trading fee') : seg({ options: feeOpts, value: DEF_FEE_MODE, data: 'fm', aria: 'Trading fee' });
   const feeBlock = `<div class="feehead"><span class="feelab">Trading Fee</span>${feeSeg}</div>
     <select name="feeMode" hidden aria-hidden="true"><option value="none">0 Fee</option><option value="fixed">Fixed Amount</option><option value="pct">% of the Trade</option></select>
-    <div id="feedet" class="feedet" hidden>${textField({ label: 'Fee Amount', spanId: 'l-fee', name: 'fee', inputmode: 'decimal', placeholder: '0' })}<small class="hint feecalc" id="feecalc" hidden></small>
+    <div id="feedet" class="feedet" hidden>${textField({ label: 'Fee Amount', spanId: 'l-fee', name: 'fee', inputmode: 'decimal', placeholder: '0', value: old ? '' : String(DEF_FEE_PCT) })}<small class="hint feecalc" id="feecalc" hidden></small>
       <div class="field"><span>Fee Responsibility</span>${(() => { const ro = [{ label: t1 ? 'Maker' : 'Taken from Maker', value: 'maker', title: 'Fee taken from the maker side' }, { label: t1 ? 'Taker' : 'Taken from Taker', value: 'taker', title: 'Fee taken from the taker side' }, { label: t1 ? 'Other asset' : 'Other Asset', value: 'other', title: 'Pay the fee with another asset you hold, for example BGB on Bitget' }]; return t1 ? t1Seg('resp', ro, null, 'Fee responsibility') : seg({ options: ro, value: null, data: 'resp', aria: 'Fee responsibility' }); })()}</div>
       ${selectField({ label: 'Pay the Fee With', lid: 'f-feeacct', hidden: true, name: 'feeAcct', aria: null, optionsHtml: '', after: '<small class="hint" id="feeacct-hint"></small>' })}</div>
     <select name="feeIn" hidden aria-hidden="true"></select>
@@ -114,7 +116,7 @@ export function openTrade(pre = {}) {
   const autoPrice = () => { if (priceTouched || side === 'convert') return; const a0 = acct(f.asset.value), c0 = acct(f.cash.value); if (!a0 || !c0) return; const ra = rateFor(db, a0.cur), rc = rateFor(db, c0.cur);
     if (ra > 0 && rc > 0) { const v = r6(ra / rc); if (v > 0 && String(v) !== f.price.value) { f.price.value = String(v); f.price.dataset.auto = '1'; } } };
   // ---- Theme 1: platform bar, asset tiles, "I know the…" toggle, one-line Fee / When rows, sticky action footer, platform-first asset picker ----
-  let feeOpen = false;
+  let feeOpen = false, respTouched = false; if (!old) f.feeMode.value = 'pct';
   const SIDEWORD = { buy: 'Buy', sell: 'Sell', convert: 'Convert' };
   const tileHtml = (cur, title, sub) => `${coinBadge(cur)}<span class="tr-tt"><b>${esc(title)}</b><small>${esc(sub)}</small></span><span class="car" aria-hidden="true">▾</span>`;
   const t1Refresh = (from, { a, c, b2, conv, q, fee, fcur, cc }) => {
@@ -223,6 +225,7 @@ export function openTrade(pre = {}) {
       s.el.querySelector('#feedet').hidden = mode === 'none';
       f.querySelectorAll('[data-fm]').forEach((bt) => { const on = bt.dataset.fm === mode; bt.classList.toggle('on', on); bt.setAttribute('aria-pressed', String(on)); });
       const payer = side === 'buy' ? (c && c.cur) : (a && a.cur), other = want.find((x) => x !== payer) || payer, mk = f.querySelector('[data-resp=maker]'), tk = f.querySelector('[data-resp=taker]');
+      if (!respTouched && !old && !feeOther && side !== 'convert') { const wc = side === 'buy' ? other : payer; if (wc && [...fi.options].some((o) => o.value === wc)) fi.value = wc; }   // the usual exchange default: Taker when buying, Maker when selling
       mk.dataset.cur = payer || ''; tk.dataset.cur = other || ''; const isMaker = fi.value === payer || payer === other; const ot = f.querySelector('[data-resp=other]'), mOn = !feeOther && isMaker, tOn = !feeOther && !isMaker; mk.classList.toggle('on', mOn); tk.classList.toggle('on', tOn); ot.classList.toggle('on', feeOther); mk.setAttribute('aria-pressed', String(mOn)); tk.setAttribute('aria-pressed', String(tOn)); ot.setAttribute('aria-pressed', String(feeOther)); }
     f.querySelectorAll('[data-side]').forEach((b) => b.classList.toggle('on', b.dataset.side === side));
     const fcur = (fa && fa.cur) || f.feeIn.value || (c && c.cur), fee = f.feeMode.value === 'none' ? 0 : f.feeMode.value === 'pct' ? ((fcur === (a && a.cur) ? q : (num(f.total.value) || 0)) * num(f.fee.value)) / 100 : num(f.fee.value); s.el.querySelector('#tr-sum').textContent = conv ? `${q || 0} ${a ? a.cur : ''} becomes ${num(f.qty2.value) || 0} ${acct(f.asset2.value) ? acct(f.asset2.value).cur : ''}.${num(f.rate.value) > 0 && swapBase ? ` 1 ${swapBase} = ${sig(num(f.rate.value)).toLocaleString('en-US')} ${swapQuote}.` : ''}${fee ? ` Fee ${money(fee, fcur)} is saved as a financial loss.` : ''}` : (q && num(f.total.value) ? `${side === 'buy' ? 'Buy' : 'Sell'} ${q} ${a ? a.cur : ''} for ${money(num(f.total.value), c ? c.cur : HOME)}.${num(f.price.value) > 0 && a && c ? ` 1 ${a.cur} = ${sig(num(f.price.value)).toLocaleString('en-US')} ${c.cur}.` : ''}${fee ? ` The fee of ${money(fee, fcur)} is saved separately as a financial loss.` : ''} This is not counted as spending.` : '');
@@ -231,7 +234,7 @@ export function openTrade(pre = {}) {
     if (t1) t1Refresh(from, { a, c, b2, conv, q, fee, fcur, cc });
   };
   f.addEventListener('input', (e) => sync(e.target.name === 'fee' ? '' : e.target.name)); f.addEventListener('change', () => sync(''));
-  f.addEventListener('click', (e) => { const m = e.target.closest('[data-fm]'), r = e.target.closest('[data-resp]'); if (m) { f.feeMode.value = m.dataset.fm; if (m.dataset.fm === 'none') f.fee.value = ''; sync(''); if (m.dataset.fm !== 'none') f.fee.focus(); } else if (r && r.dataset.resp === 'other') { feeOther = true; fillFeeAcct(); sync(''); } else if (r && r.dataset.cur && [...f.feeIn.options].some((o) => o.value === r.dataset.cur)) { feeOther = false; f.feeIn.value = r.dataset.cur; sync(''); } });
+  f.addEventListener('click', (e) => { const m = e.target.closest('[data-fm]'), r = e.target.closest('[data-resp]'); if (m) { f.feeMode.value = m.dataset.fm; if (m.dataset.fm === 'none') f.fee.value = ''; sync(''); if (m.dataset.fm !== 'none') f.fee.focus(); } else if (r && r.dataset.resp === 'other') { respTouched = true; feeOther = true; fillFeeAcct(); sync(''); } else if (r && r.dataset.cur && [...f.feeIn.options].some((o) => o.value === r.dataset.cur)) { respTouched = true; feeOther = false; f.feeIn.value = r.dataset.cur; sync(''); } });
   f.querySelectorAll('[data-all]').forEach((b) => { b.onclick = () => {
     const src = b.dataset.all === 'qty' ? acct(f.asset.value) : acct(f.cash.value), v = src ? balances(db).get(src.id) || 0 : 0;
     if (!(v > 0)) { toast(`There is nothing in ${src ? src.name : 'that account'} to use.`); return; }

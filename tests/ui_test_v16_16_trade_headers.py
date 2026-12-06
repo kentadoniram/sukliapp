@@ -37,7 +37,7 @@ with sync_playwright() as p:
     ok('action button names the trade', pg.locator('.tr-go').inner_text().startswith('Buy 0.01'))
     pg.fill('input[name=total]', '492'); pg.wait_for_timeout(200)
     ok('"I know the Total" works out the quantity', abs(float(pg.input_value('input[name=qty]')) - 0.005) < 1e-9)
-    ok('the three fee options are always shown and there is no Edit button on Fee', pg.locator('[data-fm]').count() == 3 and pg.locator('[data-fm=none]').is_visible() and not pg.locator('#tr-feerow').count() and not pg.locator('#feedet').is_visible())
+    ok('the three fee options are always shown and there is no Edit button on Fee', pg.locator('[data-fm]').count() == 3 and pg.locator('[data-fm=none]').is_visible() and not pg.locator('#tr-feerow').count() and pg.locator('#feedet').is_visible() and pg.input_value('input[name=fee]') == '0.1')   # v16.87: a new trade starts at 0.1%, so the fee box is open
     pg.click('[data-fm=pct]'); pg.fill('input[name=fee]', '0.1'); pg.wait_for_timeout(200)
     ok('fee amount, then responsibility below it at full width', pg.locator('[data-resp=maker]').bounding_box()['y'] > pg.locator('[name=fee]').bounding_box()['y'] and pg.locator('#feedet').is_visible())
     ok('Record button is a normal primary button, not a floating block', not pg.locator('.tr-foot').count() and pg.locator('.tr-go').locator('xpath=..').get_attribute('class').startswith('btnrow') and pg.locator('.tr-go.btn:not(.ghost)').count() == 1)

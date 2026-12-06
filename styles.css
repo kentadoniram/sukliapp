@@ -651,7 +651,7 @@ input, select, textarea { --ct-shadow: none; --ct-pad: 0 var(--sp-5); --ct-r: va
 
 .calcbtn[aria-pressed="true"] { background: var(--line); color: var(--line-ink); border-color: var(--line); }
 
-.calcres { margin: var(--sp-3) var(--sp-0) 0; padding: var(--sp-4) var(--sp-6); display: grid; gap: var(--sp-1); background: var(--tint); border-radius: var(--r-m); color: var(--ink2); font-weight: 600; max-height: var(--box-130); overflow-y: auto; }
+.calcres { margin: var(--sp-3) var(--sp-0) 0; padding: var(--sp-4) var(--sp-6); display: grid; grid-template-rows: 1fr auto; gap: var(--sp-1); height: var(--box-110); box-sizing: border-box; background: var(--tint); border-radius: var(--r-m); color: var(--ink2); font-weight: 600; }   /* a fixed height: long sums scroll inside it, so the keypad below never moves */
 
 .keypad { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-2); margin-top: var(--sp-3); }
 
@@ -1566,7 +1566,7 @@ textarea { resize: vertical; padding: var(--sp-4) var(--sp-5); line-height: 1.35
 .qphint { color: var(--ink2); font-size: var(--fz-12); display: block; min-height: var(--box-16); }
 .calcres { min-height: 1.5em; }
 
-.calcexpr { font-size: var(--fz-18); line-height: 1.5; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; color: var(--ink2); text-align: right; }
+.calcexpr { overflow-y: auto; align-self: end; max-height: 100%; font-size: var(--fz-18); line-height: 1.5; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; color: var(--ink2); text-align: right; }
 
 .calcval { font-size: var(--fz-24); text-align: right; color: var(--ink); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 
@@ -2052,7 +2052,7 @@ img.rcpt[data-act] { cursor: zoom-in; }
 
 .segbox .segloan { background: transparent; box-shadow: none; border: var(--bw) solid var(--rule); }
 
-.segbox .segloan button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-0); padding: var(--sp-2) var(--sp-1); min-height: var(--h-52); line-height: 1.2; }
+.segbox .segloan button { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-0); padding: var(--sp-2) var(--sp-1); min-height: var(--h-52); line-height: 1.2; }
 
 .segbox .segloan button small { font-weight: 400; font-size: var(--fz-12); opacity: .85; }
 
@@ -4015,6 +4015,8 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
  .invline svg { width: 100%; height: auto; display: block; }
 
 .invtx { display: grid; gap: 0; }
+
+.txfbar .segm { flex-wrap: wrap; }
 
 .invacctpick { margin: 0 0 var(--sp-3); }
 .invcal > .invact { display: flex; align-items: center; gap: var(--sp-3); }
