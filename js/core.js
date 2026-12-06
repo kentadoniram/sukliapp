@@ -84,8 +84,8 @@ export const toRaw = (x, cur) => Math.round(r9(x) * Math.pow(10, unitDec(cur)));
 export const fromRaw = (n, cur) => r9(n / Math.pow(10, unitDec(cur)));
 export const qtyR = (x) => r9(x);   // saved amounts keep all 9 decimals whatever the coin, so "All" can never leave dust behind (older balances may have more digits than the coin's own unit)
 export const exactAmt = (n) => { const t = Math.abs(n) < 5e-10 ? '0' : (+n).toFixed(9); return t.includes('.') ? t.replace(/\.?0+$/, '') : t; };
-// A very small amount, compactly: 0.000001 is written 0.0₍₄₎1, meaning "0.0, then 4 more zeros, then the digits" (display only).
-const SUB = '₀₁₂₃₄₅₆₇₈₉', subNum = (n) => '₍' + String(n).split('').map((d) => SUB[+d]).join('') + '₎';
+// A very small amount, compactly: 0.000001 is written 0.0₄1, meaning "0.0, then 4 more zeros, then the digits" (display only).
+const SUB = '₀₁₂₃₄₅₆₇₈₉', subNum = (n) => String(n).split('').map((d) => SUB[+d]).join('');
 export function tinyText(abs, sig = 4) {
   if (!(abs > 0) || abs >= 0.01) return null;
   const [m, e] = abs.toExponential(sig - 1).split('e'), digits = m.replace('.', '').replace(/0+$/, '') || '0', zeros = -(+e) - 1;

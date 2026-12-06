@@ -1154,7 +1154,7 @@ li.ohr > b { flex: none; text-align: right; }
 .calfacts li { border-bottom: 0; }
 
 /* v16.51: Convert shows the two assets side by side: [you send] [⇄] [you receive], each with its own amount */
-.tr-pair { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: var(--sp-2); align-items: start; margin: var(--sp-3) 0; }
+.tr-pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); align-items: start; margin: var(--sp-3) 0; }
 
 .tr-pair[hidden] { display: none; }
 
@@ -1162,7 +1162,7 @@ li.ohr > b { flex: none; text-align: right; }
 
 .tr-pair .tp-cell > .tr-cap { font-size: var(--fz-12); font-weight: 600; letter-spacing: .04em; color: var(--ink2); }
 
-.tr-pair .tr-swap { width: var(--h-56); height: var(--h-56); margin: calc(var(--fz-12) * 1.5 + var(--sp-1)) 0 0; align-self: start; border-radius: var(--r-l); font-size: var(--fz-20); flex: none; }
+.tr-pair .tr-swap { margin: calc(var(--sp-1) * -1) auto; flex: none; }
 
 .tr-pair .tr-slot { margin: 0; }
 

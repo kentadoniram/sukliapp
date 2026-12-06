@@ -39,7 +39,7 @@ for design in ('theme1', 'legacy'):
         W = ['Spot', 'Margin', 'Futures', 'Options', 'Earn', 'Funding', 'ETF', 'TradFi', 'Other']
         if design == 'theme1':
             pg.click('#tile-a'); pg.wait_for_selector('.tr-pick .tr-prow'); pg.wait_for_timeout(300)
-            subs = pg.evaluate("[...document.querySelectorAll('.tr-pick .tr-psec:first-of-type .tr-prow small')].map(x=>x.textContent).filter(t=>!t.includes('≈'))")
+            subs = pg.evaluate("[...document.querySelectorAll('#tr-f-here .tr-prow small')].map(x=>x.textContent).filter(t=>!t.includes('≈'))")
         else:
             subs = pg.evaluate("[...document.querySelectorAll('#tr [name=asset] optgroup')].filter(g=>/Bybit/.test(g.label)).flatMap(g=>[...g.children].map(o=>o.textContent))")
         idx = [next((i for i, w in enumerate(W) if w in t), 99) for t in subs]

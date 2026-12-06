@@ -671,11 +671,14 @@ function performanceCard(db, bal, book, items) {
   if (!rows.length) return '';
   const known = rows.filter((r) => r.cost > 0), unk = rows.filter((r) => !(r.cost > 0)), tc = known.reduce((x, r) => x + r.cost, 0), tv = known.reduce((x, r) => x + r.v, 0), mx = Math.max(1, ...known.map((r) => Math.max(r.cost, r.v)));
   const nm = (a) => ((db.settings.tickers || {})[a.cur] || {}).ticker || a.cur;
-  const bar = (r) => `<div class="perf"><div class="perfhead"><b>${esc(nm(r.a))}</b> <small class="muted">${esc(r.a.exchange || '')}</small><span class="${r.v >= r.cost ? 'cg' : 'cr'}">${r.v >= r.cost ? '+' : '−'}${money(Math.abs(r.v - r.cost))} (${((r.v - r.cost) / r.cost * 100).toFixed(2)}%)</span></div>
-    <div class="perfbars"><i class="pb paid"${wStyle((r.cost / mx * 100).toFixed(2))}></i><small>paid ${money(r.cost)}${r.own ? ` (your figure) ${button({ label: 'Change', kind: 'link', act: 'inv-cost', data: 'id', v: r.a.id })} ${button({ label: 'Remove', kind: 'link', cls: 'rmx', act: 'inv-cost-clear', data: 'id', v: r.a.id })}` : ''}</small></div>
-    <div class="perfbars"><i class="pb now ${r.v >= r.cost ? 'up' : 'down'}"${wStyle((r.v / mx * 100).toFixed(2))}></i><small>now ${money(r.v)}</small></div></div>`;
+  const sgn = (x) => (x >= 0 ? '+' : '−'), pct = (r) => (r.v - r.cost) / r.cost * 100, mp = Math.max(1, ...known.map((r) => Math.abs(pct(r))));
+  const sum = tc > 0 ? `<div class="perfsum"><div><small>Paid</small><b>${money(tc)}</b></div><div><small>Worth now</small><b>${money(tv)}</b></div><div class="${tv >= tc ? 'cg' : 'cr'}"><small>${tv >= tc ? 'Gain' : 'Loss'}</small><b>${sgn(tv - tc)}${money(Math.abs(tv - tc))}</b><small>${sgn(tv - tc)}${Math.abs((tv - tc) / tc * 100).toFixed(2)}%</small></div></div>` : '';
+  // one row per asset: what it is worth now, what you paid and the gain; the bar is the size of the gain or loss against the biggest one
+  const bar = (r) => `<div class="perf"><div class="perfhead"><b>${esc(nm(r.a))}</b><small>${esc(r.a.exchange || '')}</small><span>${money(r.v)}</span></div>
+    <div class="perfhead"><small>Paid ${money(r.cost)}${r.own ? ` (your figure) ${button({ label: 'Change', kind: 'link', act: 'inv-cost', data: 'id', v: r.a.id })} ${button({ label: 'Remove', kind: 'link', cls: 'rmx', act: 'inv-cost-clear', data: 'id', v: r.a.id })}` : ''}</small><span class="${r.v >= r.cost ? 'cg' : 'cr'}">${sgn(r.v - r.cost)}${money(Math.abs(r.v - r.cost))} · ${sgn(r.v - r.cost)}${Math.abs(pct(r)).toFixed(2)}%</span></div>
+    <i class="pb ${r.v >= r.cost ? 'up' : 'down'}"${wStyle(Math.max(2, Math.abs(pct(r)) / mp * 100).toFixed(2))}></i></div>`;
   return panel('i-perf', `Performance <small class="muted gsum">${tc > 0 ? `${tv >= tc ? '+' : '−'}${money(Math.abs(tv - tc))} (${((tv - tc) / tc * 100).toFixed(2)}%)` : ''}</small>`,
-    `${known.sort((x, y) => y.v - x.v).map(bar).join('') || '<p class="hint">Buy through Buy / sell, or tell Sukli what you paid, to compare.</p>'}
+    `${sum}${known.length > 1 ? '<p class="hint">The bar shows how big each gain or loss is next to the biggest one.</p>' : ''}${known.sort((x, y) => y.v - x.v).map(bar).join('') || '<p class="hint">Buy through Buy / sell, or tell Sukli what you paid, to compare.</p>'}
     ${needCost(db, unk, nm)}${priceSources(db, rows, nm)}`, '');
 }
 // Per-token performance: one line per coin or stock across every platform; tap for the full breakdown

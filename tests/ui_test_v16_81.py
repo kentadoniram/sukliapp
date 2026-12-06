@@ -10,9 +10,9 @@ with sync_playwright() as p:
     # 2 tiny numbers
     r = pg.evaluate("""(async()=>{const c=await import('/js/core.js');const o={t:c.tinyText(0.000001),t2:c.tinyText(0.00001234),t3:c.tinyText(0.0012),q:c.qtyText(0.000001),f:c.fmt(0.000001,'BTC'),n:c.fmt(-0.000001,'BTC'),big:c.fmt(1.5,'BTC'),yen:c.fmt(0.5,'JPY')};
       c.commit(d=>{d.settings.coinFull=true});o.full=c.fmt(0.000001,'BTC');c.commit(d=>{d.settings.coinFull=false});return o})()""")
-    ok('0.000001 is written 0.0₍₄₎1 %s' % r['t'], r['t'] == '0.0₍₄₎1')
-    ok('0.00001234 -> %s, 0.0012 stays plain %s' % (r['t2'], r['t3']), r['t2'] == '0.0₍₃₎1234' and r['t3'] == '0.0012')
-    ok('quantity and money use it %s %s %s' % (r['q'], r['f'], r['n']), r['q'] == '0.0₍₄₎1' and '0.0₍₄₎1' in r['f'] and r['n'].startswith('−'))
+    ok('0.000001 is written 0.0₄1 %s' % r['t'], r['t'] == '0.0₄1')
+    ok('0.00001234 -> %s, 0.0012 stays plain %s' % (r['t2'], r['t3']), r['t2'] == '0.0₃1234' and r['t3'] == '0.0012')
+    ok('quantity and money use it %s %s %s' % (r['q'], r['f'], r['n']), r['q'] == '0.0₄1' and '0.0₄1' in r['f'] and r['n'].startswith('−'))
     ok('normal amounts unchanged %s' % r['big'], r['big'].endswith('1.50'))
     ok('full precision setting writes it out %s' % r['full'], '0.000001' in r['full'])
     # 1 loss on coins you started with, pair price
