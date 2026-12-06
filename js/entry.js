@@ -30,6 +30,7 @@ import { guessLabel, transferLabel } from './label.js';
 import { parseRoute, routeName, routeStats, suggestTrips, rankRouteNames, isTransportCat, transportWord, modeOf, tripLabel, bareMode } from './route.js';
 import { buildModel, predict, suggest, lookup, catCandidates, byAmount, recentNames } from './predict.js';
 import { evalExpr, isExpr, tidy } from './calc.js';
+import { openCalculator } from './calcwin.js';
 import { predictFee, safetyCheck, typeGroupName, typeGroupOrder, transferHints } from './finance.js';
 import { patchHtml } from './morph.js';
 import { esc, sheet, toast, ic, confirmDialog, promptDialog, keepScroll } from './ui.js';
@@ -86,7 +87,7 @@ function blank() {
   const last = accts.find((a) => a.id === db.settings.lastAcct) || accts.find((a) => a.include) || accts[0];
   return { reimbOn: false, reimbCo: '', cb: { on: false, mode: 'fixed', v: '' }, kind: 'expense', debt: false, flow: '', merchant: '', merchTouched: false, merchSuggested: false, amount: '', name: '', acct: last ? last.id : '', toAcct: '', toAmount: '', fx: '', cat: '',
     catTouched: false, acctTouched: false, acctSuggested: false, fxMode: 'rate', peso: '', date: nowStamp(), posted: '', postedOn: false, orig: null, notes: '', labels: '', items: [], adj: null, tax: { on: false, mode: 'pct', v: '' }, wd: { on: false, mode: 'pct', v: '' }, counts: [], parts: [], partsOff: '', showCounts: false, flag: null, id: null, pred: null, showItems: false, from: '', to: '', autoName: '',
-    fee: '', feeMode: 'none', feePct: '', feeModeSet: false, feeCat: '', feeBy: 'from', feeTouched: false, calc: false, convert: false, cRate: '', qtab: '', qtabManual: false, goalId: '' };
+    fee: '', feeMode: 'none', feePct: '', feeModeSet: false, feeCat: '', feeBy: 'from', feeTouched: false, convert: false, cRate: '', qtab: '', qtabManual: false, goalId: '' };
 }
 function fromTx(t) {
   const db = get();
@@ -193,8 +194,8 @@ export function openEntry(opts = {}) {
       <div id="sugg" class="sugg" hidden></div></div>
     <div class="field adv-only" id="merchrow" hidden></div>
     <div class="field amount" id="amountbox"><span class="amtlabel">Amount ${button({ html: `${priv.on ? 'Show' : 'Hide'} amounts`, kind: 'link', cls: 'eye', e: 'eye', aria: 'Hide or show amounts' })}</span>
-      <div class="amtrow"><div class="amtwrap"><input id="f-amount" inputmode="${f.calc ? 'none' : 'decimal'}" autocomplete="off" placeholder="0" value="${esc(commasOn() ? withCommas(f.amount) : f.amount)}">${button({ label: '×', kind: 'plain', cls: 'amtx', e: 'amtclear', aria: 'Clear amount', attr: f.amount ? {} : { style: 'visibility:hidden' } })}${button({ label: 'All', kind: 'plain', cls: 'allin', id: 'f-all', e: 'allamt', title: 'Use the whole balance of the From account', attr: { 'hidden': true } })}${button({ html: `${ic('calc')}`, kind: 'plain', cls: 'calcbtn', e: 'calc', aria: 'Calculator', pressed: false, title: 'Calculator' })}</div><span id="curwrap" class="curwrap"></span></div>
-      <div id="calcres" class="calcres" hidden></div><div id="keypad" class="keypad" hidden></div></div>
+      <div class="amtrow"><div class="amtwrap"><input id="f-amount" inputmode="decimal" autocomplete="off" placeholder="0" value="${esc(commasOn() ? withCommas(f.amount) : f.amount)}">${button({ label: '×', kind: 'plain', cls: 'amtx', e: 'amtclear', aria: 'Clear amount', attr: f.amount ? {} : { style: 'visibility:hidden' } })}${button({ label: 'All', kind: 'plain', cls: 'allin', id: 'f-all', e: 'allamt', title: 'Use the whole balance of the From account', attr: { 'hidden': true } })}${button({ html: `${ic('calc')}`, kind: 'plain', cls: 'calcbtn', e: 'calc', aria: 'Calculator', title: 'Calculator' })}</div><span id="curwrap" class="curwrap"></span></div>
+      <div id="calcres" class="calcres" hidden></div></div>
     <div id="adjgroup" class="adjgroup"><div id="adjrow" class="adjrow"></div><div id="cbrow" class="adjx"></div><div id="shoprow" class="adjx"></div></div>
     <div id="fxline"></div>
     <div id="acctwhen" class="acctwhen"><div id="acctrow"></div><div class="field" id="whenrow"><span>When</span>${button({ label: ``, kind: 'plain', cls: 'whenbtn', id: 'f-when', e: 'when' })}</div></div>
@@ -669,7 +670,8 @@ export function openEntry(opts = {}) {
     if (!ex) commit((d) => { d.accounts.push(stamp({ id, name: n, cur: HOME, type: 'owed', open: 0, include: true, archived: false })); });
     f.others.rows[i].who = id; othOnce(i); renderCounts();
   }
-  function fillOth() { const o = $f('othrow'); if (o) o.innerHTML = othersHtml(); }
+  function fillOth() { const o = $f('othrow'); if (!o) return; o.innerHTML = othersHtml();
+    o.querySelectorAll('select.oth-who').forEach((sel) => enhanceSelect(sel, { title: 'Who Did You Pay For?', addLabel: 'Add a new person', onAdd: () => othNew(+sel.closest('.othrow').dataset.i) })); }   // the picker hides the "+ Add a new person" choice of the list, so it is given back as the picker's own Add button
   function renderCounts() {
     const el = $f('countsrow');
     if (f.kind !== 'expense') { el.innerHTML = ''; fillOth(); return; }
@@ -1075,7 +1077,7 @@ export function openEntry(opts = {}) {
   });
   form.addEventListener('focusout', (e) => {
     if (e.target.classList && e.target.classList.contains('in-a')) { const it = f.items[+e.target.closest('.item').dataset.i]; if (it && isExpr(it.amt) && num(it.amt) > 0) { const v = tidy(num(it.amt)); it.amt = v; e.target.value = v; updateItemLeft(); const ln = e.target.closest('.item').querySelector('.iline'); if (ln) ln.textContent = it.q > 1 ? `${it.q} × ${v} = ${lineOf(it)}` : ''; } }
-    if (e.target.id === 'f-amount' && isExpr(f.amount) && !f.calc) { const v = num(f.amount); if (v > 0) { f.amount = tidy(v); e.target.value = f.amount; showCalcRes(); updateFxVal(); } }
+    if (e.target.id === 'f-amount' && isExpr(f.amount) ) { const v = num(f.amount); if (v > 0) { f.amount = tidy(v); e.target.value = f.amount; showCalcRes(); updateFxVal(); } }
   });
   // tapping a suggestion must not take focus from the text box (no blur, no re-focus, so Safari never shows the contact bar)
   form.addEventListener('mousedown', (e) => { if (e.target.closest('#sugg')) e.preventDefault(); });
@@ -1116,8 +1118,7 @@ export function openEntry(opts = {}) {
         openAccountPicker({ selected: sel.value, skip: to ? f.acct : (f.kind === 'transfer' ? f.toAcct : ''), cur: to ? '' : (a && a.cur) || '', only: f.debt ? (isPersonSide(to) ? FLOWS[f.flow].only : 'pay') : '', add: f.debt ? (isPersonSide(to) ? { label: f.flow === 'borrow' ? 'Add a new lender' : f.flow === 'pay' ? 'Add a new card or loan' : 'Add a new person', run: addPerson } : { label: 'Add a new account', run: addMine }) : null, title: f.debt ? (isPersonSide(to) ? FLOWS[f.flow].pLabel : FLOWS[f.flow].mLabel) : to ? 'To account' : f.kind === 'transfer' ? 'From account' : 'Account' }, (id) => { sel.value = id; sel.dispatchEvent(new Event('change', { bubbles: true })); }); break; }
       case 'curpick': openCurrencyPicker((c) => { const sel = $f('f-cur'); if (![...sel.options].some((o) => o.value === c)) sel.add(new Option(c, c)); sel.value = c; sel.dispatchEvent(new Event('change', { bubbles: true })); }, { title: 'Currency' }); break;
       case 'route': pickRoute(b.dataset.from, b.dataset.to); break;
-      case 'calc': f.calc = !f.calc; renderKeypad(); break;
-      case 'k': keyPress(v); break;
+      case 'calc': openCalc(); break;
       case 'postedon': f.postedOn = true; renderPosted(); break;
       case 'postedoff': f.postedOn = false; f.posted = ''; renderPosted(); break;
       case 'posted': openDatePicker(f.posted + ' 00:00:00', (val) => { const v = val.slice(0, 10), day = String(f.date).slice(0, 10); if (v <= day) { f.posted = addDay(day, 1); toast('The posted date must be after the entry date.'); } else f.posted = v; renderPosted(); }, { title: 'Posted Date', time: false }); break;
@@ -1129,7 +1130,7 @@ export function openEntry(opts = {}) {
         else if (f.feeBy !== 'to' && fee > 0) v = r9(v - fee);   // a fee taken from the sender comes out of the same balance
         if (!(v > 0)) { toast('There is nothing to move from this account.'); break; }
         const am = $f('f-amount'); am.value = exactAmt(v); am.dispatchEvent(new Event('input', { bubbles: true })); break; }
-      case 'amtclear': { f.amount = ''; const am = $f('f-amount'); am.value = ''; showCalcRes(); syncX(); heavy(); if (!f.calc) am.focus(); break; }
+      case 'amtclear': { f.amount = ''; const am = $f('f-amount'); am.value = ''; showCalcRes(); syncX(); heavy(); am.focus(); break; }
       case 'samediff': f.toAmount = f.amount; f.diffInit = false; renderConv(); break;
       case 'fxopen': { const a = acctOf(f.acct); if (!a) break; openConverter({ from: a.cur, to: HOME, amount: num(f.amount), rate: num(f.fx), applyLabel: 'Use this rate',
         onApply: ({ rate, a: fa, b: tb, billed }) => { if (billed && num(f.amount) > 0 && Math.abs(fa - num(f.amount)) < 1e-9) { f.fxMode = 'peso'; f.peso = String(Math.round(tb * 100) / 100); } else { f.fxMode = 'rate'; f.fx = prec(rate); } renderFx(); } }); break; }
@@ -1210,34 +1211,18 @@ export function openEntry(opts = {}) {
   });
 
   // ---------- calculator (opens under the amount; the phone keyboard stays away) ----------
-  function showCalcRes() {
+  function showCalcRes() {   // a sum typed straight into the amount shows its answer on one line
     const el = $f('calcres'), v = num(f.amount), expr = isExpr(f.amount);
-    el.hidden = !((expr && f.amount) || f.calc);
-    // long sums stay readable: the working wraps onto lines with space around each sign, and the answer sits under it in large type
-    const work = expr ? esc(f.amount.replace(/\s+/g, '').replace(/([+×÷−*/])/g, ' $1 ').replace(/\s+/g, ' ').trim()) : '';
-    let res = '\u00a0';
-    if (expr && v > 0) { const a = acctOf(f.acct); res = '= ' + fmt(v, a ? a.cur : HOME, { force: !priv.on }); }
-    else if (expr && f.amount) res = 'keep typing\u2026';
-    el.innerHTML = `<span class="calcexpr">${work || '\u00a0'}</span><b class="calcval${expr && v > 0 ? '' : ' wait'}">${res}</b>`;
-    const ex = el.firstElementChild; if (ex) ex.scrollTop = ex.scrollHeight;
+    el.hidden = !(expr && f.amount);
+    if (el.hidden) return;
+    const a = acctOf(f.acct);
+    el.textContent = v > 0 ? '= ' + fmt(v, a ? a.cur : HOME, { force: !priv.on }) : 'keep typing\u2026';
   }
-  function renderKeypad() {
-    const kp = $f('keypad'), amt = $f('f-amount');
-    form.querySelector('.calcbtn').setAttribute('aria-pressed', String(f.calc));
-    kp.hidden = !f.calc; showCalcRes();
-    amt.setAttribute('inputmode', f.calc ? 'none' : 'decimal');
-    if (!f.calc) { amt.focus(); return; }
-    kp.innerHTML = ['C', '(', ')', '÷', '7', '8', '9', '×', '4', '5', '6', '−', '1', '2', '3', '+', '0', '.', '⌫', '='].map((k) =>
-      `${button({ html: `${k}`, kind: 'plain', cls: `${/[÷×−+=]/.test(k) ? 'op' : ''} ${k === '=' ? 'eq' : ''}`, e: 'k', attr: { 'data-v': k } })}`).join('');
-    amt.blur();
-  }
-  function keyPress(k) {
-    const amt = $f('f-amount');
-    if (k === 'C') f.amount = '';
-    else if (k === '⌫') f.amount = f.amount.slice(0, -1);
-    else if (k === '=') { const v = num(f.amount); if (v > 0) f.amount = tidy(v); }
-    else f.amount += k;
-    amt.value = f.amount; amt.scrollLeft = amt.scrollWidth; showCalcRes(); syncX(); updateFxVal(); heavy();
+  // the calculator has its own window; "Use this amount" puts the answer in the amount
+  function openCalc() {
+    const a = acctOf(f.acct);
+    openCalculator({ value: f.amount, cur: a ? a.cur : HOME, onUse: (v) => {
+      f.amount = v; const am = $f('f-amount'); am.value = commasOn() ? withCommas(v) : v; syncX(); showCalcRes(); updateFxVal(); heavy(); am.dispatchEvent(new Event('input', { bubbles: true })); } });
   }
   // the slow work (guesses, home value, fee, warnings) waits until you pause, so keys react at once and nothing moves while you tap
   let heavyT;
@@ -1460,6 +1445,7 @@ export function openCategoryForm({ id = null, kind = 'expense', group = '', name
     ${textField({ label: 'Words that should land here (optional)', name: 'k', value: c ? c.keywords || '' : keywords, placeholder: isInc ? 'e.g. bonus, 13th month' : 'e.g. gym, fitness, anytime', attr: { 'autocapitalize': 'off' } })}
     ${id ? '<div class="chips pickchips" id="kchips" aria-label="Words from your entries"></div>' : ''}
     <p class="hint">Separate words with commas. Next time a name contains one of them, this category is guessed. It also learns from every entry you put here.${id ? ' Tap a suggested word to add it.' : ''}</p>
+    ${c ? `<div class="btnrow left">${button({ label: 'Merge into another category', kind: 'link', size: 'sm', attr: { 'data-merge': true } })}</div>` : ''}
     <div class="btnrow">${c ? button({ label: 'Delete', kind: 'danger-ghost', attr: { 'data-del': true } }) : ''}${button({ html: `${c ? 'Save' : 'Add and use'}`, kind: 'primary', submit: true })}</div></form>`,
   { title: c ? 'Edit category' : (isInc ? 'New income category' : 'New category') });
   // pick an existing group or category with one tap, or just type a new one
@@ -1482,6 +1468,7 @@ export function openCategoryForm({ id = null, kind = 'expense', group = '', name
     const drawI = () => { const k = icoIn.value || guessIcon(ni.value || (c && c.name) || '', gi.value || (c && c.group) || ''); icoBtn.innerHTML = `<i class="icoprev"${bgStyle(groupColor(gi.value || (c && c.group) || 'x'))}>${iconSvg(k)}</i> <span>${esc(ICONS[k][0])}${icoIn.value ? '' : ' (automatic)'}</span> ▾`; };
     icoBtn.onclick = () => openIconLibrary(icoIn.value, (k) => { icoIn.value = k; drawI(); });
     gi.addEventListener('input', drawI); ni.addEventListener('input', drawI);
+    { const mb = fm.querySelector('[data-merge]'); if (mb) mb.onclick = async () => { s.close(); (await import('./catorg.js')).openMergeCat(c.id, c.kind === 'income' ? 'income' : 'expense'); }; }
     drawG(); drawN(); drawK(); drawI(); }
   s.el.querySelector('#catform').onsubmit = (e) => {
     e.preventDefault();

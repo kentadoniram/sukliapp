@@ -153,6 +153,25 @@ export const ICONS = {
   heartpulse: ['Checkup', '<path d="M12 21s-8-5-8-11a4.5 4.5 0 018-2.8A4.5 4.5 0 0120 10c0 6-8 11-8 11zM7 12h3l1.5-3 2 5 1.5-2h2"/>'],
   ewallet: ['E-wallet', '<rect x="6" y="2" width="12" height="20" rx="2.500"/><circle cx="12" cy="11" r="3"/><path d="M12 9.600v2.800M10.600 11h2.800M10 18.500h4"/>'],
   iccard: ['IC card', '<rect x="3" y="5" width="18" height="14" rx="2.500"/><path d="M9 10a3 3 0 010 4M12 8.500a5.500 5.500 0 010 7M15 7a8 8 0 010 10"/>'],
+  souvenir: ['Souvenirs', '<circle cx="12" cy="10" r="7"/><path d="M7 20h10M8.5 17l-.5 3M15.5 17l.5 3M10 11l2-3.500 2 3.500zM9 8h.01M15 7h.01"/>'],
+  tricycle: ['Tricycle', '<circle cx="7" cy="16" r="4"/><circle cx="18" cy="18" r="2.500"/><path d="M7 16l3-9h3M8.500 6h3.500M10 7l6 5v3.500"/>'],
+  dog: ['Dog', '<path d="M5 9l2-5 3 2h4l3-2 2 5v5a5 5 0 01-5 5h-4a5 5 0 01-5-5z"/><path d="M9.500 12h.01M14.500 12h.01M10.500 16.500c1 .8 2 .8 3 0M12 14v1.500"/>'],
+  cat: ['Cat', '<path d="M5 19V5l4.500 3.500h5L19 5v14a2 2 0 01-2 2H7a2 2 0 01-2-2z"/><path d="M9 12h.01M15 12h.01M11 15.500l1 .8 1-.8M3 14l3 .5M21 14l-3 .5"/>'],
+  bird: ['Bird', '<path d="M20 6c-1 0-2 .5-2.500 1.200C16 5.500 13 5 11 6.500 8.500 8.500 8 12 5 13l-2 1 4 1 1 4c4 0 8-2 9-6 1-3 1.500-4 3-5.500zM16 8h.01"/>'],
+  bone: ['Pet food', '<path d="M8 16L16 8"/><circle cx="6.500" cy="14.500" r="2"/><circle cx="9.500" cy="17.500" r="2"/><circle cx="14.500" cy="6.500" r="2"/><circle cx="17.500" cy="9.500" r="2"/>'],
+  waterbottle: ['Water bottle', '<path d="M10 2h4v3h-4zM9 5h6l1 3v12a2 2 0 01-2 2h-4a2 2 0 01-2-2V8zM8 12h8M8 16h8"/>'],
+  stroller: ['Stroller', '<path d="M4 4h3l2 9h9a7 7 0 00-7-7H8M9 13l-1 2h11"/><circle cx="9" cy="19" r="1.800"/><circle cx="17" cy="19" r="1.800"/>'],
+  simcard: ['SIM card', '<path d="M7 3h7l4 4v13a1 1 0 01-1 1H7a1 1 0 01-1-1V4a1 1 0 011-1z"/><rect x="9" y="11" width="6" height="7" rx="1"/>'],
+  battery: ['Battery', '<rect x="3" y="8" width="16" height="9" rx="2"/><path d="M21 11v3M7 11v3M11 11v3"/>'],
+  helmet: ['Helmet', '<path d="M4 15a8 8 0 0116 0v2H4zM4 12h16M12 7v5"/>'],
+  hanger: ['Clothes hanger', '<path d="M12 8a2 2 0 10-2-2M12 8v2L3 16a1 1 0 00.600 1.800h16.800A1 1 0 0021 16l-9-6"/>'],
+  lipstick: ['Cosmetics', '<rect x="8" y="12" width="8" height="9" rx="1"/><path d="M9 12V8l3-4 3 4v4M8 16h8"/>'],
+  sunglasses: ['Sunglasses', '<path d="M2 10h20M4 10l1 6a2 2 0 002 1.500h2a2 2 0 002-2V13h2v2.500a2 2 0 002 2h2a2 2 0 002-1.500l1-6"/>'],
+  passport: ['Passport', '<rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M9 16h6"/>'],
+  map: ['Map', '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/>'],
+  pot: ['Cooking', '<path d="M4 10h16v6a4 4 0 01-4 4H8a4 4 0 01-4-4zM2 10h2M20 10h2M9 5c0 1 1 1 1 2M14 5c0 1 1 1 1 2"/>'],
+  spray: ['Spray', '<rect x="8" y="9" width="7" height="12" rx="1"/><path d="M10 9V6h5l2-1.500M19 4v.01M19 7v.01M20.500 5.500v.01"/>'],
+  scooter: ['Scooter', '<circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/><path d="M6 18h12M18 18L15 4h3"/>'],
   dots: ['Other', '<circle cx="6" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="18" cy="12" r="1"/>']
 };
 export const ICON_KEYS = Object.keys(ICONS);
@@ -160,6 +179,7 @@ const svg = (k, cls = '') => `<svg class="cico ${cls}" viewBox="0 0 24 24" aria-
 export const iconSvg = svg;
 // word -> picture. The first rule that matches the category name (then its group) wins.
 const RULES = [
+  [/souvenir|omiyage|keepsake/, 'souvenir'], [/tricycle|trike|pedicab|e-?trike/, 'tricycle'], [/pet food|dog food|cat food|kibble|treats? for pets/, 'bone'], [/\bdogs?\b|puppy|canine/, 'dog'], [/\bcats?\b|kitten|feline/, 'cat'], [/\bbird|parrot/, 'bird'], [/water ?bottle|tumbler|flask|thermos/, 'waterbottle'], [/stroller|pram|buggy/, 'stroller'], [/sim\b|sim ?card|esim/, 'simcard'], [/batter(y|ies)|charger|power ?bank/, 'battery'], [/helmet/, 'helmet'], [/hanger|wardrobe/, 'hanger'], [/lipstick|cosmetic|make-?up/, 'lipstick'], [/sunglass|eyewear|shades/, 'sunglasses'], [/passport|visa|immigration/, 'passport'], [/\bmap\b|navigation|guide ?book/, 'map'], [/cookware|pots?\b|pans?\b|cooking/, 'pot'], [/spray|disinfect|sanitizer/, 'spray'], [/scooter|kick ?board/, 'scooter'],
   [/^(other|others|misc|miscellaneous|uncategori[sz]ed|unknown|adjust)/, 'dots'],
   [/going out|night ?out|outing|hang ?out|with friends|treat(s)? (for )?friends|party|parties|celebrat|cheers|reunion|gathering/, 'party'], [/nightlife|club|cocktail|\bbar\b|pub\b|izakaya/, 'cocktail'], [/karaoke/, 'mic'], [/casino|gambl|lotto|pachinko|bet(s|ting)?\b/, 'dice'],
   [/ic ?card|suica|pasmo|icoca|top-?up/, 'card'], [/bus|jeep|tricycle|commut/, 'bus'], [/train|subway|metro|rail|mrt|lrt|shinkansen/, 'train'], [/taxi|grab|uber|cab\b|ride-?hail/, 'taxi'], [/motorbike|motorcycle|scooter|moped/, 'motorbike'], [/bike|bicycle|cycl/, 'bike'],
@@ -194,19 +214,19 @@ export function guessIcon(name, group = '') {
   return 'tag';
 }
 // pictures for the group headers (Food & Drinks, Travel...). Your own choice (Settings > Categories > Group picture) wins over these.
-export const GROUP_ICONS = { 'Food & Drinks': 'utensils', Transportation: 'bus', Household: 'house', Utilities: 'bolt', Personal: 'smile', 'Personal Care': 'smile', Health: 'heart', Entertainment: 'film', 'Social & Gifts': 'gift', Travel: 'luggage', Education: 'cap', 'Family Support': 'users', Kids: 'baby', Pets: 'paw', 'Work & Business': 'briefcase', Technology: 'laptop', 'Finance & Fees': 'bank', Insurance: 'shield', Taxes: 'calculator', Subscriptions: 'repeat', Shopping: 'bag', Housing: 'building', 'Vehicle': 'car', Hobbies: 'palette', 'Savings & Investments': 'piggy', Others: 'dots', Employer: 'briefcase', Employment: 'briefcase', 'Freelance & Business': 'laptop', Investments: 'chart', Earn: 'coins', 'Gifts & Support': 'gift', 'Refunds & Cashback': 'coin', Government: 'bank', Sales: 'store', Rewards: 'trophy', Transfer: 'swap', Adjustments: 'calculator' };
+export const GROUP_ICONS = { 'Food & Drinks': 'utensils', Transportation: 'bus', Household: 'house', Utilities: 'bolt', Personal: 'smile', 'Personal Care': 'smile', Health: 'heart', Entertainment: 'film', 'Social & Gifts': 'gift', Travel: 'luggage', Education: 'cap', 'Family Support': 'users', Kids: 'baby', Pets: 'paw', 'Work & Business': 'briefcase', Technology: 'laptop', 'Finance & Fees': 'bank', Insurance: 'shield', Taxes: 'calculator', Subscriptions: 'repeat', Shopping: 'bag', Housing: 'building', 'Vehicle': 'car', Hobbies: 'palette', 'Savings & Investments': 'piggy', Others: 'dots', Employer: 'briefcase', Employment: 'briefcase', 'Freelance & Business': 'laptop', Investments: 'chart', Earn: 'coins', 'Gifts & Support': 'gift', 'Refunds & Cashback': 'coin', Government: 'bank', Sales: 'store', Rewards: 'trophy', Transfer: 'swap', Adjustments: 'calculator', 'Daily Essentials': 'waterbottle', 'Sports & Outdoors': 'tent', 'Hobbies & Collections': 'camera', Celebrations: 'party', Charity: 'donate', 'Home Improvement': 'hammer' };
 export const guessGroupIcon = (g) => GROUP_ICONS[g] || (guessIcon(g, '') === 'tag' ? 'tag' : guessIcon(g, ''));
 export const iconKeyOf = (c) => (c && c.icon && ICONS[c.icon] ? c.icon : guessIcon(c && c.name, c && c.group));
 export const catIcon = (c, cls = '') => svg(iconKeyOf(c), cls);
 
 // v16.23: the picture library is shown in groups by purpose, so a picture is easier to find. A picture that is in no group falls into Other.
 export const ICON_GROUPS = [
-  ['Transport & Travel', ['bus', 'train', 'car', 'taxi', 'bike', 'motorbike', 'plane', 'boat', 'cablecar', 'chairlift', 'fuel', 'parking', 'luggage', 'bed', 'backpack', 'compass', 'tent', 'mountain', 'pin', 'globe', 'iccard', 'truck']],
+  ['Transport & Travel', ['bus', 'train', 'car', 'taxi', 'bike', 'motorbike', 'plane', 'boat', 'cablecar', 'chairlift', 'fuel', 'parking', 'luggage', 'bed', 'backpack', 'compass', 'tent', 'mountain', 'pin', 'globe', 'iccard', 'truck', 'tricycle', 'scooter', 'helmet', 'passport', 'map']],
   ['Food & Drink', ['utensils', 'coffee', 'burger', 'beer', 'wine', 'cart', 'basket', 'cake', 'apple', 'pizza', 'bowl', 'rice', 'onigiri', 'sushi', 'salad', 'carrot', 'broccoli', 'tomato', 'mushroom', 'cheese', 'milk', 'drumstick', 'donut', 'icecream', 'bread', 'fish', 'meat', 'egg', 'bottle']],
-  ['Home & Bills', ['house', 'building', 'bolt', 'droplet', 'flame', 'wifi', 'phone', 'tv', 'sofa', 'wrench', 'washer', 'broom', 'trash', 'hammer', 'plug', 'toolbox', 'key', 'mail', 'receipt', 'bulb', 'lock']],
-  ['Health & Personal', ['heart', 'heartpulse', 'pill', 'cross', 'dumbbell', 'smile', 'scissors', 'spark', 'bath', 'soap', 'tooth', 'glasses', 'stethoscope', 'bandage', 'baby']],
-  ['Shopping & Gifts', ['bag', 'shirt', 'gift', 'tag', 'store', 'package', 'gem', 'watch', 'ring', 'laptop', 'monitor', 'headphones', 'printer']],
-  ['Fun & Leisure', ['gamepad', 'film', 'music', 'camera', 'ticket', 'party', 'cocktail', 'mic', 'dice', 'ball', 'trophy', 'palette', 'blocks', 'users', 'umbrella', 'sun', 'moon', 'snow', 'leaf', 'paw', 'star']],
+  ['Home & Bills', ['pot', 'spray', 'simcard', 'battery', 'house', 'building', 'bolt', 'droplet', 'flame', 'wifi', 'phone', 'tv', 'sofa', 'wrench', 'washer', 'broom', 'trash', 'hammer', 'plug', 'toolbox', 'key', 'mail', 'receipt', 'bulb', 'lock']],
+  ['Health & Personal', ['heart', 'heartpulse', 'pill', 'cross', 'dumbbell', 'smile', 'scissors', 'spark', 'bath', 'soap', 'tooth', 'glasses', 'stethoscope', 'bandage', 'baby', 'stroller', 'lipstick']],
+  ['Shopping & Gifts', ['souvenir', 'hanger', 'sunglasses', 'waterbottle', 'bag', 'shirt', 'gift', 'tag', 'store', 'package', 'gem', 'watch', 'ring', 'laptop', 'monitor', 'headphones', 'printer']],
+  ['Fun & Leisure', ['gamepad', 'film', 'music', 'camera', 'ticket', 'party', 'cocktail', 'mic', 'dice', 'ball', 'trophy', 'palette', 'blocks', 'users', 'umbrella', 'sun', 'moon', 'snow', 'leaf', 'paw', 'dog', 'cat', 'bird', 'bone', 'star']],
   ['Money & Finance', ['card', 'bank', 'coin', 'coins', 'cash', 'piggy', 'wallet', 'ewallet', 'safe', 'chart', 'trenddown', 'percent', 'calculator', 'shield', 'repeat', 'swap', 'donate']],
   ['Work & School', ['briefcase', 'cap', 'book', 'pen', 'clipboard', 'cloud', 'idcard', 'gavel', 'church', 'flag', 'bell']],
 ];

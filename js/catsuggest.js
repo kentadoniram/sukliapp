@@ -42,6 +42,38 @@ export const SUGGESTED = {
     Others: ['Other Income']
   }
 };
+// v16.88: more groups and categories. Merged into SUGGESTED below, so nothing is added until it is ticked.
+const MORE = {
+  expense: {
+    'Food & Drinks': ['Water & Soft Drinks', 'Eating at Work', 'Street Food', 'Cooking Ingredients', 'Spices & Sauces', 'Meal Kits'],
+    Transportation: ['Tricycle', 'Jeepney', 'Motorbike', 'Scooter', 'Ferry', 'Helmet & Gear', 'Car Rental', 'Driving School', 'Vehicle Registration'],
+    Household: ['Bedding', 'Home Decor', 'Storage', 'Curtains & Blinds', 'Pest Control', 'Cookware'],
+    Utilities: ['SIM & Mobile Data', 'Streaming Internet', 'Cable TV', 'Sewage'],
+    'Personal Care': ['Perfume', 'Eyewear & Sunglasses', 'Nails', 'Barber', 'Hair Products', 'Hygiene Products', 'Bags & Wallets', 'Watches & Jewelry'],
+    Health: ['Therapy', 'Medical Tests', 'Supplements', 'Contact Lenses', 'Mental Wellness'],
+    Entertainment: ['Streaming Shows', 'Arcade', 'Museums', 'Theme Parks', 'Board Games', 'Crafts', 'Art Supplies'],
+    'Social & Gifts': ['Omiyage', 'Birthday Gifts', 'Holiday Gifts', 'Souvenirs for Family', 'Flowers', 'Greeting Cards'],
+    Travel: ['Souvenirs', 'Passport', 'Travel SIM', 'Airport Transfer', 'Baggage Fees', 'Travel Gear', 'Guided Tours', 'Local Transport'],
+    Pets: ['Dog', 'Cat', 'Bird', 'Fish & Aquarium', 'Pet Insurance', 'Pet Medicine', 'Pet Boarding', 'Pet Toys'],
+    Kids: ['Stroller & Gear', 'School Uniform', 'Baby Medicine', 'Kids Activities', 'Tuition for Kids', 'Playground & Parks'],
+    Technology: ['Camera & Photography', 'Phone & Accessories', 'Chargers & Batteries', 'Computer Parts', 'Smart Home', 'Headphones'],
+    'Daily Essentials': ['Water Bottle', 'Umbrella', 'Batteries', 'Tissue & Paper', 'Stationery', 'Bags', 'Small Repairs', 'Cleaning Spray'],
+    'Sports & Outdoors': ['Camping Gear', 'Hiking Gear', 'Fishing', 'Cycling', 'Swimming', 'Ski & Snow', 'Sports Equipment', 'Gym Membership'],
+    'Hobbies & Collections': ['Photography', 'Model Kits', 'Instruments', 'Collectibles', 'Anime & Goods', 'Gardening Hobby', 'Reading'],
+    Celebrations: ['Birthday Party', 'Anniversary', 'Wedding Gift', 'Funeral & Condolence', 'Graduation', 'New Year'],
+    Charity: ['Donations', 'Church & Tithes', 'Volunteering Costs', 'Crowdfunding'],
+    'Home Improvement': ['Tools', 'Paint', 'Plumbing', 'Electrical', 'Renovation', 'Lawn & Garden Tools'],
+    Vehicle: ['Fuel', 'Tolls', 'Parking', 'Servicing', 'Tires', 'Registration', 'Insurance', 'Fines']
+  },
+  income: {
+    Employment: ['Holiday Pay', 'Travel Allowance', 'Per Diem', 'Secondment Allowance', 'Relocation Support'],
+    'Freelance & Business': ['Commission Sales', 'Tutoring', 'Design Work', 'Online Selling'],
+    Investments: ['Realized Trading Profit', 'Spot Profit', 'Futures Profit', 'Coupon Interest'],
+    'Refunds & Cashback': ['Points Redeemed', 'Insurance Claim', 'Deposit Returned'],
+    'Gifts & Support': ['Birthday Money', 'Wedding Money', 'Scholarship']
+  }
+};
+for (const k of Object.keys(MORE)) for (const [g, names] of Object.entries(MORE[k])) { const cur = SUGGESTED[k][g] || (SUGGESTED[k][g] = []); for (const n of names) if (!cur.some((x) => x.toLowerCase() === n.toLowerCase())) cur.push(n); }
 // groups offered as one-tap choices in the category form, even before they have any category
 export const suggestedGroups = (kind) => Object.keys(SUGGESTED[kind === 'income' ? 'income' : 'expense']);
 

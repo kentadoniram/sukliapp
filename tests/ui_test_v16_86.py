@@ -29,7 +29,7 @@ with sync_playwright() as p:
     if pg.query_selector('#f-amount'):
         pg.click('.calcbtn'); pg.wait_for_timeout(200)
         for k in '12+34×5−6÷2': pg.click('.keypad [data-v="%s"]'%k)
-        t=pg.inner_text('#calcres'); ok('calculator shows the working and the answer %r'%t, '12 + 34 × 5 − 6 ÷ 2' in t and '=' in t, t)
+        t=pg.inner_text('.calcdisp'); ok('calculator shows the working and the answer %r'%t, '12 + 34 × 5 − 6 ÷ 2' in t and '=' in t, t)
     else: ok('entry sheet opened', False)
     ok('no page errors %s'%errs, not errs)
 print('fails',res.count(False))

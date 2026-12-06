@@ -38,7 +38,8 @@ def part_phone_sizes():
         # tap the same key twice quickly, page must not change scale
         sc0=pg.evaluate("visualViewport.scale")
         for _ in range(4): pg.tap('.keypad button[data-v="7"]',timeout=3000)
-        ok('same key tapped four times keeps the scale', pg.evaluate("visualViewport.scale")==sc0 and pg.input_value('#f-amount')=='7777')
+        ok('same key tapped four times keeps the scale', pg.evaluate("visualViewport.scale")==sc0 and '7777' in pg.inner_text('.calcexpr'))
+        pg.keyboard.press('Escape'); pg.wait_for_timeout(300)   # v16.88: the calculator is its own window
         # keyboard-sized screen: nothing moves while typing
         pg.set_viewport_size({'width':402,'height':540})
         pg.wait_for_timeout(300)
@@ -46,9 +47,11 @@ def part_phone_sizes():
         p0=pg.evaluate(POS); st=True
         pg.tap('#f-what'); pg.keyboard.type('Life Tsukagoshi',delay=20); pg.wait_for_timeout(500)
         st = pg.evaluate(POS)==p0
+        pg.click('[data-e=calc]'); pg.wait_for_timeout(250)
         for k in ['1','2','+','3','⌫','=']:
             pg.tap(f'.keypad button[data-v="{k}"]'); 
             if pg.evaluate(POS)!=p0: st=False
+        pg.keyboard.press('Escape'); pg.wait_for_timeout(250)
         ok('entry form stays put with a short (keyboard) screen', st)
         # caret alignment: text box content is vertically centred
         c=pg.evaluate("(()=>{const e=document.querySelector('#f-what');const r=e.getBoundingClientRect(),cs=getComputedStyle(e);return [r.height,parseFloat(cs.lineHeight)||0,parseFloat(cs.paddingTop),parseFloat(cs.paddingBottom)]})()")
@@ -71,26 +74,28 @@ def part_entry_form_steady():
             pg.evaluate("""(async()=>{const m=await import('/js/core.js');const s=new Date().toISOString().slice(0,10);m.commit(d=>{const a=d.accounts.find(x=>!x.deleted&&x.type!=='card'&&x.type!=='loan'&&x.cur==='PHP');for(let i=0;i<8;i++){const t=new Date(Date.now()-i*864e5).toISOString().slice(0,10);d.txs.push(m.stamp({id:'w'+i,kind:'expense',acct:a.id,amount:100+i*150,cur:a.cur,fx:1,date:t+' 09:00:00',name:'wk'+i,cat:(d.categories.find(c=>c.kind==='expense')||{}).id}))}})})()""")
             pg.goto('http://localhost:8123/#/ledger'); pg.wait_for_timeout(400)
             pg.evaluate("(async()=>{const m=await import('/js/entry.js');m.openEntry()})()"); pg.wait_for_selector('#f-amount')
-            pg.click('[data-e=calc]'); pg.wait_for_timeout(250)
             p0=pg.evaluate(POS)
             pg.click('#f-what'); pg.keyboard.type('Life Tsuk',delay=30); pg.wait_for_timeout(500)
             ok(f'[{vw}] typing the name moves nothing', pg.evaluate(POS)==p0)
             steady=True
+            pg.click('[data-e=calc]'); pg.wait_for_timeout(250)
             for k in ['1','2','3','+','4','5','⌫','⌫','6','=']:
                 pg.click(f'.keypad button[data-v="{k}"]'); 
                 if pg.evaluate(POS)!=p0: steady=False
             pg.wait_for_timeout(600)
             ok(f'[{vw}] keys, result line and guesses never shift the keypad', steady and pg.evaluate(POS)==p0)
+            pg.keyboard.press('Escape'); pg.wait_for_timeout(250)
             ok(f'[{vw}] no amount-based "Fits" tab', 'Fits' not in pg.inner_text('#freq'))
             # speed: 30 key taps
             import time
+            pg.click('[data-e=calc]'); pg.wait_for_timeout(250)
             t=time.time()
             for i in range(30): pg.evaluate("document.querySelector('.keypad button[data-v=\"7\"]').click()")
             pg.evaluate("document.querySelector('.keypad button[data-v=\"C\"]').click()")
             dt=time.time()-t
             ok(f'[{vw}] keys answer quickly ({dt:.2f}s for 31)', dt<2.0)
             # clear button beside the calculator
-            pg.click('.keypad button[data-v="8"]'); pg.wait_for_timeout(100)
+            pg.keyboard.press('Escape'); pg.wait_for_timeout(250); pg.fill('#f-amount','8'); pg.dispatch_event('#f-amount','input'); pg.wait_for_timeout(100)
             geo=pg.evaluate("(()=>{const x=document.querySelector('.amtx').getBoundingClientRect(),c=document.querySelector('.calcbtn').getBoundingClientRect(),i=document.querySelector('#f-amount').getBoundingClientRect();return [x.right<=c.left+1, Math.abs((x.top+x.height/2)-(c.top+c.height/2))<8, x.left>=i.right-1, getComputedStyle(document.querySelector('.amtx')).visibility]})()")
             ok(f'[{vw}] x sits next to the calculator button, outside the typing area', geo[0] and geo[1] and geo[2] and geo[3]=='visible')
             pg.click('.amtx'); pg.wait_for_timeout(100)

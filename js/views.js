@@ -196,8 +196,10 @@ export function calendar(db) {
       ${button({ html: `<span>Cash Outflow</span><b>${R(st.spent)}</b>`, kind: 'plain', act: 'flow', attr: { 'data-k': 'outflow' } })}
       ${button({ html: `<span>Net Income</span><b class="${net < 0 ? 'neg' : ''}">${R(net)}</b>`, kind: 'plain', act: 'flow', attr: { 'data-k': 'net' } })}
       ${button({ html: `<span>Transfer</span><b class="cb">${R(tTr)}</b>`, kind: 'plain', act: 'xfer-month', aria: 'Transfers this month', attr: { 'data-m': ym } })}</section>${legend}`;
+  const invBtn = `<div class="btnrow left">${button({ html: `${ic('chart')}<span>Investment</span>`, kind: 'ghost', size: 'sm', act: 'cal-inv', aria: 'Open the Investments calendar for this month', attr: { 'data-m': ym } })}</div>`;
   return `${monthNav()}
     ${t1 ? t1card : strip(st)}
+    ${invBtn}
     <section class="calwrap"><div class="cal-h">${['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d) => `<span>${d}</span>`).join('')}</div>
       <div class="cal">${cells}</div>
       ${t1 ? '' : '<p class="legend cal-l"><i class="k o"></i>Cash outflow (darker = more) <i class="k g"></i>Cash inflow <i class="k b"></i>Transfer</p>'}
@@ -384,12 +386,15 @@ export function categories(db) {
       `<i class="badge sm ghd"${bgStyle(groupColor(g))}>${groupLetter(g)}</i> <b class="ghn">${esc(g)}</b> <small class="muted">${cs.length}</small>`,
       `<div class="chips cattiles">${cs.sort((a, b) => a.name.localeCompare(b.name)).map((c) => `${button({ html: `<i${bgStyle(groupColor(g))}>${catIcon(c)}</i><span>${esc(c.name)}${c.keywords ? '<small title="has keywords"> ✎</small>' : ''}</span><small>${used.get(c.id) || 0}</small>`, kind: 'chip', cls: 'cattile', act: 'cat-edit', attr: { 'data-id': c.id } })}`).join('')}
         ${button({ html: `<i class="ghosti">+</i><span>Add</span>`, kind: 'chip', cls: 'more cattile', act: 'cat-new', attr: { 'data-g': g } })}</div>
-        <div class="btnrow left">${button({ label: 'Group picture', kind: 'link', size: 'sm', act: 'grp-icon', attr: { 'data-g': g } })}${button({ label: 'Rename group', kind: 'link', size: 'sm', act: 'cat-ren', attr: { 'data-g': g } })}${button({ label: 'Delete group', kind: 'link', size: 'sm', cls: 'neg', act: 'cat-delgroup', attr: { 'data-g': g } })}</div>`)).join('') || '<p class="empty">No categories yet.</p>'}
+        <div class="btnrow left">${button({ label: 'Group picture', kind: 'link', size: 'sm', act: 'grp-icon', attr: { 'data-g': g } })}${button({ label: 'Rename group', kind: 'link', size: 'sm', act: 'cat-ren', attr: { 'data-g': g } })}${button({ label: 'Move categories', kind: 'link', size: 'sm', act: 'cat-move', attr: { 'data-g': g } })}${button({ label: 'Merge group', kind: 'link', size: 'sm', act: 'cat-mergegrp', attr: { 'data-g': g } })}${button({ label: 'Delete group', kind: 'link', size: 'sm', cls: 'neg', act: 'cat-delgroup', attr: { 'data-g': g } })}</div>`)).join('') || '<p class="empty">No categories yet.</p>'}
     <p class="hint">The small number is how many entries use a category. Tap one to rename it, move it to another group, edit its keywords or delete it. Keywords make the app guess it as you type.</p>`;
 }
 ACT.catkind = (el) => { location.hash = `#/categories?k=${el.dataset.v}`; };
 ACT['cat-new'] = (el) => openCategoryForm({ kind: ui.catKind || 'expense', group: el.dataset.g || '' });
 ACT['cat-edit'] = (el) => openCategoryForm({ id: el.dataset.id, kind: ui.catKind || 'expense' });
+ACT['cal-inv'] = async (el) => { const n = await import('./invnav.js'); n.setSec('calendar'); location.hash = '#/invest'; };
+ACT['cat-move'] = async (el) => (await import('./catorg.js')).openMoveCats(el.dataset.g, ui.catKind || 'expense');
+ACT['cat-mergegrp'] = async (el) => (await import('./catorg.js')).openMergeGroup(el.dataset.g, ui.catKind || 'expense');
 ACT['cat-suggest'] = async () => (await import('./catsuggest.js')).openSuggestions(ui.catKind || 'expense');
 ACT['grp-icon'] = async (el) => { const g = el.dataset.g, { openIconLibrary } = await import('./entry.js'), { groupIconKey } = await import('./core.js');
   openIconLibrary(groupIconKey(g), (k) => commit((d) => { d.settings = d.settings || {}; const m = { ...(d.settings.groupIcons || {}) }; if (k) m[g] = k; else delete m[g]; d.settings.groupIcons = m; }), { group: true, title: 'Group Pictures', hint: 'Pick a picture for this group. It shows on the group header.', auto: 'Automatic (guess from the group name)' }); };

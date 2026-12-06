@@ -649,13 +649,11 @@ input, select, textarea { --ct-shadow: none; --ct-pad: 0 var(--sp-5); --ct-r: va
 
 .calcbtn { width: var(--box-52); border: var(--bw) solid var(--ct-bd); background: var(--ct-bg); border-radius: var(--ct-r); cursor: pointer; display: grid; place-items: center; color: var(--line); }
 
-.calcbtn[aria-pressed="true"] { background: var(--line); color: var(--line-ink); border-color: var(--line); }
-
-.calcres { margin: var(--sp-3) var(--sp-0) 0; padding: var(--sp-4) var(--sp-6); display: grid; grid-template-rows: 1fr auto; gap: var(--sp-1); height: var(--box-110); box-sizing: border-box; background: var(--tint); border-radius: var(--r-m); color: var(--ink2); font-weight: 600; }   /* a fixed height: long sums scroll inside it, so the keypad below never moves */
+.calcdisp { margin: var(--sp-3) var(--sp-0) 0; padding: var(--sp-4) var(--sp-6); display: grid; grid-template-rows: 1fr auto; gap: var(--sp-1); height: var(--box-110); box-sizing: border-box; background: var(--tint); border-radius: var(--r-m); color: var(--ink2); font-weight: 600; }   /* a fixed height: long sums scroll inside it, so the keypad below never moves */
 
 .keypad { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-2); margin-top: var(--sp-3); }
 
-.keypad[hidden], .calcres[hidden] { display: none; }
+.calcres[hidden] { display: none; }
 
 .keypad button { min-height: var(--h-key); border: var(--bw) solid var(--ct-bd); border-radius: var(--ct-r); background: var(--ct-bg); font-size: var(--fz-20); font-weight: 600; cursor: pointer; }
 
@@ -908,8 +906,6 @@ button.gbar { width: 100%; text-align: left; background: none; border: 0; color:
 
 /* amount: calculator sits inside the field; exchange rate on one row */
 .amtwrap .calcbtn { width: var(--box-40); height: var(--h-40); flex: none; border: 0; background: transparent; border-radius: var(--r-ctl); margin-right: calc(-1 * var(--sp-3)); }
-
-.amtwrap .calcbtn[aria-pressed="true"] { background: var(--line); color: var(--line-ink); }
 
 .fxline.one { flex-wrap: nowrap; align-items: center; gap: var(--sp-2); margin: 0 0 var(--sp-1); }
 
@@ -1564,7 +1560,7 @@ textarea { resize: vertical; padding: var(--sp-4) var(--sp-5); line-height: 1.35
 .qp .chip { flex: none; }
 
 .qphint { color: var(--ink2); font-size: var(--fz-12); display: block; min-height: var(--box-16); }
-.calcres { min-height: 1.5em; }
+.calcres { min-height: 1.5em; margin: var(--sp-2) var(--sp-0) 0; color: var(--ink2); font-weight: 600; }
 
 .calcexpr { overflow-y: auto; align-self: end; max-height: 100%; font-size: var(--fz-18); line-height: 1.5; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; color: var(--ink2); text-align: right; }
 
@@ -4017,6 +4013,12 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 .invtx { display: grid; gap: 0; }
 
 .txfbar .segm { flex-wrap: wrap; }
+
+.spot2 { display: grid; gap: var(--sp-2); }
+
+.spot2 .segm, .spot2 .hint { margin: var(--sp-0); }
+
+.mvlist { display: grid; gap: var(--sp-2); margin: var(--sp-3) var(--sp-0); }
 
 .invacctpick { margin: 0 0 var(--sp-3); }
 .invcal > .invact { display: flex; align-items: center; gap: var(--sp-3); }
