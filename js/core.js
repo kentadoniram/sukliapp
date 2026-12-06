@@ -436,6 +436,7 @@ export const catMap = (db) => new Map(db.categories.map((c) => [c.id, c]));
 export const feeOf = (t) => (t.kind === 'transfer' && t.fee > 0 ? t.fee : 0);
 // how a transaction changes one account (own currency)
 export function deltaFor(t, id) {
+  if (t.memo) return 0;   // a report-only entry (realized trading profit or loss): it counts in income and expenses, never in a balance
   if (t.kind === 'income') return t.acct === id ? t.amount : 0;
   if (t.kind === 'expense') return t.acct === id ? -t.amount : 0;
   let d = 0;
@@ -460,6 +461,7 @@ export function balances(db, asOf) {
   const add = (id, v) => { if (b.has(id)) b.set(id, r9(b.get(id) + v)); };
   for (const t of db.txs) {
     if (t.deleted || (asOf && t.date > asOf)) continue;
+    if (t.memo) continue;
     if (t.kind === 'income') add(t.acct, t.amount);
     else if (t.kind === 'expense') add(t.acct, -t.amount);
     else if (t.kind === 'transfer') { add(t.acct, deltaFor(t, t.acct)); add(t.toAcct, deltaFor(t, t.toAcct)); }
@@ -503,13 +505,18 @@ export function lastTxRate(db, cur) {
   if (db === state && lastRateMemo.has(cur)) return lastRateMemo.get(cur);
   const v = lastTxRateRaw(db, cur); if (db === state) lastRateMemo.set(cur, v); return v;
 }
+// The reference rate of last resort (no live rate, no price you set): what your own recent entries in that currency used. It is only a reference for showing approximate
+// equivalents, so one entry with an unusual rate must not move it: an entry whose rate you typed yourself (fxm) is skipped, and when the newest few entries disagree with
+// their own middle value by more than 10 % the middle value is used. Each entry keeps its own rate either way.
 function lastTxRateRaw(db, cur) {
-  let best = null;
-  for (const t of db.txs) {
-    if (t.deleted || t.cur !== cur || !(t.fx > 0)) continue;
-    if (!best || t.date > best.date) best = t;
-  }
-  return best ? best.fx : 0;
+  const use = [];
+  for (const t of db.txs) { if (t.deleted || t.cur !== cur || !(t.fx > 0) || t.fxm) continue; use.push(t); }
+  if (!use.length) return 0;
+  use.sort((x, y) => (x.date < y.date ? 1 : x.date > y.date ? -1 : (y.updatedAt || 0) - (x.updatedAt || 0)));
+  const newest = use[0].fx, recent = use.slice(0, 9).map((t) => t.fx).sort((x, y) => x - y);
+  if (recent.length < 5) return newest;
+  const mid = recent[recent.length >> 1];
+  return Math.abs(newest / mid - 1) > 0.1 ? mid : newest;
 }
 // the value of 1 HOME unit in ledger terms on a given day, taken from your own entries in that currency
 // (so the rate you really used then is kept); falls back to today's rate

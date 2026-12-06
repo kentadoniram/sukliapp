@@ -1210,11 +1210,15 @@ export function openEntry(opts = {}) {
 
   // ---------- calculator (opens under the amount; the phone keyboard stays away) ----------
   function showCalcRes() {
-    const el = $f('calcres'), v = num(f.amount);
-    const show = isExpr(f.amount) && v > 0;
-    el.hidden = !(show || f.calc);
-    el.textContent = '\u00a0';
-    if (show) { const a = acctOf(f.acct); el.textContent = '= ' + fmt(v, a ? a.cur : HOME, { force: !priv.on }); }
+    const el = $f('calcres'), v = num(f.amount), expr = isExpr(f.amount);
+    el.hidden = !((expr && f.amount) || f.calc);
+    // long sums stay readable: the working wraps onto lines with space around each sign, and the answer sits under it in large type
+    const work = expr ? esc(f.amount.replace(/\s+/g, '').replace(/([+×÷−*/])/g, ' $1 ').replace(/\s+/g, ' ').trim()) : '';
+    let res = '\u00a0';
+    if (expr && v > 0) { const a = acctOf(f.acct); res = '= ' + fmt(v, a ? a.cur : HOME, { force: !priv.on }); }
+    else if (expr && f.amount) res = 'keep typing\u2026';
+    el.innerHTML = `<span class="calcexpr">${work || '\u00a0'}</span><b class="calcval${expr && v > 0 ? '' : ' wait'}">${res}</b>`;
+    el.scrollTop = el.scrollHeight;
   }
   function renderKeypad() {
     const kp = $f('keypad'), amt = $f('f-amount');
@@ -1232,7 +1236,7 @@ export function openEntry(opts = {}) {
     else if (k === '⌫') f.amount = f.amount.slice(0, -1);
     else if (k === '=') { const v = num(f.amount); if (v > 0) f.amount = tidy(v); }
     else f.amount += k;
-    amt.value = f.amount; showCalcRes(); syncX(); updateFxVal(); heavy();
+    amt.value = f.amount; amt.scrollLeft = amt.scrollWidth; showCalcRes(); syncX(); updateFxVal(); heavy();
   }
   // the slow work (guesses, home value, fee, warnings) waits until you pause, so keys react at once and nothing moves while you tap
   let heavyT;
@@ -1280,7 +1284,7 @@ export function openEntry(opts = {}) {
       }
     }
     // fx is kept with the entry as ledger value per unit, so later rate changes never alter this entry
-    let fx = 1, hfxV = 0;
+    let fx = 1, hfxV = 0, fxmV = false;   // fxmV: the rate was typed and differs from the app's reference rate, so it belongs to this entry only
     if (a.cur === BASE) fx = 1;
     else if (a.cur === HOME) fx = homeRate(db2, f.date);
     else {
@@ -1288,6 +1292,7 @@ export function openEntry(opts = {}) {
       let fh = num(f.fx);
       if (f.fxMode === 'peso' && num(f.peso) > 0) fh = num(f.peso) / amount;
       if (!(fh > 0)) return fail(`Enter the exchange rate (how many ${HOME} one ${a.cur} is worth).`);
+      { const ref = homeFx(db2, a.cur); fxmV = ref > 0 && Math.abs(fh / ref - 1) > 0.005; }
       fx = fh * hr; hfxV = fh;      // hfxV: the home value of one unit that you saw and accepted; kept with the entry for good
     }
     let toAmount = null;
@@ -1340,7 +1345,7 @@ export function openEntry(opts = {}) {
     }
     // a shop price added from the entry view stays with the entry; its posted rate follows the amount if that was edited
     let orig; if (f.orig && f.kind === 'expense' && f.orig.cur !== a.cur && f.orig.amt > 0) { const ph = a.cur === HOME ? amount : amount * (hfxV > 0 ? hfxV : homeFx(db2, a.cur)); if (ph > 0) orig = Object.assign({}, f.orig, { rate: ph / f.orig.amt, home: ph }, f.orig.mid > 0 ? {} : { mid: homeFx(db2, f.orig.cur) > 0 ? homeFx(db2, f.orig.cur) : undefined }, f.orig.at ? {} : { at: nowStamp() }); }
-    const rec = { kind: f.kind, amount, cur: a.cur, fx, hfx: hfxV > 0 ? hfxV : undefined, orig, date: f.date, name: label, autoName, cat, acct: a.id,
+    const rec = { kind: f.kind, amount, cur: a.cur, fx, hfx: hfxV > 0 ? hfxV : undefined, fxm: fxmV || undefined, orig, date: f.date, name: label, autoName, cat, acct: a.id,
       toAcct: f.kind === 'transfer' ? f.toAcct : '', toAmount, fee, feeBy: fee ? f.feeBy : '', feeFx, feeCur, notes: f.notes.trim(), labels: joinTags(parseTags(f.labels)), items: items && items.length ? items : [], counts, flag,
       adj: f.kind !== 'transfer' && !(items && items.length) && f.adj && Math.abs(f.adj.total - amount) < 1e-9 ? f.adj : undefined,
       goalId: f.kind === 'transfer' && !f.debt && f.goalId ? f.goalId : '',
@@ -1377,7 +1382,7 @@ export function openEntry(opts = {}) {
       } else rec.feeCat = '';
       const addLents = (d) => {
         const hx = (c) => homeFx(d, c) || 1, hA = a.cur === HOME ? 1 : fx / (homeRate(d, rec.date) || 1), toAmt = (pp0, v) => (pp0.cur === a.cur ? v : +(v * hA / hx(pp0.cur)).toFixed(2));   // the bill's own (possibly hand-set) rate, not today's
-        for (const x of oth.list) { const lent = stamp({ id: x.lid, kind: 'transfer', amount: x.theirs, cur: a.cur, fx, hfx: hfxV > 0 ? hfxV : undefined, date: rec.date, name: `Paid for ${x.pp.name}${label ? ': ' + label : ''}`, autoName: false, cat: '', acct: a.id, toAcct: x.pp.id, toAmount: toAmt(x.pp, x.theirs), fee: 0, feeBy: '', notes: '', labels: '', items: [], counts: [], flag: null, lent: true, splitId: oth.gid, ...(rec.merchant ? { merchant: rec.merchant } : {}), ...(rec.branch ? { branch: rec.branch } : {}), createdAt: Date.now() }); d.txs.push(lent); if (!savedAs) savedAs = lent; }
+        for (const x of oth.list) { const lent = stamp({ id: x.lid, kind: 'transfer', amount: x.theirs, cur: a.cur, fx, hfx: hfxV > 0 ? hfxV : undefined, fxm: fxmV || undefined, date: rec.date, name: `Paid for ${x.pp.name}${label ? ': ' + label : ''}`, autoName: false, cat: '', acct: a.id, toAcct: x.pp.id, toAmount: toAmt(x.pp, x.theirs), fee: 0, feeBy: '', notes: '', labels: '', items: [], counts: [], flag: null, lent: true, splitId: oth.gid, ...(rec.merchant ? { merchant: rec.merchant } : {}), ...(rec.branch ? { branch: rec.branch } : {}), createdAt: Date.now() }); d.txs.push(lent); if (!savedAs) savedAs = lent; }
       };
       if (existing) { const t = d.txs.find((x) => x.id === existing.id);
         // keep what it was before this change, so the Input history can put it back (the last 5 versions)

@@ -49,6 +49,7 @@ export function futBook(txs) {
   for (const t of txs.filter((q) => !q.deleted && q.fut).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))) {
     const x = t.fut, key = `${t.acct}|${x.sym}|${x.dir}`; if (!pos.has(key)) pos.set(key, { acct: t.acct, sym: x.sym, dir: x.dir, qty: 0, entry: 0 });
     const p = pos.get(key);
+    if (x.action === 'result') { closed.push({ id: t.id, date: t.date, acct: t.acct, sym: x.sym, dir: x.dir, qty: 0, pnl: x.pnl, fee: x.fee || 0 }); continue; }   // a profit or loss typed by hand: nothing to open or close
     if (x.action === 'open') { p.entry = (p.entry * p.qty + x.price * x.qty) / (p.qty + x.qty); p.qty += x.qty; }
     else { p.qty = Math.max(0, p.qty - x.qty); if (p.qty < 1e-12) { p.qty = 0; p.entry = 0; } closed.push({ id: t.id, date: t.date, acct: t.acct, sym: x.sym, dir: x.dir, qty: x.qty, pnl: x.pnl, fee: x.fee || 0 }); }
   }

@@ -18,7 +18,7 @@ import { transferHints } from './finance.js';
 import { lockInfo, interestPreview, promoStatus, rateHistory, debtPreview, hasDebtInt, accountHistory, netWorth, cardInfo, billingPeriods, statementSummary, postedDay, cardReminders, cardIcs, interestChangeFrom, isLiability, setLiab, today, postInterest, postDebtInterest, interestTaxPct, retaxInterest } from './finance.js';
 import { esc, ic, ACT, sheet, toast, download, confirmDialog, promptDialog } from './ui.js';
 import { applyHide, look } from './appearance.js';
-import { money, eq, hdr, coll, ui, tradeKids, effectLine, t1seg } from './screens.js';
+import { money, eq, hdr, coll, ui, tradeKids, effectLine, t1seg, tagBits } from './screens.js';
 import { openEntry } from './entry.js';
 import './earnui.js';
 import { earnedBtn } from './earnedsofar.js';
@@ -345,9 +345,9 @@ export function openAccountDetail(id) {
       const kids = absorbed.get(t.id) || [], feeD = kids.reduce((m, k) => m + k.d, 0), top = kids.reduce((m, k) => (idx.get(k.t.id) < idx.get(t.id) && idx.get(k.t.id) < m.i ? { i: idx.get(k.t.id), bal: k.bal } : m), { i: idx.get(t.id), bal: h.bal });
       const dShow = h.d + feeD, balShow = top.bal;
       const feeTxt = kids.length ? kids.map((k) => `fee ${money(k.t.amount, k.t.cur)}`).join(', ') : (t.fee > 0 ? `fee ${money(t.fee, t.feeCur || t.cur)}` : '');
-      const sub = `${dayLabel(t.date)} · ${tr ? (t.acct === id ? 'to ' : 'from ') + esc(other || '?') : esc(c ? c.name : 'No category')}${t.auto || t.autoDebt ? ' · automatic' : ''}${t.posted && t.posted > String(t.date).slice(0, 10) ? ' · posted ' + esc(dayLabel(t.posted + ' 00:00:00').split(',')[0]) : ''}${feeTxt ? ' · ' + esc(feeTxt) : ''}`;
+      const sub = `${dayLabel(t.date)} · ${tr ? (t.acct === id ? 'to ' : 'from ') + esc(other || '?') : esc(c ? c.name : 'No category')}${t.auto || t.autoDebt ? ' · automatic' : ''}${t.posted && t.posted > String(t.date).slice(0, 10) ? ' · posted ' + esc(dayLabel(t.posted + ' 00:00:00').split(',')[0]) : ''}${feeTxt ? ' · ' + esc(feeTxt) : ''}`, tb = tagBits(t);
       return `${button({ html: `<i class="badge sm"${bgStyle(tr ? 'var(--xfer)' : groupColor(c ? c.group : 'Uncategorized'))}>${tr || !c ? groupLetter(tr ? 'Transfer' : 'U') : catIcon(c)}</i>
-        <span class="rmain"><strong>${esc(title)}</strong><small>${sub}</small><small class="eff">${effectLine(t, null)}</small></span>
+        <span class="rmain"><strong>${esc(title)}${tb.pill}</strong><small>${sub}${tb.line ? ' · ' + tb.line : ''}</small><small class="eff">${effectLine(t, null)}</small></span>
         <span class="ramt ${dShow >= 0 ? 'income' : 'expense'}"><b>${dShow >= 0 ? '+' : ''}${money(dShow, a.cur)}</b><small>${money(balShow, a.cur)}</small></span>`, kind: 'plain', cls: 'row', act: 'edit', attr: { 'data-id': t.id } })}`;
     };
     const listed = shownH.slice(0, st.more); let rowsHtml = '', placed = !showOpen;

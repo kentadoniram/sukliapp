@@ -1,5 +1,6 @@
 // Investments tab: crypto grouped by exchange (every coin is its own balance with its own market value), plus investments and
 // other financial products such as MP2. First rough version: valuation and structure; buy/sell comes next.
+import './realizedpnl.js';
 import { hiddenInvLink } from './platform.js';
 import { look } from './appearance.js';
 import { platIcon } from './platicons.js';
@@ -322,6 +323,7 @@ export function investments(db) {
     `<div class="gblk"><h3 class="gh">Trading Profit and Loss <b class="${cl(tradeTotal)}">${sg(tradeTotal)}</b></h3>
       <ul class="calfacts"><li><span>Unrealized Profit <small class="muted">on paper, still held</small></span><b class="${cl(unreal)}">${sg(unreal)}</b></li><li><span>Realized Profit <small class="muted">locked in by selling</small></span><b class="${cl(book.total)}">${sg(book.total)}</b></li><li><span>Realized, this year</span><b class="${cl(thisYear)}">${sg(thisYear)}</b></li><li>${rowBtn('inv-pnl', '<b>Overall PnL</b> <small class="muted">open for the graph</small>', `<b class="${cl(tradeTotal)}">${sg(tradeTotal)}</b>`, '')}</li></ul>
       ${book.realized.length ? selectBtn('inv-sales', 'Recent sales', 'day · month · year') : ''}
+      ${book.realized.length ? button({ label: 'Record profit and loss as income or expense', kind: 'ghost', act: 'pnl-open' }) : ''}
       <p class="hint">Buying and selling only, after fees (average-cost method). Units you held before using Sukli have no known cost and are left out. Interest is not in this figure.</p></div>
     <div class="gblk"><h3 class="gh">Interest Earned <b class="${cl(earned)}">${sg(earned)}</b></h3>
       <ul class="calfacts"><li>${rowBtn('inv-earned', 'Earned, this year', `<b class="${cl(earnedYr)}">${sg(earnedYr)}</b>`, 'yr')}</li><li>${rowBtn('inv-earned', 'Earned, all time', `<b class="${cl(earned)}">${sg(earned)}</b>`, 'all')}</li></ul>

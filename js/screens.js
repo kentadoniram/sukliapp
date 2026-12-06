@@ -295,6 +295,11 @@ function balLines(t, accts, trail) {
   return l.map((x) => { const a = accts.get(x.id), up = x.after > x.before + 0.00001, dn = x.after < x.before - 0.00001, cur = a ? a.cur : '';
     return `<small class="bal ${up ? 'up' : dn ? 'dn' : ''}"><i aria-hidden="true">${up ? '▲' : dn ? '▼' : '•'}</i><span class="sr">${up ? 'Up' : dn ? 'Down' : 'No change'}: </span><span class="bn">${esc(a ? a.name : '?')}</span> <span class="bv">${m2(x.before, cur)} → <b>${m2(x.after, cur)}</b></span></small>`; }).join('');
 }
+// an entry's tags as shown under it: the small #n pill beside the title and the "#trip #food" line (the same in the Entries list and in an account's history)
+export function tagBits(t) {
+  const tl = parseTags(t.labels); if (!tl.length) return { pill: '', line: '' };
+  return { pill: `<em class="pill tagpill" title="${esc(tl.map((x) => '#' + x).join(' '))}" aria-label="${tl.length} tag${tl.length === 1 ? '' : 's'}: ${esc(tl.join(', '))}">#${tl.length > 1 ? tl.length : ''}</em>`, line: `<span class="rtags">${tl.map((x) => `#${esc(x)}`).join(' ')}</span>` };
+}
 export function row(t, accts, cats, sel, trail) {
   const a = accts.get(t.acct), c = cats.get(t.cat), tr = t.kind === 'transfer';
   const group = tr ? 'Transfer' : (c ? c.group : 'Uncategorized');
@@ -302,7 +307,7 @@ export function row(t, accts, cats, sel, trail) {
   const sub0 = tr ? `${t.trade ? 'Trade · ' : t.debtPay ? 'Pay debt · ' : t.debtBorrow ? 'Borrowed · ' : t.lent ? 'Lent · ' : t.lentBack ? 'Paid back · ' : 'Transfer · '}${esc(a ? a.name : '?')} → ${esc((accts.get(t.toAcct) || {}).name || '?')}`
     : `${esc(c ? c.name : 'No category')}${t.merchant ? ` · ${esc(t.merchant)}${t.branch ? ' ' + esc(t.branch) : ''}` : ''} · ${esc(a ? a.name : '')}${t.items && t.items.length ? ` · ${t.items.length} items` : ''}`;
   const sub = t._sub || sub0;
-  const tl = parseTags(t.labels), tg = tl.map((x) => `#${esc(x)}`).join(' '), tagPill = tl.length ? `<em class="pill tagpill" title="${esc(tl.map((x) => '#' + x).join(' '))}" aria-label="${tl.length} tag${tl.length === 1 ? '' : 's'}: ${esc(tl.join(', '))}">#${tl.length > 1 ? tl.length : ''}</em>` : '', sub2 = tg ? `${sub} · <span class="rtags">${tg}</span>` : sub;
+  const tb = tagBits(t), tagPill = tb.pill, sub2 = tb.line ? `${sub} · ${tb.line}` : sub;
   const bb = tr ? accts.get(t.toAcct) : null, arr = tr && t.toAmount != null && bb && Math.abs(t.toAmount - t.amount) > 1e-9 && !t.trade ? `<small class="arrived">arrived ${fmt(t.toAmount, bb.cur, { cut2: true })}</small>` : '';
   const signed = tr ? fmt(t.amount, t.cur, { cut2: true }) : fmt(t.kind === 'income' ? t.amount : -t.amount, t.cur, { cut2: true });
   const base = !tr && eq(t.amount, t.cur, t.fx, t.date) ? `<small>${eq(t.amount, t.cur, t.fx, t.date)}</small>` : '';

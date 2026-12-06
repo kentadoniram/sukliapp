@@ -17,19 +17,20 @@ export function openFutures(pre = {}) {
   const db = get(), margins = live(db.accounts).filter((a) => a.exchange && walletOf(a) === 'Futures');
   if (!margins.length) { toast('Add a Futures wallet first (for example USDT on the Futures wallet of your platform).'); return; }
   const plats = [...new Set(margins.map((a) => exchangeOf(a)).filter(Boolean))].sort((x, y) => x.localeCompare(y)), plat0 = pre.platform && plats.includes(pre.platform) ? pre.platform : plats[0] || '';
-  let action = 'open', dir = 'long', when = nowStamp(), pnlTouched = false, derived = ''; const typed = [];
+  let action = 'open', dir = 'long', side = 'loss', when = nowStamp(), pnlTouched = false, derived = ''; const typed = [];
   const book = futBook(db.txs);
   const marginsOf = (p) => margins.filter((a) => (exchangeOf(a) || '') === p).sort((x, y) => (x.cur === 'USDT' ? 0 : 1) - (y.cur === 'USDT' ? 0 : 1));
   const opt = (p) => marginsOf(p).map((a) => `<option value="${a.id}">${esc(a.cur)} · balance ${esc(fmt(balances(db).get(a.id) || 0, a.cur))}</option>`).join('');
   const s = sheet(`<form id="fu" novalidate class="trade2">
     ${selectField({ label: 'Platform', name: 'plat', aria: null, optionsHtml: plats.map((p) => `<option value="${esc(p)}" ${p === plat0 ? 'selected' : ''}>${esc(p)}</option>`).join('') })}
     ${selectField({ label: 'Margin account (Futures wallet)', name: 'acct', aria: null, optionsHtml: opt(plat0) })}
-    <div class="segm" role="group" aria-label="Action">${[['open', 'Open'], ['close', 'Close']].map(([v, l]) => button({ html: l, kind: 'plain', cls: v === 'open' ? 'on' : '', attr: { 'data-fa': v } })).join('')}</div>
+    <div class="segm" role="group" aria-label="Action">${[['open', 'Open'], ['close', 'Close'], ['result', 'Loss / profit']].map(([v, l]) => button({ html: l, kind: 'plain', cls: v === 'open' ? 'on' : '', attr: { 'data-fa': v } })).join('')}</div>
     <div class="segm" role="group" aria-label="Direction">${[['long', 'Long'], ['short', 'Short']].map(([v, l]) => button({ html: l, kind: 'plain', cls: v === 'long' ? 'on' : '', attr: { 'data-fd': v } })).join('')}</div>
     ${textField({ label: 'Contract coin', name: 'sym', placeholder: 'e.g. BTC' })}
     <div class="two">${textField({ label: 'Quantity (coin)', name: 'qty', inputmode: 'decimal' })}${textField({ label: 'Price', spanId: 'fl-price', name: 'price', inputmode: 'decimal' })}</div>
     ${textField({ label: 'Position value', spanId: 'fl-total', name: 'total', inputmode: 'decimal' })}
     <div class="two">${textField({ label: 'Leverage (x, optional)', name: 'lev', inputmode: 'decimal', placeholder: 'e.g. 10' })}${textField({ label: 'Fee', spanId: 'fl-fee', name: 'fee', inputmode: 'decimal', placeholder: '0' })}</div>
+    <div id="fu-res" hidden><div class="segm" role="group" aria-label="Result">${[['loss', 'Loss'], ['gain', 'Profit']].map(([v, l]) => button({ html: l, kind: 'plain', cls: v === 'loss' ? 'on' : '', attr: { 'data-fr': v } })).join('')}</div>${textField({ label: 'Amount', spanId: 'fl-res', name: 'res', inputmode: 'decimal', placeholder: 'e.g. 120' })}</div>
     <div id="fu-close" hidden>${textField({ label: 'Entry price', spanId: 'fl-entry', name: 'entry', inputmode: 'decimal' })}${textField({ label: 'Profit or loss (before fee)', spanId: 'fl-pnl', name: 'pnl', inputmode: 'decimal' })}</div>
     ${button({ html: '<span class="k">When</span><b class="v"></b><em>Edit</em>', kind: 'plain', cls: 'tr-row', id: 'fu-when' })}
     <div id="fu-sum" class="hint" aria-live="polite"></div>
@@ -46,8 +47,10 @@ export function openFutures(pre = {}) {
     const got = fillMissing('trade', { qty: num(f.qty.value), price: num(f.price.value), total: num(f.total.value) }, typed);
     derived = got ? got.key : '';
     if (got && got.key !== from) f[got.key].value = String(got.key === 'total' ? r6(got.value) : sig(got.value));
-    const close = action === 'close', p = close ? posNow() : null;
-    $('#fu-close').hidden = !close;
+    const close = action === 'close', res = action === 'result', p = close ? posNow() : null;
+    $('#fu-close').hidden = !close; $('#fu-res').hidden = !res;
+    ['qty', 'price', 'total', 'lev'].forEach((n) => { f[n].closest('.field').hidden = res; }); f.querySelector('[data-fd]').closest('.segm').hidden = res;
+    $('#fl-res').textContent = `${side === 'loss' ? 'Loss' : 'Profit'} (${cur || 'margin coin'}, before fee)`; f.querySelectorAll('[data-fr]').forEach((b) => b.classList.toggle('on', b.dataset.fr === side));
     if (close && !num(f.entry.value) && p && p.entry > 0) f.entry.value = String(sig(p.entry));
     const q = num(f.qty.value), px = num(f.price.value), en = num(f.entry.value), sign = dir === 'long' ? 1 : -1;
     if (close && !pnlTouched && q > 0 && px > 0 && en > 0 && from !== 'pnl') f.pnl.value = String(r6((px - en) * q * sign));
@@ -56,17 +59,29 @@ export function openFutures(pre = {}) {
     f.querySelectorAll('[data-fa]').forEach((b) => b.classList.toggle('on', b.dataset.fa === action)); f.querySelectorAll('[data-fd]').forEach((b) => b.classList.toggle('on', b.dataset.fd === dir));
     f.querySelectorAll('.field').forEach((x) => x.classList.toggle('derived', !!derived && x.querySelector(`[name=${derived}]`) !== null));
     const lev = num(f.lev.value), pos = close && p && p.qty > 0 ? `Open ${dir}: ${sig(p.qty)} ${p.sym} at ${sig(p.entry)}. ` : close ? 'No open position found here: type its entry price. ' : '';
+    if (res) { const v = Math.max(0, num(f.res.value)) * (side === 'loss' ? -1 : 1); $('#fu-sum').textContent = `For a loss you cannot work out from prices (funding, liquidation, a closed-out position). Booked on ${cur}: ${fmt(v - Math.max(0, num(f.fee.value)), cur)} after the fee.`; $('.fu-go').textContent = side === 'loss' ? 'Record loss' : 'Record profit'; return; }
     $('#fu-sum').textContent = `${pos}${!close && lev > 0 && num(f.total.value) > 0 ? `Margin used about ${fmt(num(f.total.value) / lev, cur)}. ` : ''}${close && f.pnl.value !== '' ? `Booked on ${cur}: ${fmt(num(f.pnl.value) - Math.max(0, num(f.fee.value)), cur)} after the fee.` : !close ? 'Opening only books the fee; the profit or loss arrives when you close.' : ''}`;
     $('.fu-go').textContent = `${close ? 'Close' : 'Open'} ${dir === 'long' ? 'long' : 'short'}${q > 0 ? ` ${sig(q)} ${f.sym.value.trim().toUpperCase()}` : ''}`;
   };
   f.querySelectorAll('[data-fa]').forEach((b) => { b.onclick = () => { action = b.dataset.fa; pnlTouched = false; sync(''); }; });
+  f.querySelectorAll('[data-fr]').forEach((b) => { b.onclick = () => { side = b.dataset.fr; sync(''); }; });
   f.querySelectorAll('[data-fd]').forEach((b) => { b.onclick = () => { dir = b.dataset.fd; f.entry.value = ''; pnlTouched = false; sync(''); }; });
   f.plat.addEventListener('change', () => { f.acct.innerHTML = opt(f.plat.value); if (f.acct._pk && f.acct._pk.refresh) f.acct._pk.refresh(); sync(''); });
   f.acct.addEventListener('change', () => { f.entry.value = ''; sync(''); });
   f.addEventListener('input', (e) => { const n = e.target.name; if (n === 'pnl') pnlTouched = f.pnl.value !== ''; if (n === 'entry') pnlTouched = false; if (n === 'sym') f.entry.value = ''; sync(n); });
   sync('');
   f.onsubmit = (e) => {
-    e.preventDefault(); const a = acct(), sym = f.sym.value.trim().toUpperCase(), q = num(f.qty.value), px = num(f.price.value), close = action === 'close';
+    e.preventDefault();
+    if (action === 'result') {
+      const a = acct(), amt = num(f.res.value), fee = Math.max(0, num(f.fee.value)), pnl = (side === 'loss' ? -1 : 1) * amt, net = pnl - fee, sym = f.sym.value.trim().toUpperCase(), nm = `${side === 'loss' ? 'Trading loss' : 'Trading profit'}${sym ? ' ' + sym : ''}`;
+      if (!a || !(amt > 0)) { toast('Enter the amount.'); return; }
+      commit((d) => {
+        const cat = findOrAddCategory(d, 'Futures', net > 0 ? 'Futures profit and loss' : 'Futures loss', net > 0 ? 'income' : 'expense');
+        d.txs.push(stamp({ id: uid(), kind: net > 0 ? 'income' : 'expense', date: when, name: nm, cat: cat.id, acct: a.id, cur: a.cur, fx: rateFor(d, a.cur) || 1, amount: Math.abs(net), notes: `Entered by hand: ${side === 'loss' ? 'loss' : 'profit'} ${r6(amt)}${fee > 0 ? `, fee ${r6(fee)}` : ''}`, fut: { action: 'result', dir: '', sym, qty: 0, price: 0, pnl: r6(pnl), fee, lev: 0 } }));
+      });
+      s.close(); toast(`${nm} recorded.`); return;
+    }
+    const a = acct(), sym = f.sym.value.trim().toUpperCase(), q = num(f.qty.value), px = num(f.price.value), close = action === 'close';
     if (!a || !sym || !(q > 0) || !(px > 0)) { toast('Enter the coin, the quantity and the price.'); return; }
     const fee = Math.max(0, num(f.fee.value)), en = num(f.entry.value); if (close && !(en > 0)) { toast('Enter the entry price.'); return; }
     const pnl = close ? (f.pnl.value !== '' ? num(f.pnl.value) : (px - en) * q * (dir === 'long' ? 1 : -1)) : 0, net = pnl - fee, nm = `${close ? 'Close' : 'Open'} ${dir} ${sig(q)} ${sym} @ ${sig(px)}`;

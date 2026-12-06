@@ -651,7 +651,7 @@ input, select, textarea { --ct-shadow: none; --ct-pad: 0 var(--sp-5); --ct-r: va
 
 .calcbtn[aria-pressed="true"] { background: var(--line); color: var(--line-ink); border-color: var(--line); }
 
-.calcres { margin: var(--sp-2) var(--sp-0) 0; color: var(--ink2); font-weight: 600; }
+.calcres { margin: var(--sp-3) var(--sp-0) 0; padding: var(--sp-4) var(--sp-6); display: grid; gap: var(--sp-1); background: var(--tint); border-radius: var(--r-m); color: var(--ink2); font-weight: 600; max-height: var(--box-130); overflow-y: auto; }
 
 .keypad { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-2); margin-top: var(--sp-3); }
 
@@ -1565,6 +1565,12 @@ textarea { resize: vertical; padding: var(--sp-4) var(--sp-5); line-height: 1.35
 
 .qphint { color: var(--ink2); font-size: var(--fz-12); display: block; min-height: var(--box-16); }
 .calcres { min-height: 1.5em; }
+
+.calcexpr { font-size: var(--fz-18); line-height: 1.5; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; color: var(--ink2); text-align: right; }
+
+.calcval { font-size: var(--fz-24); text-align: right; color: var(--ink); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+
+.calcval.wait { font-size: var(--fz-16); color: var(--ink2); font-weight: 500; }
 
 .amtwrap .amtx { width: var(--box-32); height: var(--h-32); flex: none; border: 0; border-radius: 50%; background: var(--rule); color: var(--ink2); font-size: var(--fz-20); line-height: var(--box-30); padding: 0; cursor: pointer; }
 

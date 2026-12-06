@@ -30,7 +30,9 @@ with sync_playwright() as p:
     ok('Paid from defaults USDT', 'USDT' in pg.evaluate("document.querySelector('#tr select[name=cash]').selectedOptions[0].textContent") or pg.evaluate("document.querySelector('#tr select[name=cash]').selectedOptions[0].textContent.includes('USDT')"))
     pg.evaluate("document.querySelector('#tr select[name=asset]').nextElementSibling.click()"); pg.wait_for_selector('.pk-gh')
     ok('+ Entry at top', pg.evaluate("document.querySelector('.pk-add').textContent.includes('Entry')"))
-    pg.evaluate("document.querySelector('.pk-gh[data-g=Cryptocurrency]').click()"); pg.evaluate("document.querySelector('.pk-gh[data-g=\"Cryptocurrency › Bybit\"]').click()"); pg.evaluate("document.querySelector('.pk-gh[data-g=\"Cryptocurrency › Bybit › Spot\"]').click()"); pg.wait_for_timeout(200)
+    for g in ['Cryptocurrency','Cryptocurrency › Bybit','Cryptocurrency › Bybit › Spot']:   # the picker opens the levels that hold the current choice; open the others
+        pg.evaluate('(g)=>{const h=[...document.querySelectorAll(".pk-gh")].find(x=>x.dataset.g===g),n=h&&h.nextElementSibling;if(h&&n&&!n.offsetParent)h.click()}',g)
+    pg.wait_for_timeout(200)
     pg.evaluate("[...document.querySelectorAll('.pk-opt')].find(o=>o.offsetParent&&o.innerText.includes('ETH')).click()"); pg.wait_for_timeout(500)
     ok('platform switched to Bybit', pg.evaluate("document.querySelector('#tr select[name=plat]').value")=='Bybit')
     ok('paid from USDT on Bybit', pg.evaluate("document.querySelector('#tr select[name=cash]').selectedOptions[0].textContent.includes('Bybit')&&document.querySelector('#tr select[name=cash]').selectedOptions[0].textContent.includes('USDT')"))
