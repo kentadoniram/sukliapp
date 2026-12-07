@@ -17,7 +17,7 @@ with sync_playwright() as p:
         c.stamp({id:'i5',kind:'transfer',amount:9,cur:a.cur,fx:1,date:m+'-06 10:00:00',name:'Bank move',acct:a.id,toAcct:b2.id,toAmount:9}));d.settings.__bank=a.id;})})()""")
     bank = pg.evaluate("(async()=>{const c=await import('/js/core.js');return c.get().settings.__bank})()")
     pg.goto('http://localhost:8123/#/invest'); pg.wait_for_timeout(900)
-    ok('Overview has an Update price button', pg.locator('.invact [data-act=rates-now]').count() == 1)
+    ok('Overview has an Update price button (in the header since 16.91)', pg.locator('.invpage header [data-act=rates-now]').count() == 1)
     ok('Investment Performance heading is collapsible', pg.locator('.dashcard > .coll > .collhead, .dashcard .collhead').first.inner_text().strip().startswith('Investment Performance'))
     pg.click('.dashcard .collhead >> nth=0'); pg.wait_for_timeout(250)
     hid = pg.evaluate("(()=>{const c=document.querySelector('.dashcard > .coll, .dashcard.flat > .coll');return c?[c.classList.contains('closed'),!!c.querySelector(':scope > .collbody[hidden]')]:null})()")

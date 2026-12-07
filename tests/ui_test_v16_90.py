@@ -14,7 +14,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(); pg=boot(b,390)
     # 1 calendar: Investment at the top of the calendar card, styled like Home
     pg.evaluate("location.hash='#/calendar'"); pg.wait_for_timeout(700)
-    ok('1 Investment is the first thing in the calendar card, styled as a navigation jump', pg.evaluate("(()=>{const w=document.querySelector('.calwrap');const b=w&&w.querySelector('[data-act=cal-inv]');return !!b&&w.firstElementChild.contains(b)&&b.classList.contains('navjump')&&b.classList.contains('nj-home')})()"))
+    ok('1 Investment button is a navigation jump styled like Home (placed above the totals in 16.91)', pg.evaluate("(()=>{const b=document.querySelector('[data-act=cal-inv]');return !!b&&b.classList.contains('navjump')&&b.classList.contains('nj-home')})()"))
     # 3 settings
     pg.evaluate("location.hash='#/settings'"); pg.wait_for_timeout(700)
     pg.evaluate("document.querySelectorAll('details.sgroup').forEach(d=>d.open=true);document.querySelectorAll('details.ssub').forEach(d=>d.open=true)")

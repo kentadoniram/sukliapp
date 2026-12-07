@@ -2782,7 +2782,11 @@ img.cimg { width: 100%; height: 100%; border-radius: inherit; object-fit: cover;
 .items.itembox .item .in-c + .picbtn, .items.itembox .item .picker { grid-column: 2; }
 
 /* 15.10 */
-.coin.usdlike { display: inline-grid; place-items: center; width: var(--box-24); height: var(--box-24); border-radius: 50%; background: var(--tint); color: var(--line); font-style: normal; font-weight: 800; font-size: var(--fz-16); }
+.coin.fiat { display: inline-grid; place-items: center; width: var(--box-24); height: var(--box-24); border-radius: 50%; background: var(--tint); color: var(--line); box-shadow: inset 0 0 0 var(--bw) color-mix(in srgb, var(--line) 28%, transparent); font-style: normal; font-weight: 800; font-size: var(--fz-14); line-height: 1; letter-spacing: 0; }
+.coin.fiat.f2 { font-size: var(--fz-11); }
+.coin.fiat.f3 { font-size: var(--fz-9); }
+/* the US dollar: a green coin with a white dollar sign, the same for USD and for dollar-pegged tokens with no logo */
+.coin.fiat.usd { background: linear-gradient(145deg, color-mix(in srgb, var(--good) 82%, var(--on-color)), var(--good)); color: var(--on-color); box-shadow: inset 0 0 0 var(--bw-2) color-mix(in srgb, var(--on-color) 38%, transparent); font-size: var(--fz-16); }
 /* 15.10 Exchange Rate text matches the rest of the app (body text 16px, secondary 14px) */
 .fxconv .fxbig li { font-size: var(--fz-16); line-height: 1.35; }
 .fxconv .fxbig li:first-child { font-size: var(--fz-16); font-weight: 600; }
@@ -3272,6 +3276,7 @@ img.cimg { width: 100%; height: 100%; border-radius: inherit; object-fit: cover;
 
 /* v15.48 platform icons (rounded squares, so they never look like a coin or a category circle) */
 .pbadge{display:inline-grid;place-items:center;flex:none;border-radius:var(--r-ctl);color:white;vertical-align:middle;margin-right:var(--sp-3);font-style:normal;overflow:hidden}
+.pbadge:not(.pimg) { box-shadow: inset 0 0 0 var(--bw) color-mix(in srgb, var(--on-color) 28%, transparent), inset 0 calc(var(--bw) * -2) 0 color-mix(in srgb, var(--ink) 14%, transparent); }
 
 .pbadge.sm{width:var(--box-28);height:var(--h-28)}
 
@@ -3691,6 +3696,7 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 .main-home-card .bm-chip { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: var(--sp-2); justify-self: start; min-height: var(--h-30); padding: var(--sp-1) var(--sp-5) var(--sp-1) var(--sp-4); border-radius: var(--r-pill); background: var(--gchip); font-size: var(--fz-13); font-weight: 650; color: var(--gsub); cursor: pointer; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 
 .main-home-card .bm-chip b { font-size: var(--fz-14); font-weight: 800; }
+.main-home-card .bm-chip > span { color: var(--gsub); }
 
 .main-home-card .bm-chip.up b{ color: var(--good); }
 
@@ -4024,7 +4030,8 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 .mvlist { display: grid; gap: var(--sp-2); margin: var(--sp-3) var(--sp-0); }
 
 .invacctpick { margin: 0 0 var(--sp-3); }
-.invcal > .invact { display: flex; align-items: center; gap: var(--sp-3); }
+.invcal > .invact { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--sp-2); }
+.invcal > .invact > .navjump, .invcal > .invact > .monthsel { flex: none; }
 
 .invsum { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-4) 0; padding: var(--cd-pad); border-radius: var(--cd-r); background: var(--cd-bg); border: var(--bw) solid var(--cd-bd); box-shadow: var(--cd-shadow); }
 
@@ -4411,6 +4418,8 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 .dashcardsec .perf, .dashcardsec .rows.tokrows > .row.tokrow { background: color-mix(in srgb, var(--accent) 6%, var(--paper)); border-radius: var(--r-l); padding: var(--sp-4) var(--sp-5); margin: 0 0 var(--sp-3); border: 0; }
 
 .dashcard.flat .dashcardsec .perf:last-of-type { border-bottom: 0; }
+/* the flat dashboard card zeroes the side padding of .perf rows; inside a section card they need it back, or the asset data touches the card edge */
+.dashcard.flat .dashcardsec .perf, .dashcard.flat .dashcardsec .rows.tokrows > .row.tokrow { padding: var(--sp-4) var(--sp-5); }
 
 .dashcardsec .rows.plain.tokrows { gap: 0; }
 
@@ -4667,11 +4676,11 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 /* one month label at a time: the long form, and the short form only where a top bar is narrow */
 .mscard .ml-s { display: none; }
 /* Home and the account filter share one row of the Investments calendar */
-.invcal > .invact .invacctpick { flex: 0 1 auto; min-width: 0; max-width: 50%; margin: 0; }
+.invcal > .invact .invacctpick { flex: 1 1 0; min-width: 0; margin: 0; }
 .invcal > .invact .acctsel { min-width: 0; max-width: 100%; padding-inline: var(--sp-5) var(--sp-4); gap: var(--sp-2); }
 .invcal > .invact .acctsel .pkval { font-size: var(--fz-16); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 0; }
-/* Home page calendar: the jump to Investments sits at the top of the calendar card, like Home on Investments */
-.calwrap > .calnav { margin: 0 0 var(--sp-3); }
+/* Home page calendar: the jump to Investments sits right above the totals card, like Home on Investments */
+.calnav { margin: 0 0 var(--sp-3); }
 /* Related, small and borderless, beside a transfer's title */
 .relink { margin-left: var(--sp-2); font-size: var(--fz-11); font-weight: 600; color: var(--accent); white-space: nowrap; cursor: pointer; text-decoration: underline; text-underline-offset: var(--ul-off); }
 /* the platform name on its card is the platform switch */
@@ -4686,3 +4695,4 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 .pnlbig { display: block; font-size: var(--fz-30); font-weight: 750; margin-bottom: var(--sp-4); }
 /* the month selector shares the calendar's top row: short label on narrow phones */
 @media (max-width: 520px) { .invcal > .invact .mscard .ml-l { display: none; } .invcal > .invact .mscard .ml-s { display: inline; } }
+.earnsum { margin: 0 0 var(--sp-3); }

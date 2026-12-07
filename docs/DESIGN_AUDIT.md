@@ -17,6 +17,7 @@ How this file is organised: **A. Open items** (everything unfinished, most usefu
 | 9 | **Padding scale.** 101 distinct padding values (limit 105) | Low priority | Only by redesigning spacing per component (card, row, tile), not by snapping numbers | §5.4 |
 | 10 | **Small leftovers, not re-checked since 16.66:** 3 inline `style="font-size:..."` in `styleguide.js`; 3 raw `<button` strings (against 769 `button()` calls); Home "Spent Each Day" card overlapping the card below it when there is no spending in the last 7 days | Unknown | Re-check each; fix or remove from this list | §7, §14 |
 | 11 | **Speed.** Analytics at 20,000 rows draws in about 1.1 s (limit 2 s). Four tests are flaky under load and pass on rerun: `ui_test_v15_50_glance`, `ui_test_outlook_forecast`, `ui_test_v16_2_review_calendar_spend`, `ui_test_fee_asset_interest_dest_item_tax` (and now and then `ui_test_v15_38_invest`, `ui_test_v16_79_trade_futures`) | Watching | Make the waits in the flaky tests depend on the page, not on fixed timeouts | §14 |
+| 12 | **Contrast as a routine.** 16.91 found text on the Market value card using a stray grey (`--ink2`) instead of the card's own subtitle token (3.2 to 1 in dark). The cause was a missing rule, not a bad token; the check was done by script over all 28 colours | New in 16.91 | Fold the screenshot-based contrast scan (text colour against the real pixels behind it) into `tests/hover_sweep.py` and run it on Home, Platform and Accounts cards |
 
 ## B. Scoreboard (measured on 16.85 with `tests/ui_test_component_rules.py`)
 

@@ -31,7 +31,7 @@ import { lineChart } from './analytics.js';
 
 const live = (l) => l.filter((x) => !x.deleted);
 // The Investments tab can show its values in its own currency (Settings: invCur), apart from the home currency used elsewhere.
-let invC = HOME, invK = 1;
+let invC = HOME, invK = 1, BRK = null;
 const f2 = (n, cur, o = {}) => fmt(n, cur, { ...o, dp2: true });   // Investments cards: money always shows exactly 2 decimals
 const money = (n) => f2(n * invK, invC);
 // what each platform holds in total (shown in the platform switch): { platform -> { total (text, in the Investments currency), n (assets) } }
@@ -286,6 +286,16 @@ ACT['inv-pie'] = () => {
   };
   draw();
 };
+ACT['inv-brk'] = (el) => {
+  const db = get(); setInvCur(db); if (!BRK) return;
+  const k = el.dataset.k === 'other' ? 'other' : 'crypto', list = BRK[k], bal = BRK.bal, tk = db.settings.tickers || {};
+  const rows = list.map((a) => ({ a, n: bal.get(a.id) || 0, v: val(db, a, bal.get(a.id) || 0), ok: priced(db, a) })).filter((x) => Math.abs(x.n) > 1e-12).sort((x, y) => y.v - x.v);
+  const total = rows.reduce((t, x) => t + x.v, 0), pct = (v) => (total > 0 ? `${(v / total * 100).toFixed(1)}%` : '');
+  const nm = (a) => (a.cur === HOME || a.cur === 'USD' ? a.name : (tk[a.cur] || {}).ticker || a.cur);
+  const body = rows.length ? `<ul class="calfacts">${rows.map((x) => `<li><span>${esc(nm(x.a))} <small class="muted">${esc(exchangeOf(x.a) || '')}</small></span><b>${x.ok ? money(x.v) : 'No price yet'} <small class="muted">${x.ok ? pct(x.v) : ''}</small></b></li>`).join('')}</ul>` : '<p class="empty">Nothing here yet.</p>';
+  const s = sheet(`<p class="hint">${rows.length} holding${rows.length === 1 ? '' : 's'} · ${money(total)} in ${esc(invC)}</p>${body}<div class="btnrow">${button({ label: 'Close', kind: 'primary', attr: { 'data-x': true } })}</div>`, { title: k === 'other' ? 'Other holdings' : 'Crypto holdings', wide: true });
+  s.el.querySelector('[data-x]').onclick = () => s.close();
+};
 export function investments(db) {
   PANELS = []; PICKED = {};
   setInvCur(db);
@@ -435,6 +445,7 @@ export function investments(db) {
   const cats = CATS.map(([id, title, subt]) => { const l = id === 'crypto' ? [...platMap.values()].flat() : catItems[id], count = id === 'crypto' ? platMap.size : l.length; return { id, title, sub: subt, count, total: money(exSum(l)), one: id === 'crypto' ? 'platform' : 'product', many: id === 'crypto' ? 'platforms' : 'products' }; });
   // v16.23: every category is a collapsible card with its own gradient; its platforms are plain rows that open the platform's tab (nothing expands inside a platform)
   const accountsPage = () => {
+    const earnedSummary = `<section class="t1-card ui-card invsum earnsum" aria-label="Earned so far">${button({ html: `<span>Earned so far</span><b class="${earned > 0 ? 'in' : ''}">${money(earned)}</b>`, kind: 'plain', act: 'inv-earned', aria: 'Earned so far, all time. Open the details', attr: { 'data-r': 'all' } })}${button({ html: `<span>Earned in ${esc(yr)}</span><b class="${earnedYr > 0 ? 'in' : ''}">${money(earnedYr)}</b>`, kind: 'plain', act: 'inv-earned', aria: 'Earned this year. Open the details', attr: { 'data-r': 'yr' } })}</section>`;
     const conv = (l) => (invC !== HOME ? `<small class="muted gsum">≈ ${f2(exSum(l), HOME)}</small>` : '');
     const out = CATS.map(([id, title]) => {
       const l = id === 'crypto' ? [...platMap.values()].flat() : catItems[id];
@@ -447,7 +458,7 @@ export function investments(db) {
         : '<p class="empty invemp">Nothing here yet.</p>';
       return coll(`ia-${id}`, `${esc(title)} <small class="muted gsum">${money(exSum(l))}</small> <small class="muted">${plats.length} ${plats.length === 1 ? 'platform' : 'platforms'}</small>`, body);
     });
-    return `<div class="btnrow left invact">${button({ html: '<span aria-hidden="true">‹</span><span>Home</span>', kind: 'plain', cls: 'navjump nj-home iv-home', act: 'go-home-acc', aria: 'Back to Home, Accounts' })} ${button({ label: 'Add investment', kind: 'primary', size: 'sm', act: 'inv-new', cls: 'iv-add' })}</div><div class="invacc">${out.join('')}</div>`;
+    return `<div class="btnrow left invact">${button({ html: '<span aria-hidden="true">‹</span><span>Home</span>', kind: 'plain', cls: 'navjump nj-home iv-home', act: 'go-home-acc', aria: 'Back to Home, Accounts' })} ${button({ label: 'Add investment', kind: 'primary', size: 'sm', act: 'inv-new', cls: 'iv-add' })}</div>${earnedSummary}<div class="invacc">${out.join('')}</div>`;
   };
   // the page title in a platform view names what is shown there (the product category), not the generic area name
   const platCatLabel = () => { const l = platMap.get(INV.plat) || []; return { crypto: 'Crypto Exchange', stock: 'Stock Market', gov: 'Government Bonds', other: 'Other Investments' }[l.length ? catOf(l[0]) : 'crypto']; };
@@ -457,10 +468,11 @@ export function investments(db) {
     let chip = null;
     if (series.length > 1) { const cut = new Date(); cut.setDate(cut.getDate() - 30); const key = localDay(cut), ref = [...series].reverse().find((p) => p.d <= key) || series[0], ch = ref.v > 0 ? (series[series.length - 1].v - ref.v) / ref.v : null; if (ch != null && isFinite(ch)) chip = { up: ch >= 0, txt: `${Math.abs(ch * 100).toFixed(ch !== 0 && Math.abs(ch) < 0.1 ? 1 : 0)}%`, name: ref === series[0] && ref.d > key ? `since ${dlab(ref.d)}` : 'vs 30 days ago' }; }
     const OP = pnlOf(cryptoAcc); PNL.home = { title: 'Overall PnL', P: OP, money };
+    BRK = { crypto, other, bal };
     const cryptoV = exSum(crypto), otherV = exSum(other), pct = (v) => (total > 0 ? `${Math.round((v / total) * 100)}%` : '');
-    return investCard({ label: `Market value in ${invC}`, value: money(total), eq: altOf(db, total) ? `≈ ${altOf(db, total)}` : '', series, tips, chip, rows: [[`Crypto · ${crypto.length} asset${crypto.length === 1 ? '' : 's'}`, fmt(cryptoV, invC, { round: true }), pct(cryptoV)], [`Other · ${other.length}`, fmt(otherV, invC, { round: true }), pct(otherV)]] }) + `<p class="hint inv-upd" title="Live crypto prices, and the latest price you set or traded">${updatedLine(db)}</p>`;
+    return investCard({ label: `Market value in ${invC}`, value: money(total), eq: altOf(db, total) ? `≈ ${altOf(db, total)}` : '', series, tips, chip, rows: [[`Crypto · ${crypto.length} asset${crypto.length === 1 ? '' : 's'}`, fmt(cryptoV * invK, invC, { round: true }), pct(cryptoV), '', 'inv-brk', { 'data-k': 'crypto' }], [`Other · ${other.length}`, fmt(otherV * invK, invC, { round: true }), pct(otherV), '', 'inv-brk', { 'data-k': 'other' }]], eqAct: 'inv-cur', chipAct: 'inv-graph' }) + `<p class="hint inv-upd" title="Live crypto prices, and the latest price you set or traded">${updatedLine(db)}</p>`;
   };
-  const overviewHtml = `<div class="btnrow left invact">${button({ html: '<span aria-hidden="true">‹</span><span>Home</span>', kind: 'plain', cls: 'navjump nj-home iv-home', act: 'go-home', aria: 'Back to Home' })} ${button({ label: 'Add asset', kind: 'ghost', size: 'sm', act: 'inv-new', cls: 'iv-add' })} ${button({ label: 'Buying Check', kind: 'ghost', size: 'sm', act: 'buy-check' })} ${button({ label: 'Update price', kind: 'ghost', size: 'sm', act: 'rates-now', cls: 'iv-px', aria: 'Update live prices now' })}${pendingReview(db).length ? ` ${button({ label: `Review trades (${pendingReview(db).length})`, kind: 'ghost', size: 'sm', act: 'trade-review' })}` : ''} </div>
+  const overviewHtml = `<div class="btnrow left invact">${button({ html: '<span aria-hidden="true">‹</span><span>Home</span>', kind: 'plain', cls: 'navjump nj-home iv-home', act: 'go-home', aria: 'Back to Home' })} ${button({ label: 'Add asset', kind: 'ghost', size: 'sm', act: 'inv-new', cls: 'iv-add' })} ${button({ label: 'Buying Check', kind: 'ghost', size: 'sm', act: 'buy-check' })}${pendingReview(db).length ? ` ${button({ label: `Review trades (${pendingReview(db).length})`, kind: 'ghost', size: 'sm', act: 'trade-review' })}` : ''} </div>
     ${look().design === 'legacy' ? `<section class="nwcard one"><div class="nwmain nwsplit"><div class="nwl"><span>Market value in ${esc(invC)}</span><b>${money(total)}</b>${eqLine(db, total)}<small>${crypto.length} asset${crypto.length === 1 ? '' : 's'} in ${platMap.size} place${platMap.size === 1 ? '' : 's'} · ${other.length} other</small></div>${button({ html: `<span id="ivmini" class="ivmini"></span>`, kind: 'plain', cls: 'ivgraph', act: 'inv-graph', aria: 'Open the graph of your market value over time' })}<small class="updated">${updatedLine(db)}</small></div></section>` : invHomeCard()}
     ${marketBar(db, items.length ? button({ html: `${ic('pie')}<span>Pie</span>`, kind: 'ghost', size: 'sm', cls: 'piebtn', act: 'inv-pie', aria: 'Pie chart of where your money is', title: 'Pie chart' }) : '')}${hiddenInvLink(db)}
     ${(() => { const odd = items.map((x) => x.cur).filter((c, i, l) => l.indexOf(c) === i && tickers[c] && oddPrices(tickers[c].history || []).size); return odd.length ? `<p class="hint warnline">A saved price looks wrong for ${odd.map((c) => `${button({ label: tickers[c].ticker || c, kind: 'link', act: 'inv-ticker', data: 'sym', v: c })}`).join(', ')}. Open it and delete the price marked “looks off”; the value and the graph then use the price before it.</p>` : ''; })()}
@@ -473,7 +485,7 @@ export function investments(db) {
   setTimeout(() => { if (ensureUsdt()) window.dispatchEvent(new Event('sukli-render')); }, 30);
   setTimeout(() => { const el = document.getElementById('ivmini'); if (el) el.innerHTML = miniSvg(valueSeries(get())); }, 40);
   const enter = INV.fresh; INV.fresh = false;
-  return `<div class="invpage sec-${INV.sec}${enter ? ' enter' : ''}">${(INV.sec === 'platform' ? backHdr : hdr)(INV.sec === 'platform' ? platCatLabel() : 'Investments', `${INV.sec === 'platform' ? button({ label: 'Update price', kind: 'ghost', size: 'sm', act: 'rates-now', cls: 'iv-px', aria: 'Update live prices now' }) : ''}${button({ label: `${invC} ▾`, kind: 'ghost', size: 'sm', cls: 'curchip', act: 'inv-cur', aria: `Show Investments in ${invC}. Tap to change.`, title: 'Currency shown in Investments' })}`, { bar: look().design !== 'legacy' && INV.sec !== 'platform' })}${secBody}</div>`;
+  return `<div class="invpage sec-${INV.sec}${enter ? ' enter' : ''}">${(INV.sec === 'platform' ? backHdr : hdr)(INV.sec === 'platform' ? platCatLabel() : 'Investments', `${INV.sec === 'platform' || INV.sec === 'overview' ? button({ label: 'Update price', kind: 'ghost', size: 'sm', act: 'rates-now', cls: 'iv-px', aria: 'Update live prices now' }) : ''}${button({ label: `${invC} ▾`, kind: 'ghost', size: 'sm', cls: 'curchip', act: 'inv-cur', aria: `Show Investments in ${invC}. Tap to change.`, title: 'Currency shown in Investments' })}`, { bar: look().design !== 'legacy' && INV.sec !== 'platform' })}${secBody}</div>`;
 }
 
 // manual tickers: any coin, token, stock or fund, on any platform or market (Tokyo, Korea, NASDAQ...), kept apart from real currencies

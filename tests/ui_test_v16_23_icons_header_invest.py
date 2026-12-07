@@ -23,6 +23,9 @@ with sync_playwright() as p:
             for h in ('home', 'invest', 'calendar', 'budget'):
                 pg.goto(U + '#/' + h); pg.wait_for_timeout(700)
                 r = pg.evaluate("(()=>{const t=document.querySelector('.t1top');const q=[...t.querySelectorAll('.hl,.hbar > *')].map(e=>Math.round(e.getBoundingClientRect().top));return {h:Math.round(t.getBoundingClientRect().height),sw:document.documentElement.scrollWidth,spread:Math.max(...q)-Math.min(...q)}})()")
+                if h == 'invest':   # v16.91: Update price joined the eye and the currency, so the title and the three controls may take two rows; the controls themselves stay on one
+                    r2 = pg.evaluate("[...document.querySelectorAll('.t1top .hbar > *')].map(e=>Math.round(e.getBoundingClientRect().top))")
+                    ok(n + 'invest header controls share one row at 402px %s' % r2, max(r2) - min(r2) <= 12 and r['sw'] <= 402 and r['h'] <= 130, r); continue
                 ok(n + '%s header is one row at 402px %s' % (h, r), r['h'] <= 72 and r['spread'] <= 12 and r['sw'] <= 402, r)
         # 5 home > accounts Investments button
         pg.goto(U + '#/accounts'); pg.wait_for_timeout(900)

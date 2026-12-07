@@ -198,8 +198,9 @@ export function calendar(db) {
       ${button({ html: `<span>Transfer</span><b class="cb">${R(tTr)}</b>`, kind: 'plain', act: 'xfer-month', aria: 'Transfers this month', attr: { 'data-m': ym } })}</section>${legend}`;
   const invBtn = `<div class="btnrow left calnav">${button({ html: '<span>Investment</span><span aria-hidden="true">›</span>', kind: 'plain', cls: 'navjump nj-home iv-home', act: 'cal-inv', aria: 'Open the Investments calendar for this month', attr: { 'data-m': ym } })}</div>`;
   return `${monthNav()}
+    ${invBtn}
     ${t1 ? t1card : strip(st)}
-    <section class="calwrap">${invBtn}<div class="cal-h">${['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d) => `<span>${d}</span>`).join('')}</div>
+    <section class="calwrap"><div class="cal-h">${['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d) => `<span>${d}</span>`).join('')}</div>
       <div class="cal">${cells}</div>
       ${t1 ? '' : '<p class="legend cal-l"><i class="k o"></i>Cash outflow (darker = more) <i class="k g"></i>Cash inflow <i class="k b"></i>Transfer</p>'}
       ${isNow ? '' : `<div class="btnrow left">${button({ label: 'Go to this month', kind: 'ghost', size: 'sm', act: 'cal-today' })}</div>`}</section>

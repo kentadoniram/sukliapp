@@ -25,9 +25,11 @@ export const isCoin = (c) => {
 };
 export const coinIcon = (c) => COIN_LOGOS.has(String(c || '').toLowerCase())
   ? `<img class="coin coinimg" src="vendor/coins/${esc(String(c).toLowerCase())}.svg" alt="${esc(c)}" title="${esc(c)}" width="24" height="24" loading="lazy" decoding="async">`
-  : /^USD|USD$/i.test(String(c || '')) ? `<i class="coin usdlike" title="${esc(c)}" aria-hidden="true">$</i>`   /* a dollar-pegged coin with no logo on file: a neutral dollar badge, never a country flag */
+  : /^USD|USD$/i.test(String(c || '')) ? `<i class="coin fiat usd usdlike f1" title="${esc(c)}" aria-hidden="true">$</i>`   /* a dollar-pegged coin with no logo on file: a neutral dollar badge, never a country flag */
   : `<i class="coin" title="${esc(c)}" aria-hidden="true">${esc(String(c || '?')[0])}</i>`;   /* no logo on file: a plain grey letter, never a made-up colour */
-export const curIcon = (c) => (isCoin(c) ? coinIcon(c) : flagOf(c));
+// Money (fiat) gets a round badge with its own symbol, not a flag: Windows draws a flag emoji as two plain letters ("US" in a grey box), which is what the USD icon looked like
+export const fiatIcon = (c) => { const k = String(c || '?').toUpperCase(), sym = ((CUR[k] || {}).sym || k).trim().slice(0, 3); return `<i class="coin fiat${k === 'USD' ? ' usd' : ''} f${sym.length}" title="${esc(c)}" aria-hidden="true">${esc(sym)}</i>`; };
+export const curIcon = (c) => (isCoin(c) ? coinIcon(c) : fiatIcon(c));
 const ALSO = { EUR: 'Europe Eurozone Germany France Italy Spain', USD: 'United States America USA', GBP: 'United Kingdom Britain England UK', USDT: 'tether dollar', USDC: 'circle dollar', CNY: 'China yuan renminbi', JPY: 'Japan yen' };
 export const regionName = (c) => { const r = regionOf(c); if (!r) return ''; try { return REGION.of(r) || ''; } catch { return ''; } };
 export const countryOf = (c) => { const r = regionOf(c); let n = ''; try { n = r ? REGION.of(r) || '' : ''; } catch { /* ignore */ } return ((ALSO[c] || '') + ' ' + n).trim(); };
@@ -46,7 +48,7 @@ export function addFav(c) { commit((d) => { const f = [...(Array.isArray(d.setti
 export function openCurrencyPicker(onPick, { title = 'Choose a currency', keep = true } = {}) {
   const s = sheet(`<input type="search" id="curq" class="search" data-noclear="1" placeholder="Search currency or country: peso, Japan, THB, bitcoin…" autocomplete="off" autofocus><div id="curlist" class="curlist"></div>`, { title });
   const list = s.el.querySelector('#curlist');
-  const row = (c) => `${button({ html: `<i class="badge sm" style="background:var(--tint);color:var(--line)">${isCoin(c) ? coinIcon(c) : flagOf(c) || esc((CUR[c].sym || c).trim().slice(0, 3))}</i><span class="rmain"><strong>${c}</strong><small>${esc(curName(c))}${regionName(c) ? ' · ' + esc(regionName(c)) : ''}</small></span>`, kind: 'plain', cls: 'row cur', attr: { 'data-c': c } })}`;
+  const row = (c) => `${button({ html: `<i class="badge sm coinbadge">${isCoin(c) ? coinIcon(c) : fiatIcon(c)}</i><span class="rmain"><strong>${c}</strong><small>${esc(curName(c))}${regionName(c) ? ' · ' + esc(regionName(c)) : ''}</small></span>`, kind: 'plain', cls: 'row cur', attr: { 'data-c': c } })}`;
   const draw = (q = '') => {
     q = q.trim().toLowerCase();
     const favs = favCurs();
@@ -82,5 +84,5 @@ export function assetIcon(a, tickers = {}) {
   if (hit) return { html: coinIcon(hit), coin: true };
   if (CRYPTO.includes(a.cur) || tickers[a.cur] || (ex && !regionOf(a.cur)) || (ex && /^USD/.test(a.cur))) return { html: coinIcon(a.cur), coin: true };
   if (ex && words.some((w) => /^USD|USD$/.test(w))) return { html: coinIcon(words.find((w) => /^USD|USD$/.test(w))), coin: true };
-  return isCoin(a.cur) ? { html: coinIcon(a.cur), coin: true } : { html: esc(flagOf(a.cur) || String(a.cur || '?').slice(0, 1)), coin: false };
+  return isCoin(a.cur) ? { html: coinIcon(a.cur), coin: true } : { html: fiatIcon(a.cur), coin: true };
 }
