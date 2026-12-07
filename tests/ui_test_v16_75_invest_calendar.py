@@ -33,8 +33,8 @@ with sync_playwright() as p:
     # calendar
     pg.evaluate("document.querySelector('[data-act=inv-sec][data-v=calendar]')?.click()"); pg.wait_for_timeout(500)
     ok('Investments calendar: standard month selector and Home button', pg.locator('.invcal .monthsel .mscard').count() == 1 and pg.locator('.t1top .curchip').count() == 1 and pg.locator('.invcal .nj-home').count() == 1 and pg.locator('.invcal .invmonth').count() == 0)
-    pg.click('.invcal .mscard'); pg.wait_for_timeout(300); ok('month panel opens in place', pg.locator('#mspanel:not([hidden]) .msm').count() == 12)
-    pg.click('.invcal .mscard'); pg.wait_for_timeout(200)
+    pg.click('.invcal .monthsel .mscard'); pg.wait_for_timeout(300); ok('month panel opens in place', pg.locator('#mspanel:not([hidden]) .msm').count() == 12)
+    pg.click('.invcal .monthsel .mscard'); pg.wait_for_timeout(200)
     pg.click('.invsum [data-act=inv-flow][data-k=inflow]'); pg.wait_for_timeout(300); t = pg.locator('.sheet').last.inner_text(); ok('Inflow opens its entries %s' % t[:60].replace('\n', ' '), 'Earn pay' in t and 'Fee cost' not in t); pg.keyboard.press('Escape'); pg.wait_for_timeout(250)
     pg.click('.invsum [data-act=inv-flow][data-k=outflow]'); pg.wait_for_timeout(300); t = pg.locator('.sheet').last.inner_text(); ok('Outflow opens its entries', 'Fee cost' in t and 'Earn pay' not in t); pg.keyboard.press('Escape'); pg.wait_for_timeout(250)
     pg.click('.invsum [data-act=inv-xfer]'); pg.wait_for_timeout(300); t = pg.locator('.sheet').last.inner_text()
@@ -43,7 +43,7 @@ with sync_playwright() as p:
     ok('Transfers: Investment button at the top, with All transfers', pg.locator('.sheet').last.locator('[data-sc=inv].on').count() == 1 and pg.locator('.sheet').last.locator('[data-sc=all]').count() == 1)
     pg.click('.sheet:last-of-type [data-sc=all]'); pg.wait_for_timeout(400); ok('All transfers shows the bank transfer too', 'Bank move' in pg.locator('.sheet').last.inner_text()); pg.keyboard.press('Escape'); pg.wait_for_timeout(250)
     # account selector
-    pg.click('.invacctpick .pkbtn'); pg.wait_for_selector('.pk-list'); items = pg.locator('.sheet').last.inner_text()
+    pg.click('.invacctpick .acctsel'); pg.wait_for_selector('.pk-list'); items = pg.locator('.sheet').last.inner_text()
     ok('account list groups investments and other asset accounts', 'Investments' in items and 'Other asset accounts' in items)
     pg.evaluate("""(id)=>{[...document.querySelectorAll('.sheet:last-of-type .pk-list button')].find(b=>b.dataset.v==='a:'+id||b.dataset.value==='a:'+id)?.click()}""", bank); pg.wait_for_timeout(500)
     ok('picking a bank account shows its own entries on the calendar', 'Bank only spend' in (pg.evaluate("(async()=>{const c=await import('/js/core.js');return JSON.stringify(c.get().txs.filter(t=>t.id==='i4'))})()")) and pg.locator('.invacctpick .pkval').inner_text() != 'All investment accounts')

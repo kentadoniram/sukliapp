@@ -35,7 +35,7 @@ with sync_playwright() as p:
     # ---- UI: card button, sheet
     go_invest(pg, 'ZzEx'); pg.wait_for_timeout(600)
     tr = pg.evaluate("[...document.querySelectorAll('.platpage > .invact > button')].map(b=>b.textContent.replace(/[‹\\s]+/g,' ').trim())")
-    ok('platform top row: Home, Record activity, Crypto Loan, Add asset, Update price, Recent transactions %s' % tr, len(tr) == 6 and tr[2].startswith('Crypto Loan') and tr[:2] + tr[3:] == ['Home', 'Record activity', 'Add asset', 'Update price', 'Recent transactions'])
+    ok('platform top row: Home, Record activity, Crypto Loan, Add asset, Recent transactions (Update price moved to the header, v16.90) %s' % tr, len(tr) == 5 and tr[2].startswith('Crypto Loan') and tr[:2] + tr[3:] == ['Home', 'Record activity', 'Add asset', 'Recent transactions'])
     ok('no Crypto Loan button in the Transactions header or page header', pg.locator('#plattx [data-act=cl-open]').count() == 0 and pg.locator('.invpage [data-act=cl-open]').count() == 1)
     pg.evaluate("window.scrollTo(0,0)"); pg.click('.platpage > .invact [data-act=plat-tx]'); pg.wait_for_timeout(600)
     ok('Recent transactions opens the card right away, no scrolling', pg.locator('.sheet').last.inner_text().startswith('Recent transactions') and pg.evaluate("scrollY")<50)

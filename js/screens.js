@@ -1059,7 +1059,10 @@ export function settings(db) {
       <div class="field"><span>When amounts are hidden (the eye button)</span>${segBtns('hidestyle', 'style', [['dot', 'Dots  ₱•••••'], ['blur', 'Blur']], priv.style)}</div>
       <div class="field"><span>Reminders: cards, loans, bills and money owed to you</span>${segBtns('remind', 'days', [[3, '3 days'], [5, '5 days'], [7, '7 days'], [10, '10 days']], db.settings.remindDays || 5)}
         <small class="hint">How early a reminder appears on Home and in the notification bell before a card, loan, bill or money owed to you is due. A web page cannot send alerts when it is closed, so for phone alerts use “Add reminders to my calendar” on the card’s account page.</small></div>
-      <div class="field"><span>Look and feel</span>${button({ label: 'Open the Style Guide', kind: 'ghost', cls: 'wide', act: 'open-styleguide' })}<small class="hint">Colours, fonts, text size, cards, buttons, navigation, charts and platform logos are all chosen there, with a picture of each option.</small></div></section>
+      <div class="field"><span>Design</span>${segBtns('look', 'design', DESIGNS, look().design === 'legacy' ? 'legacy' : 'theme1')}</div>
+      <div class="field"><span>Light or dark</span>${segBtns('look', 'theme', [['auto', 'Automatic'], ['light', 'Light'], ['dark', 'Dark']], look().theme || 'auto')}<small class="hint">Automatic follows your phone.</small></div>
+      <div class="field"><span>Text size</span>${segBtns('look', 'size', SIZES.map(([v, l]) => [v, l]), look().size)}</div>
+      <div class="field"><span>More looks</span>${button({ label: 'Open the Style Guide', kind: 'ghost', cls: 'wide', act: 'open-styleguide' })}<small class="hint">Colour palette, page background, fonts, line spacing, cards, corners, buttons, navigation, charts and platform logos are chosen there, with a picture of each option.</small></div></section>
     <section><h2>Currency</h2>
       <div class="field"><span>Home currency (totals are shown in this)</span>${button({ html: `${HOME} · ${esc(curName(HOME))}`, kind: 'ghost', cls: 'wide curbtn', act: 'home-cur' })}</div>
       <p class="hint">Changing it only changes how totals are shown. Your accounts and entries stay in their own currencies, and each entry keeps the rate it had.</p></section>

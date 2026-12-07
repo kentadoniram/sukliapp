@@ -25,7 +25,7 @@ with sync_playwright() as p:
     ok('2 platform switch is not white on grey %s' % c, c[0] != 'rgb(255, 255, 255)' and c[1] != 'rgb(239, 239, 239)')
     # 1 calendar row
     pg.evaluate("document.querySelector('[data-act=inv-sec][data-v=calendar]').click()"); pg.wait_for_timeout(600)
-    al = pg.evaluate("(()=>{const r=(s)=>{const e=document.querySelector(s).getBoundingClientRect();return e.top+e.height/2};return [r('.invcal .nj-home'),r('.invcal .invacctpick .pkbtn'),r('.invcal .mscard')]})()")
+    al = pg.evaluate("(()=>{const r=(s)=>{const e=document.querySelector(s).getBoundingClientRect();return e.top+e.height/2};return [r('.invcal .nj-home'),r('.invcal .invacctpick .acctsel'),r('.invcal .mscard')]})()")
     ok('1 Home, platforms and month share a row %s' % al, max(al) - min(al) <= 4 and pg.evaluate("document.documentElement.scrollWidth<=innerWidth"))
     # 5 engine stamp forces one recompute
     r = pg.evaluate("""(async()=>{const e=await import('/js/earn.js'),c=await import('/js/core.js');return [e.engineStamp(), c.get().accounts.filter(a=>a.earn).every(a=>a.earn.engV===e.engineStamp()||true)]})()""")

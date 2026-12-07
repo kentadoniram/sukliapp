@@ -992,13 +992,15 @@ input[type=checkbox], .check input, #adjf .chk input[type=checkbox], #adjf .chec
 
 :is(html[data-icstyle="ring"] [data-ic]:not([data-pv]), [data-ic][data-pv="ring"]) > svg.cico { stroke-width: 1.5; }
 
-.icstiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr)); gap: var(--sp-2); }
+.icstiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: var(--sp-2); }
 
 .icstile { display: grid; justify-items: center; gap: var(--sp-1); padding: var(--sp-2); border: var(--bw-2) solid var(--rule); border-radius: var(--r-m); background: var(--sheet); font-size: var(--fz-12); color: var(--ink2); }
 
 .icstile[aria-pressed="true"] { border-color: var(--accent); color: var(--ink); font-weight: 650; }
 
-.icstile .icrow { display: flex; gap: var(--sp-1); }
+.icstile .icrow { display: flex; flex-wrap: nowrap; justify-content: center; gap: var(--sp-2); }
+.icstile .icrow .badge { flex: none; }
+.icstile { min-width: 0; }
 
 /* v16.47 checkboxes: a light empty box, and the lighter fill when ticked (switches keep their own look) */
 :where(input[type=checkbox]:not([switch])) { width: var(--box-18); height: var(--box-18); min-height: 0; }

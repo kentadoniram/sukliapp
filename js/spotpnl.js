@@ -4,10 +4,10 @@ import { get, commit, uid, stamp, nowStamp, rateFor, walletOf, balances, findOrA
 import { inInvest, isLiability } from './finance.js';
 import { STABLES } from './tradecalc.js';
 import { button, textField, selectField } from './components.js';
-import { sheet, esc, toast } from './ui.js';
+import { sheet, esc, toast, ic } from './ui.js';
 import { exchangeOf } from './invest.js';
 import { enhanceSelect } from './picker.js';
-import { openDatePicker } from './datepicker.js';
+import { openDatePicker, prettyDate } from './datepicker.js';
 
 const num = (v) => { const n = parseFloat(String(v == null ? '' : v).replace(/,/g, '')); return Number.isFinite(n) ? n : 0; };
 const r6 = (n) => Math.round(n * 1e6) / 1e6;
@@ -20,21 +20,21 @@ export function openSpotPnl(pre = {}) {
   const of = (p) => pool.filter((a) => exchangeOf(a) === p).sort((x, y) => (x.cur === 'USDT' ? 0 : 1) - (y.cur === 'USDT' ? 0 : 1));
   const opt = (p) => of(p).map((a) => `<option value="${a.id}">${esc(a.cur)} · balance ${esc(fmt(balances(db).get(a.id) || 0, a.cur))}</option>`).join('');
   const s = sheet(`<form id="sp" novalidate class="spot2">
-    <p class="hint">Trade a lot? Record your result for a period instead of every buy and sell. Use it only for trades you do not enter one by one, or they are counted twice.</p>
-    ${selectField({ label: 'Platform', name: 'plat', aria: null, optionsHtml: plats.map((p) => `<option value="${esc(p)}" ${p === plat0 ? 'selected' : ''}>${esc(p)}</option>`).join('') })}
-    ${selectField({ label: 'Spot account (the coin you trade with)', name: 'acct', aria: null, optionsHtml: opt(plat0) })}
+    <p class="hint">Record a period's result instead of every trade. Use it only for trades you do not enter one by one, or they count twice.</p>
+    <div class="two">${selectField({ label: 'Platform', name: 'plat', aria: null, optionsHtml: plats.map((p) => `<option value="${esc(p)}" ${p === plat0 ? 'selected' : ''}>${esc(p)}</option>`).join('') })}
+    ${selectField({ label: 'Spot account', name: 'acct', aria: null, optionsHtml: opt(plat0) })}</div>
     ${textField({ label: 'Asset traded (optional)', name: 'asset', placeholder: 'e.g. BTC', attr: { autocapitalize: 'characters' } })}
     <div class="chips pickchips" id="sp-coins"></div>
     <div class="segm" role="group" aria-label="Result">${[['gain', 'Profit'], ['loss', 'Loss']].map(([v, l]) => button({ html: l, kind: 'plain', cls: v === side ? 'on' : '', attr: { 'data-sr': v } })).join('')}</div>
     <div class="two">${textField({ label: 'Amount', spanId: 'sp-l', name: 'amt', inputmode: 'decimal', placeholder: 'e.g. 250' })}${textField({ label: 'Fees paid (optional)', spanId: 'sp-f', name: 'fee', inputmode: 'decimal', placeholder: '0' })}</div>
-    ${textField({ label: 'Period (optional)', name: 'period', placeholder: 'e.g. November 2026, 120 trades' })}
-    ${button({ html: '<span class="k">Date of the entry</span><b class="v"></b><em>Edit</em>', kind: 'plain', cls: 'tr-row', id: 'sp-when' })}
+    <div class="two">${textField({ label: 'Period (optional)', name: 'period', placeholder: 'e.g. November 2026' })}
+    <div class="field"><span>When</span>${button({ label: '', kind: 'plain', cls: 'whenbtn', id: 'sp-when', aria: 'When was it?' })}</div></div>
     <div id="sp-sum" class="hint" aria-live="polite"></div>
     <div id="sp-by" class="hint"></div>
     <div class="btnrow">${button({ label: 'Cancel', kind: 'ghost', attr: { 'data-x': true } })}${button({ html: 'Record', kind: 'primary', cls: 'sp-go', submit: true })}</div></form>`, { title: 'Spot Profit / Loss' });
   const f = s.el.querySelector('#sp'), $ = (q) => s.el.querySelector(q), acct = () => db.accounts.find((a) => a.id === f.acct.value);
   enhanceSelect(f.plat, { title: 'Platform' }); enhanceSelect(f.acct, { title: 'Spot account' });
-  const showWhen = () => { $('#sp-when .v').textContent = String(when).slice(0, 16); }; showWhen();
+  const showWhen = () => { const pd = prettyDate(when), [d, t] = pd.split(' · '); $('#sp-when').innerHTML = `<span class="w2"><b>${esc(d.replace(new RegExp(',? ' + new Date().getFullYear() + '$'), ''))}</b>${t ? `<small>${esc(t)}</small>` : ''}</span>${ic('calendar')}`; }; showWhen();
   $('#sp-when').onclick = () => openDatePicker(when, (v) => { when = v; showWhen(); }, { title: 'When Was It?' });
   { const x = s.el.querySelector('[data-x]'); if (x) x.onclick = () => s.close(); }
   // coins held on the platform, and what each coin has earned or lost so far from the entries made here

@@ -4014,7 +4014,10 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 
 .txfbar .segm { flex-wrap: wrap; }
 
-.spot2 { display: grid; gap: var(--sp-2); }
+.spot2 { display: grid; gap: var(--sp-1); }
+.spot2 .field, .spot2 .two { margin: var(--sp-0); gap: var(--sp-2); }
+.spot2 .field > span { margin-bottom: var(--sp-0); }
+.spot2 .btnrow { margin-top: var(--sp-1); }
 
 .spot2 .segm, .spot2 .hint { margin: var(--sp-0); }
 
@@ -4664,7 +4667,11 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 /* one month label at a time: the long form, and the short form only where a top bar is narrow */
 .mscard .ml-s { display: none; }
 /* Home and the account filter share one row of the Investments calendar */
-.invcal > .invact .invacctpick { flex: 1 1 0; min-width: 0; margin: 0; }
+.invcal > .invact .invacctpick { flex: 0 1 auto; min-width: 0; max-width: 50%; margin: 0; }
+.invcal > .invact .acctsel { min-width: 0; max-width: 100%; padding-inline: var(--sp-5) var(--sp-4); gap: var(--sp-2); }
+.invcal > .invact .acctsel .pkval { font-size: var(--fz-16); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 0; }
+/* Home page calendar: the jump to Investments sits at the top of the calendar card, like Home on Investments */
+.calwrap > .calnav { margin: 0 0 var(--sp-3); }
 /* Related, small and borderless, beside a transfer's title */
 .relink { margin-left: var(--sp-2); font-size: var(--fz-11); font-weight: 600; color: var(--accent); white-space: nowrap; cursor: pointer; text-decoration: underline; text-underline-offset: var(--ul-off); }
 /* the platform name on its card is the platform switch */
