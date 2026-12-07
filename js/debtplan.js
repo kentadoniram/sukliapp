@@ -3,7 +3,9 @@
 // Interest a month: declining debts owe owed x monthly rate; add-on debts owe a fixed amount (addonMonthly) while anything is left.
 
 import { reimbKeep } from './reimbkeep.js';
-export const monthlyRate = (ratePct) => { const r = (+ratePct || 0) / 100; return r > 0 ? Math.pow(1 + r, 1 / 12) - 1 : 0; };
+import { MONTHS_PER_YEAR } from './time.js';
+import { periodRate, dailyRate } from './interestmath.js';
+export const monthlyRate = (ratePct) => ((+ratePct || 0) > 0 ? periodRate(ratePct, MONTHS_PER_YEAR) : 0);
 
 // the number used to rank debts "highest interest first" (add-on: the fixed monthly charge as a yearly % of what is left)
 export const rankRate = (d) => (d.addon ? (d.owed > 0 ? (d.addonMonthly * 12 / d.owed) * 100 : 0) : +d.rate || 0);
@@ -158,7 +160,7 @@ export function parkIdea({ amount, days, saver, before = 1 }) {
   if (!saver) return { ok: false };
   if (days == null || days < before + 2) return { ok: false, why: 'Due too soon to park the money.' };
   if (saver.free < amount) return { ok: false, why: `Not enough free money in ${saver.name}${saver.lockNote ? ` (${saver.lockNote})` : ''}.` };
-  const hold = days - before, interest = amount * (saver.net / 100) * hold / 365, fee = saver.fee || 0;
+  const hold = days - before, interest = amount * dailyRate(saver.net) * hold, fee = saver.fee || 0;
   if (interest < 1) return { ok: false, why: `It would earn under 1 in ${saver.name}, not worth the trouble.` };
   if (fee >= interest) return { ok: false, why: `Moving it costs ${fee.toFixed(0)}, more than the ${interest.toFixed(0)} it would earn.`, interest, fee };
   return { ok: true, hold, moveOn: before, interest, fee, net: interest - fee, name: saver.name };

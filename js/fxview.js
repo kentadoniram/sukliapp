@@ -1,5 +1,6 @@
 // "Exchange Rate": one compact viewer (three-way summary) and one converter window, used by New entry, Transfer and Settings.
 import { get, HOME, BASE, CUR, rateFor, liveRate, priv } from './core.js';
+import { MIN_MS } from './time.js';
 import { sheet, esc, toast } from './ui.js';
 import { button, textField } from './components.js';
 import { isCoin as hasCoin, coinIcon } from './curpicker.js';
@@ -18,7 +19,7 @@ export const rateTxt = (x) => !(x > 0) ? '—' : x >= 100 ? x.toLocaleString('en
 const ledger = (db, c) => (c === BASE ? 1 : rateFor(db, c) || 0);
 export const pairRate = (db, from, to) => { const a = ledger(db, from), b = ledger(db, to); return a > 0 && b > 0 ? a / b : 0; };
 export const livePair = (db, from, to) => { const a = from === BASE ? 1 : liveRate(db, from), b = to === BASE ? 1 : liveRate(db, to); return a > 0 && b > 0 ? a / b : 0; };
-const ago = (ts) => { const m = Math.round((Date.now() - ts) / 60000); return m < 2 ? 'just now' : m < 90 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
+const ago = (ts) => { const m = Math.round((Date.now() - ts) / MIN_MS); return m < 2 ? 'just now' : m < 90 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
 
 // where the rate for a pair comes from: live (fetched online), manual (typed by you), entry (last time you used it)
 export function rateSource(db, from, to, rate) {

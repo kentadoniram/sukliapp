@@ -1,6 +1,7 @@
 // Trips and events (Advanced): what Sukli has learned about the times your spending left daily life (js/habits.js).
 // Everything here is a suggestion with the reason shown. Yes / No teaches Sukli: it never changes an entry, a category or a budget.
 import { button } from './components.js';
+import { DAY_MS } from './time.js';
 import { get, commit, fmt, HOME, homeFx as homeFx0, nowStamp } from './core.js';
 import { ACT, esc, toast, promptDialog, sheet } from './ui.js';
 import { hdr } from './screens.js';
@@ -64,13 +65,13 @@ export function dailyNeeds(db, days = 90) {
   const fxm = new Map(), homeFx = (d, cur) => { if (!fxm.has(cur)) fxm.set(cur, homeFx0(d, cur)); return fxm.get(cur); };
   const ex = (db.txs || []).filter((t) => !t.deleted && t.kind === 'expense' && !t.trade && !t.tradeOf);
   if (!ex.length) return { perDay: 0, perMonth: 0, days: 0, left: 0 };
-  const last = ex.reduce((m, t) => (String(t.date).slice(0, 10) > m ? String(t.date).slice(0, 10) : m), ''), from = new Date(new Date(last + 'T12:00:00').getTime() - (days - 1) * 864e5).toISOString().slice(0, 10);
+  const last = ex.reduce((m, t) => (String(t.date).slice(0, 10) > m ? String(t.date).slice(0, 10) : m), ''), from = new Date(new Date(last + 'T12:00:00').getTime() - (days - 1) * DAY_MS).toISOString().slice(0, 10);
   const inR = ex.filter((t) => String(t.date).slice(0, 10) >= from), trip = tripEntryIds(db), by = new Map();
   for (const t of ex) { if (!by.has(t.cat)) by.set(t.cat, []); by.get(t.cat).push(t.amount * (homeFx(db, t.cur) || t.fx || 1)); }
   const med = (a) => { const b = a.slice().sort((x, y) => x - y); return b[Math.floor(b.length / 2)] || 0; };
   const fixed = new Set([...by].filter(([, a]) => { if (a.length < 3) return false; const m = med(a); return a.filter((v) => Math.abs(v - m) <= 0.05 * m).length >= a.length * 0.8; }).map(([k]) => k));
   let sum = 0, left = 0; for (const t of inR) { const v = t.amount * (homeFx(db, t.cur) || t.fx || 1); if (trip.has(t.id) || fixed.has(t.cat)) left += v; else sum += v; }
-  const n = Math.min(days, Math.max(1, Math.round((new Date(last + 'T12:00:00') - new Date(from + 'T12:00:00')) / 864e5) + 1));
+  const n = Math.min(days, Math.max(1, Math.round((new Date(last + 'T12:00:00') - new Date(from + 'T12:00:00')) / DAY_MS) + 1));
   return { perDay: sum / n, perMonth: sum / n * 30, days: n, left };
 }
 // Home card: what an ordinary day costs (last 90 days, trips and fixed bills left out) next to this month so far

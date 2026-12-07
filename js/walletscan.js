@@ -1,6 +1,7 @@
 // Read a screenshot of a transit card in Apple Wallet (Pasmo, Suica...): there is no CSV to export, so the picture is read on the phone
 // (nothing is uploaded), each ride becomes an entry with its two stations, and a "Purchase" row stays a purchase, not a ride.
 import { button, textField, selectField } from './components.js';
+import { DAY_MS, HOUR_MS } from './time.js';
 import { lastCompany, rememberCompany } from './reimburse.js';
 import { get, commit, stamp, uid, nowStamp, homeFx, balances } from './core.js';
 import { esc, ACT, sheet, toast } from './ui.js';
@@ -32,7 +33,7 @@ const isCard = (a) => a.type === 'ic' || /pasmo|suica|icoca|ic card|パスモ|�
 // what a ride between two stations has cost you before (a suggestion only: JR fares follow the distance of the shortest route, other railways add their own, and fares change)
 const pairKey = (a, b) => [stationKey(a) || String(a || '').trim().toLowerCase(), stationKey(b) || String(b || '').trim().toLowerCase()].sort().join('|');   /* Keikyū, Keikyu and Keikyuu are one station */
 export function fareStats(db) {
-  const m = new Map(), cut = new Date(Date.now() - 3 * 365 * 864e5).toISOString().slice(0, 10);
+  const m = new Map(), cut = new Date(Date.now() - 3 * 365 * DAY_MS).toISOString().slice(0, 10);
   for (const t of db.txs || []) {
     if (t.deleted || t.kind !== 'expense' || t.cur !== 'JPY' || !t.from || !t.to || !(t.amount > 0) || String(t.date).slice(0, 10) < cut) continue;
     const k = pairKey(t.from, t.to), o = m.get(k) || { n: 0, prices: new Map(), last: '' };
@@ -44,7 +45,7 @@ export function fareStats(db) {
 export function fareNote(stats, r) {
   const o = stats.get(pairKey(r.from, r.to)); if (!o) return null;
   const list = [...o.prices.entries()].sort((a, b) => b[1] - a[1]), usual = list[0][0], steady = list.length === 1;
-  const old = o.last && Date.now() - new Date(o.last.slice(0, 10) + 'T12:00:00') > 365 * 864e5;
+  const old = o.last && Date.now() - new Date(o.last.slice(0, 10) + 'T12:00:00') > 365 * DAY_MS;
   if (r.amount === usual && steady) return null;
   const conf = steady ? (o.n >= 3 && !old ? 'always the same' : o.n === 1 ? 'only one earlier ride' : 'few or old rides') : `mixed: ${list.slice(0, 3).map(([v, c]) => yen(v) + ' x' + c).join(', ')}`;
   return { usual, text: `Usually ${yen(usual)} (${o.n} earlier ride${o.n === 1 ? '' : 's'}, ${conf}). ${r.amount === usual ? 'This one matches.' : `The picture says ${yen(r.amount)}. Worth a check.`}`, differs: r.amount !== usual };
@@ -77,7 +78,7 @@ async function readPicture(file, status) {
 function markKnown(db, rows) {
   const used = new Set();
   for (const r of rows) {
-    const hit = live(db.txs).find((t) => (r.kind === 'topup' ? t.kind === 'transfer' : t.kind === 'expense') && !used.has(t.id) && (r.kind === 'topup' ? (Math.abs((t.toAmount || t.amount) - r.amount) < 0.5) : (t.cur === 'JPY' && Math.abs(t.amount - r.amount) < 0.5)) && Math.abs(new Date(String(t.date).replace(' ', 'T')) - r.when) <= 36e5 * 36);
+    const hit = live(db.txs).find((t) => (r.kind === 'topup' ? t.kind === 'transfer' : t.kind === 'expense') && !used.has(t.id) && (r.kind === 'topup' ? (Math.abs((t.toAmount || t.amount) - r.amount) < 0.5) : (t.cur === 'JPY' && Math.abs(t.amount - r.amount) < 0.5)) && Math.abs(new Date(String(t.date).replace(' ', 'T')) - r.when) <= HOUR_MS * 36);
     r.known = !!hit; if (hit) used.add(hit.id);
   }
 }
@@ -157,7 +158,7 @@ function start() {
         const note = files.length > 1 ? (t) => stat(`Picture ${fi + 1} of ${files.length}: ${t}`) : stat;
         const text = typeof window !== 'undefined' && window.__walletText != null ? window.__walletText : await readPicture(f, note);
       // when it was taken: the file's own time if the phone gives one, else the clock printed at the top of the screenshot (today, or yesterday if that is still ahead), else now
-      let ref = f.lastModified && Date.now() - f.lastModified < 6 * 864e5 && f.lastModified <= Date.now() ? new Date(f.lastModified) : null;
+      let ref = f.lastModified && Date.now() - f.lastModified < 6 * DAY_MS && f.lastModified <= Date.now() ? new Date(f.lastModified) : null;
       if (!ref) { const ck = parseWalletText(text).clock; ref = new Date(); if (ck) { ref.setHours(ck.h, ck.m, 0, 0); if (ref > new Date()) ref.setDate(ref.getDate() - 1); } }
         const one = parseWalletText(text, ref); skipped += one.skipped; if (balance == null && one.balance != null) balance = one.balance; all.push(...one.rows.map((r) => ({ ...r, pic: fi })));
       }
@@ -165,7 +166,7 @@ function start() {
       const rows = [], taken = new Set();   /* each earlier row can be the twin of only one later row: two identical bus rides "12 hours ago" and "14 hours ago" stay two */
       for (const r of all) {
         const key = (x) => `${x.kind}|${x.amount}|${x.from || ''}|${x.to || ''}|${x.place || ''}`;
-        const dup = rows.filter((x) => x.pic !== r.pic && !taken.has(x) && key(x) === key(r) && Math.abs(x.when - r.when) <= 36e5 * 36).sort((a, b) => Math.abs(a.when - r.when) - Math.abs(b.when - r.when))[0];
+        const dup = rows.filter((x) => x.pic !== r.pic && !taken.has(x) && key(x) === key(r) && Math.abs(x.when - r.when) <= HOUR_MS * 36).sort((a, b) => Math.abs(a.when - r.when) - Math.abs(b.when - r.when))[0];
         if (!dup) rows.push(r); else { taken.add(dup); if (!dup.exactTime && r.exactTime) Object.assign(dup, r); }
       }
       rows.sort((a, b) => b.when - a.when);
@@ -177,7 +178,7 @@ function start() {
       { const hist = live(db.txs).filter((t) => t.kind === 'expense' && t.from && t.to).map((t) => ({ from: t.from, to: t.to, when: new Date(String(t.date).replace(' ', 'T')) })), pl = placesOf(db);
         S0 = { days: classifyDays(p.rows.filter((r) => r.kind === 'transit'), pl.home, hist), homeKnown: !!pl.home, trip: {} }; for (const [d, v] of S0.days) S0.trip[d] = v.kind === 'daytrip'; }
       for (const r of p.rows) { r.on = !r.known; r.cat = r.kind === 'topup' ? '' : catFor(db, r); r.src = src; if (r.kind === 'purchase') { r.grp = guessGroup(db, r.place); const g = r.grp && !(db.settings.walletCats || {})[r.place] ? groupCats(db, r.grp)[0] : null; if (g && !bestCats(db, r.place, 6).some((c) => c.id === r.cat)) r.cat = g.id; const mb = guessMerchantBranch(db, r.place); if (mb) { r.merchant = mb.merchant; r.branch = mb.branch; r.mwhy = mb.why; } } }
-      S = { ...p, ...S0, fares: fareStats(db), acct, ref: new Date(Math.max(0, ...files.map((f) => (f.lastModified && Date.now() - f.lastModified < 6 * 864e5 && f.lastModified <= Date.now()) ? f.lastModified : 0)) || Date.now()) };
+      S = { ...p, ...S0, fares: fareStats(db), acct, ref: new Date(Math.max(0, ...files.map((f) => (f.lastModified && Date.now() - f.lastModified < 6 * DAY_MS && f.lastModified <= Date.now()) ? f.lastModified : 0)) || Date.now()) };
       if (!acct) { stat('Add a card account in yen first (for example "Pasmo"), then try again.'); S = null; return; }
       render();
     } catch (err) { stat('Could not read that picture. ' + (err && err.message ? err.message : '')); }

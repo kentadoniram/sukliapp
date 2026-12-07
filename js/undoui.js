@@ -1,9 +1,10 @@
 // Undo and Redo for the last changes to your data (this session). Menu items, a Settings box, and the actions.
 import { undoInfo, undoLast, redoLast } from './core.js';
+import { MIN_MS } from './time.js';
 import { ACT, toast, esc, ic } from './ui.js';
 import { button } from './components.js';
 
-const ago = (at) => { const m = Math.round((Date.now() - at) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : `${Math.round(m / 60)} h ago`; };
+const ago = (at) => { const m = Math.round((Date.now() - at) / MIN_MS); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : `${Math.round(m / 60)} h ago`; };
 
 // two menu rows, only when there is something to undo or redo
 export function undoMenuHtml() {

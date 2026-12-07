@@ -1,5 +1,6 @@
 // App shell: routing, tab bar, first-run screen, service worker, auto-backup hook.
 import { addCfg, startKind, KIND_META } from './addset.js';
+import { MIN_MS } from './time.js';
 import { button } from './components.js';
 import { applyTypes } from './accpage.js';
 import { setNameRules } from './merchants.js';
@@ -152,7 +153,7 @@ const queue = () => { if (!pending) { pending = true; requestAnimationFrame(rend
   const oauthMsg = await handleOAuthReturn();
   runInterest();
   const sweepNow = () => import('./cryptoloan.js').then((m) => { if (m.sweepLoans().length) queue(); }).catch(() => {});
-  sweepNow(); setInterval(sweepNow, 60000);
+  sweepNow(); setInterval(sweepNow, MIN_MS);
   import('./tokens.js').then((m) => { if (m.ensureUsdt()) queue(); }).catch(() => {});
   setTimeout(() => { import('./geo.js').then((m) => m.backfillAddresses(6)).then((n) => { if (n) queue(); }).catch(() => {}); }, 6000);
   initBackup();
@@ -192,8 +193,8 @@ const queue = () => { if (!pending) { pending = true; requestAnimationFrame(rend
   cloudInit();
   ratesInit(); initGestures(); autoPurge(); undoLoad();
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && runInterest()) queue(); });
-  setInterval(() => { try { if (document.visibilityState === 'visible' && earnDue(get()) && runInterest()) queue(); } catch { /* next minute */ } }, 60000);
-  setInterval(() => { try { if (document.visibilityState === 'visible' && new Date().getHours() === 23 && new Date().getMinutes() >= 55 && runInterest()) queue(); } catch { /* try again next minute */ } }, 60000);
+  setInterval(() => { try { if (document.visibilityState === 'visible' && earnDue(get()) && runInterest()) queue(); } catch { /* next minute */ } }, MIN_MS);
+  setInterval(() => { try { if (document.visibilityState === 'visible' && new Date().getHours() === 23 && new Date().getMinutes() >= 55 && runInterest()) queue(); } catch { /* try again next minute */ } }, MIN_MS);
   window.sukli = { get, commit, openEntry, ui, balancesNow: () => balances(get()) };
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     navigator.serviceWorker.register('sw.js').catch(() => {});

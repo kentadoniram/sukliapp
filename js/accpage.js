@@ -1,5 +1,7 @@
 // Accounts page (grouped and sorted), account detail with history, net worth, interest and credit-card details.
 import { catIcon } from './caticons.js';
+import { DAY_MS } from './time.js';
+import { dailyRate } from './interestmath.js';
 import { button, textField, selectField, card as uiCard } from './components.js';
 import { pickAll } from './picker.js';
 import { isEarnAcct, EARN_BLOCK, openDateOf, openDates, WALLETS, WALLET_INFO, walletOf, qtyText } from './core.js';
@@ -316,15 +318,15 @@ export function openAccountDetail(id) {
     const monthRows = hist.filter((h) => h.t.date.startsWith(ym));
     const inM = sum(monthRows.filter((h) => h.d > 0).map((h) => h.d)), outM = sum(monthRows.filter((h) => h.d < 0).map((h) => -h.d));
     // day-by-day balance for the chart
-    const t0 = today(), days = st.range === 0 ? Math.min(730, Math.max(30, hist.length ? Math.round((new Date(t0) - new Date(hist[hist.length - 1].t.date.slice(0, 10))) / 864e5) + 1 : 30)) : st.range;
+    const t0 = today(), days = st.range === 0 ? Math.min(730, Math.max(30, hist.length ? Math.round((new Date(t0) - new Date(hist[hist.length - 1].t.date.slice(0, 10))) / DAY_MS) + 1 : 30)) : st.range;
     const series = [];
     const asc = hist.slice().reverse();
     const od = openDates(db).get(a.id) || '', openV = a.open || 0; let k = 0, cum = 0;
-    const startDay = new Date(new Date(t0).getTime() - (days - 1) * 864e5);
+    const startDay = new Date(new Date(t0).getTime() - (days - 1) * DAY_MS);
     const val = (dstr) => (od && dstr < od ? 0 : openV) + cum;                 // the opening balance counts from its own date
     for (; k < asc.length && asc[k].t.date.slice(0, 10) < startDay.toISOString().slice(0, 10); k++) cum += asc[k].d;
     for (let i = 0; i < days; i++) {
-      const dstr = new Date(startDay.getTime() + i * 864e5).toISOString().slice(0, 10);
+      const dstr = new Date(startDay.getTime() + i * DAY_MS).toISOString().slice(0, 10);
       while (k < asc.length && asc[k].t.date.slice(0, 10) <= dstr) { cum += asc[k].d; k++; }
       series.push({ d: dstr, v: val(dstr) });
     }
@@ -335,7 +337,7 @@ export function openAccountDetail(id) {
     const area = `${path}L${X(series.length - 1).toFixed(1)} ${Y(lo).toFixed(1)}L${X(0).toFixed(1)} ${Y(lo).toFixed(1)}Z`;
     const card = a.type === 'card' ? cardInfo(db, a, bal) : null;
     const mineInt = hasRate(a) ? db.txs.filter((t) => !t.deleted && t.auto && t.kind === 'income' && (t.acct === a.id || String(t.id).startsWith(`int-${a.id}-`))) : [], earned = sum(mineInt.map((t) => t.amount)), earnedYr = sum(mineInt.filter((t) => String(t.date).startsWith(String(today()).slice(0, 4))).map((t) => t.amount)), taxed = sum(mineInt.map((t) => t.tax || 0)), taxPct = interestTaxPct(a);
-    const perDay = rateAt(a, today()) > 0 && bal > 0 ? bal * rateAt(a, today()) / 100 / 365 * (1 - taxPct / 100) : 0;
+    const perDay = rateAt(a, today()) > 0 && bal > 0 ? bal * dailyRate(rateAt(a, today())) * (1 - taxPct / 100) : 0;
     const openRowHtml = (o) => `<div class="row openrow"><i class="badge sm bg-line">O</i><span class="rmain"><strong>Opening balance</strong><small>${dayLabel(o.date + ' 00:00:00')} · starting amount of this account</small></span><span class="ramt ${o.amount >= 0 ? 'income' : 'expense'}"><b>${money(o.amount, a.cur)}</b></span></div>`;
     const showOpen = hist.opening && st.type === 'all' && (!st.from || hist.opening.date >= st.from) && (!st.to || hist.opening.date <= st.to);
     const rowOf = (h) => {

@@ -1,18 +1,20 @@
 import { button, textField, selectField } from './components.js';
+import { compound, periodRate, pmt } from './interestmath.js';
+import { DAYS_PER_YEAR, MONTHS_PER_YEAR } from './time.js';
+export { compound, periodRate, dailyRate, pmt, monthlyFromYearly } from './interestmath.js';
 // Interest helpers shared by savings, debts and the loan planner: the maths, the tap-to-open explanations and a small calculator.
-// Pure functions only (no imports) so finance.js and the screens can both use them.
-export const PER_YEAR = { daily: 365, monthly: 12, quarterly: 4, yearly: 1 };
+// The maths itself lives in interestmath.js (pure, shared with the loan and crypto-loan code); this file adds the words and the small calculator.
+export const PER_YEAR = { daily: DAYS_PER_YEAR, monthly: MONTHS_PER_YEAR, quarterly: 4, yearly: 1 };
 export const COMP_LABEL = { daily: 'Daily', monthly: 'Monthly', quarterly: 'Quarterly', yearly: 'Yearly' };
-const n = (c) => PER_YEAR[c] || 365;
+const n = (c) => PER_YEAR[c] || DAYS_PER_YEAR;
 // effective yearly rate (%) from a nominal rate (%) that is compounded `comp`
-export const earFromNominal = (r, comp) => ((1 + r / 100 / n(comp)) ** n(comp) - 1) * 100;
-export const nominalFromEar = (e, comp) => n(comp) * ((1 + e / 100) ** (1 / n(comp)) - 1) * 100;
+export const earFromNominal = (r, comp) => compound(r, n(comp), n(comp)) * 100;
+export const nominalFromEar = (e, comp) => n(comp) * periodRate(e, n(comp)) * 100;
 // interest earned or charged on principal P over `months`, nominal rate r (%), compounded `comp`
-export const compInterest = (P, r, comp, months) => P * ((1 + r / 100 / n(comp)) ** (n(comp) * months / 12) - 1);
+export const compInterest = (P, r, comp, months) => P * compound(r, n(comp), n(comp) * months / MONTHS_PER_YEAR);
 export const nominalFromInterest = (P, I, comp, months) => (P > 0 && months > 0 && I >= 0 ? n(comp) * ((1 + I / P) ** (12 / (months * n(comp))) - 1) * 100 : NaN);
 // add-on: a flat % a year on the original amount for the whole term, paid back in equal monthly installments
 export const addonInterest = (P, a, months) => P * a / 100 * months / 12;
-function pmt(P, rm, m) { return rm === 0 ? P / m : P * rm / (1 - (1 + rm) ** -m); }
 // the real (effective) yearly rate of an add-on loan: the monthly rate that makes the installments fit, as a nominal yearly % (monthly compounding)
 export function addonToNominal(P, a, months) {
   const m = Math.round(months); if (!(P > 0 && a >= 0 && m >= 1)) return NaN;

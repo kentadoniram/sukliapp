@@ -8,22 +8,24 @@
 // Loans live in settings.cryptoLoans. The ledger gets ordinary entries: collateral moves Spot → Loan (Internal Transfer), the borrowed coin arrives in Spot from a debt
 // account, repaying (in parts or at once) pays that debt off, and the interest becomes an expense in Financial loss when the loan is closed.
 import { get, commit, uid, stamp, nowStamp, balances, homeFx, rateFor, qtyR, findOrAddCategory, CRYPTO } from './core.js';
+import { DAY_MS, DAYS_PER_YEAR, HOURS_PER_YEAR } from './time.js';
+import { compound } from './interestmath.js';
 import { H, localMs } from './earn.js';
 import { internalMove, findWalletAcct } from './internal.js';
 import { ensureAsset } from './tokens.js';
 
 export const LIMIT = 80, RECORD_MAX = 150;   // real borrowing limit 80 % of the collateral value; for recording, up to 150 %
-export const HOUR_COMP = 365 * 24;
+export const HOUR_COMP = HOURS_PER_YEAR;
 export const LIQ_LTV = 92, PENALTY_PCT = 2, TERM_DEFAULT = 3;   // exchange liquidation level (LTV %), penalty fee (% of the loan), default fixed term (days)
-const DAY = 24 * 3600e3;
+const DAY = DAY_MS;
 const num = (v) => { const n = parseFloat(String(v == null ? '' : v).replace(/,/g, '')); return Number.isFinite(n) ? n : 0; };
 
 // ---- pure maths (unit-tested) ----
 export const hoursSince = (startMs, nowMs) => Math.max(0, Math.floor(nowMs / H) - Math.floor(startMs / H));
 // charged hours: the hour you borrow in is charged AT ONCE (repay within seconds and that first hour is owed), then one more at every hour mark
 export const chargedHours = (startMs, nowMs) => hoursSince(startMs, nowMs) + 1;
-export const growth = (apr, t) => Math.pow(1 + (+apr || 0) / 100 / HOUR_COMP, Math.max(0, t)) - 1;
-export const fixedGrowth = (apr, days) => Math.pow(1 + (+apr || 0) / 100 / 365, Math.max(0, +days || 0)) - 1;
+export const growth = (apr, t) => compound(apr, HOUR_COMP, Math.max(0, t));
+export const fixedGrowth = (apr, days) => compound(apr, DAYS_PER_YEAR, Math.max(0, +days || 0));
 export const termDays = (l) => (l && l.term && +l.term.days > 0 ? Math.round(+l.term.days) : 0);
 export const maturityMs = (l) => (termDays(l) ? startMsOf(l) + termDays(l) * DAY : 0);
 export const interestOf = (qty, apr, t) => (+qty || 0) * growth(apr, t);

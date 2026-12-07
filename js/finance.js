@@ -5,6 +5,8 @@ import {
   nowStamp, rateFor, shiftMonth, stamp, thisMonth, daysInMonth, fmt,
   today, lastDay, p2 } from './core.js';
 import { engineStamp } from './earn.js';
+import { DAY_MS } from './time.js';
+import { dailyRate } from './interestmath.js';
 import { totals, baselineMonths } from './insights.js';
 import { sum as ssum, median, mad, robustZ, trend, forecastSeries, quantile } from './stats.js';
 import { merchantKey } from './merchants.js';
@@ -90,7 +92,7 @@ const promoDeposits = (db, a) => new Map((a.promos || []).map((p) => [p, p && p.
 export const lockEndOf = (p, date) => (p.lockEnd ? p.lockEnd : (+p.lockDays > 0 ? addDays(date, +p.lockDays) : ''));
 // the part of a promo's deposits that is earning the promo rate on day d: arrived by d, and (with a lock) not yet past its lock end
 const promoPrinAt = (p, list, d) => (list || []).reduce((m, x) => (x.date <= d && (!lockEndOf(p, x.date) || d <= lockEndOf(p, x.date)) ? m + x.amt : m), 0);
-const grossFor = (a, d, b, prin) => { if (!(b > 0)) return 0; let rest = b, g = 0; for (const p of activePromos(a, d)) { const x = Math.min(rest, promoPrinAt(p, prin.get(p), d)); if (x > 0) { g += x * p.rate / 100 / 365; rest -= x; } } return g + rest * rateAt(a, d) / 100 / 365; };
+const grossFor = (a, d, b, prin) => { if (!(b > 0)) return 0; let rest = b, g = 0; for (const p of activePromos(a, d)) { const x = Math.min(rest, promoPrinAt(p, prin.get(p), d)); if (x > 0) { g += x * dailyRate(p.rate); rest -= x; } } return g + rest * rateAt(a, d) / 100 / 365; };
 // money still under a promo lock on a day (never more than the balance), when the next part unlocks, and what is free to take out
 export function lockInfo(db, a, day = today()) {
   const prin = promoDeposits(db, a), bal = balances(db, day + ' 23:59:59').get(a.id) || 0; let locked = 0, next = '';
@@ -122,7 +124,7 @@ export const rateHistory = (a) => [{ from: a.interestFrom || '', rate: +a.apy ||
 export function debtPreview(db, a, days = 7) {
   const D = a.debtInt || {}, owed = Math.max(0, -(balances(db).get(a.id) || 0)), comp = D.comp || 'monthly', nominal = D.kind === 'addon' ? +D.rate : nominalFromEar(+D.rate, comp);
   const rows = [];
-  for (let i = 0; i < days; i++) { const d = addDays(today(), i), on = debtActive(db, a, d, owed); rows.push({ date: d, on, charge: on ? +(((D.kind === 'addon' && +D.principal > 0 ? +D.principal : owed) * nominal / 100 / 365)).toFixed(4) : 0 }); }
+  for (let i = 0; i < days; i++) { const d = addDays(today(), i), on = debtActive(db, a, d, owed); rows.push({ date: d, on, charge: on ? +(((D.kind === 'addon' && +D.principal > 0 ? +D.principal : owed) * dailyRate(nominal))).toFixed(4) : 0 }); }
   return { rows, owed, comp, nextCharge: nextPeriodEnd(today(), comp), nominal };
 }
 // interest on a debt is running on this day: after the deadline date, or (cards) after a payment due date that passed with money still owed
@@ -251,7 +253,7 @@ export function postDebtInterest(db, upTo = today()) {
     let cat = null, acc = 0;
     for (let d = from; d <= upTo; d = addDays(d, 1)) {
       const owed = Math.max(0, -(balances(db, d + ' 23:59:59').get(a.id) || 0));
-      if (owed > 0 && debtActive(db, a, d, owed)) acc += (D.kind === 'addon' && +D.principal > 0 ? +D.principal : owed) * nominal / 100 / 365;
+      if (owed > 0 && debtActive(db, a, d, owed)) acc += (D.kind === 'addon' && +D.principal > 0 ? +D.principal : owed) * dailyRate(nominal);
       if (!isPeriodEnd(d, comp)) continue;
       const id = `dint-${a.id}-${d}`;
       if (db.txs.some((t) => t.id === id)) { acc = 0; continue; }
@@ -311,7 +313,7 @@ export function cardBilling(db, a, bal0, asOf = today()) {
       due = dstr(y, m, a.dueDay);
       if (due < asOf) due = m === 12 ? dstr(y + 1, 1, a.dueDay) : dstr(y, m + 1, a.dueDay);
     }
-    days = Math.round((new Date(due) - new Date(asOf)) / 864e5);
+    days = Math.round((new Date(due) - new Date(asOf)) / DAY_MS);
   }
   const limit = a.limit > 0 ? a.limit : 0;
   return {
@@ -573,7 +575,7 @@ export function safeToSpend(db, now = today()) {
 }
 
 // ---------- habits and rhythms (robust: your own median and spread, never a fixed rule) ----------
-const gapDays = (a, b) => Math.round((new Date(a) - new Date(b)) / 864e5);
+const gapDays = (a, b) => Math.round((new Date(a) - new Date(b)) / DAY_MS);
 // Weeks (rolling 7-day windows ending today) of purchase counts per category. Window 0 is the latest.
 function weeklyCounts(db, now, weeks = 13) {
   const from = addDays(now, -7 * weeks + 1), cm = catMap(db), per = new Map(), all = Array(weeks).fill(0);
@@ -797,7 +799,7 @@ export function netWorthSeries(db, ym) {
   const n = daysInMonth(ym), cur = ym === thisMonth(), endDay = cur ? Math.min(n, new Date().getDate()) : n, end = new Date(+ym.slice(0, 4), +ym.slice(5, 7) - 1, endDay, 12), out = [], accts = live(db.accounts);
   const first = db.txs.reduce((m, t) => (!t.deleted && t.date < m ? t.date : m), '9999'); out.dates = [];
   for (let k = 26; k >= 0; k--) {
-    const dt = new Date(end.getTime() - k * 7 * 864e5), ds = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    const dt = new Date(end.getTime() - k * 7 * DAY_MS), ds = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
     if (ds < first.slice(0, 10) && k > 0) continue;
     const bal = balances(db, `${ds} 23:59:59`); let assets = 0, debts = 0;
     for (const a of accts) { const r = homeFx(db, a.cur), base = (bal.get(a.id) || 0) * (r || 0); if (base > 0) assets += base; else if (base < 0) debts += -base; }

@@ -8,6 +8,7 @@
 // Defaults when the person has not chosen a timezone for a platform. First match wins.
 //  crypto: Binance and Bybit report on UTC, most other exchanges (Bitget, OKX, KuCoin, Gate...) on UTC+8.
 //  stock markets: the exchange's own city, with its normal trading sessions (local time, Monday to Friday).
+import { HOUR_MS } from './time.js';
 export const ZONES = [
   { re: /nasdaq|nyse|amex|\bus\b|new york|\bots\b/i, zone: 'America/New_York', market: true, sessions: [['09:30', '16:00']] },
   { re: /\bpse\b|psei|philippine|manila/i, zone: 'Asia/Manila', market: true, sessions: [['09:30', '12:00'], ['13:30', '15:30']] },
@@ -34,7 +35,7 @@ export const isMarket = (name) => !!(rule(name) && rule(name).market);
 const p2 = (n) => String(n).padStart(2, '0');
 // the clock of an instant in a zone, using UTC getters (or Intl for an IANA name) so the phone's timezone can never leak in
 export function clockIn(ms, zone) {
-  if (typeof zone === 'number') { const d = new Date(ms + zone * 36e5); return { day: `${d.getUTCFullYear()}-${p2(d.getUTCMonth() + 1)}-${p2(d.getUTCDate())}`, hm: `${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}`, dow: d.getUTCDay() }; }
+  if (typeof zone === 'number') { const d = new Date(ms + zone * HOUR_MS); return { day: `${d.getUTCFullYear()}-${p2(d.getUTCMonth() + 1)}-${p2(d.getUTCDate())}`, hm: `${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}`, dow: d.getUTCDay() }; }
   const o = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', weekday: 'short' }).formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
   return { day: `${o.year}-${o.month}-${o.day}`, hm: `${o.hour}:${o.minute}`, dow: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(o.weekday) };
 }
@@ -43,7 +44,7 @@ export const dayIn = (ms, zone) => clockIn(ms, zone).day;
 export const platformDay = (db, name, ms = Date.now()) => dayIn(ms, zoneFor(db, name));
 export const zoneLabel = (zone, ms = Date.now()) => {
   if (typeof zone === 'number') return `UTC${zone < 0 ? '−' : '+'}${Math.abs(zone)}`;
-  const c = clockIn(ms, zone), u = clockIn(ms, 0), diff = (Date.parse(`${c.day}T${c.hm}:00Z`) - Date.parse(`${u.day}T${u.hm}:00Z`)) / 36e5;
+  const c = clockIn(ms, zone), u = clockIn(ms, 0), diff = (Date.parse(`${c.day}T${c.hm}:00Z`) - Date.parse(`${u.day}T${u.hm}:00Z`)) / HOUR_MS;
   return `UTC${diff < 0 ? '−' : '+'}${Math.abs(diff)}`;
 };
 

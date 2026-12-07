@@ -1,14 +1,15 @@
 // Input history: entries listed by WHEN THEY WERE TYPED IN (not by the date of the entry), so an entry added with the wrong date
 // (a year ago, say) is easy to find, fix, put back to what it was, or delete. The Entries tab keeps showing entries by their own date.
 import { get, commit, stamp, accountMap, catMap, fmt, HOME, restoreRec, softDelete } from './core.js';
+import { DAY_MS, MIN_MS } from './time.js';
 import { ACT, sheet, esc, toast, confirmDialog } from './ui.js';
 import { openEntry } from './entry.js';
 import { button } from './components.js';
 
 const st = { f: 'all', limit: 40 };
-const day = (ms) => new Date(ms - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const day = (ms) => new Date(ms - new Date().getTimezoneOffset() * MIN_MS).toISOString().slice(0, 10);
 const when = (ms) => new Date(ms).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-const gap = (t) => { const typed = new Date(t.createdAt || t.updatedAt), d = new Date(t.date.replace(' ', 'T')); return Math.round((typed - d) / 864e5); };
+const gap = (t) => { const typed = new Date(t.createdAt || t.updatedAt), d = new Date(t.date.replace(' ', 'T')); return Math.round((typed - d) / DAY_MS); };
 const label = (n) => { const a = Math.abs(n); const span = a >= 365 ? `${Math.round(a / 365 * 10) / 10} years` : a >= 60 ? `${Math.round(a / 30)} months` : `${a} days`; return n > 0 ? `${span} before it was typed in` : `${span} after it was typed in (future date)`; };
 
 export function inputHistory(db) {

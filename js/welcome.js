@@ -1,5 +1,6 @@
 // First screen: "I am new" (five easy questions, one at a time) or "I've used a budget app before" (the old welcome), plus restoring your own Sukli backup.
 import { button } from './components.js';
+import { HOUR_MS } from './time.js';
 import { get, commit, seedCategories, findOrAddCategory, stamp, uid, HOME, CUR, replaceAll, emptyDb } from './core.js';
 import { ACT, esc, toast } from './ui.js';
 
@@ -17,7 +18,7 @@ const WHEN = [['0', 'Just now'], ['1', '1 hour ago'], ['6', '6 hours ago'], ['y'
 export const whenDate = (kind, at = '', now = new Date()) => {
   if (kind === 'custom' && at) return at;
   if (kind === 'y') { const d = new Date(now); d.setDate(d.getDate() - 1); d.setHours(12, 0, 0, 0); return stampOf(d); }
-  return stampOf(new Date(now.getTime() - (num(kind) || 0) * 3600e3));
+  return stampOf(new Date(now.getTime() - (num(kind) || 0) * HOUR_MS));
 };
 const whenText = () => (wz.whenKind === 'custom' ? wz.whenAt.slice(0, 16) : (WHEN.find((w) => w[0] === wz.whenKind) || [])[1] || '');
 // a plain-words guess of the category from what the person typed

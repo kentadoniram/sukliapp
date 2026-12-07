@@ -2,6 +2,7 @@
 // other financial products such as MP2. First rough version: valuation and structure; buy/sell comes next.
 import './realizedpnl.js';
 import { hiddenInvLink } from './platform.js';
+import { DAY_MS } from './time.js';
 import { look } from './appearance.js';
 import { platIcon } from './platicons.js';
 import { inMarketTab, marketBar } from './market.js';
@@ -182,7 +183,7 @@ function pxMaker(db, hist) {
 export function dailyPnl(db, accts, platform) {
   const tickers = db.settings.tickers || {}, hist = new Map();
   for (const a of accts) hist.set(a.cur, ((tickers[a.cur] || {}).history || []).filter((p) => p && p.price > 0 && p.date).slice().sort((x, y) => (x.date + (x.ts || 0) < y.date + (y.ts || 0) ? -1 : 1)));
-  const day = platform ? platformDay(db, platform) : localDay(), prev = platform ? platformDay(db, platform, Date.now() - 864e5) : localDay(new Date(Date.now() - 864e5));
+  const day = platform ? platformDay(db, platform) : localDay(), prev = platform ? platformDay(db, platform, Date.now() - DAY_MS) : localDay(new Date(Date.now() - DAY_MS));
   const b0 = balances(db, prev + ' 23:59:59'), px = pxMaker(db, hist);
   let pnl = 0, base = 0, missing = 0;
   for (const a of accts) {
@@ -221,7 +222,7 @@ ACT['inv-graph'] = () => {
   const W = 320, H = 190, PL = 8, PR = 8, PT = 14, PB = 22;
   const s = sheet(`<div id="ivg"></div>`, { title: `Market value in ${invC}`, wide: true });
   let range = 'All', cur = null;
-  const pick = () => { const r = RANGES.find((x) => x[0] === range), days = r ? r[1] : 0; if (!days) return all; const cut = localDay(new Date(Date.now() - days * 864e5)); const sub = all.filter((p) => p.d >= cut); return sub.length >= 2 ? sub : all.slice(-2); };
+  const pick = () => { const r = RANGES.find((x) => x[0] === range), days = r ? r[1] : 0; if (!days) return all; const cut = localDay(new Date(Date.now() - days * DAY_MS)); const sub = all.filter((p) => p.d >= cut); return sub.length >= 2 ? sub : all.slice(-2); };
   const draw = () => {
     const pts = pick(), box = s.el.querySelector('#ivg');
     if (all.length < 2) { box.innerHTML = `<p class="hint">Not enough history yet. A point is recorded each day something changes: you trade or record activity, you set a price, or live prices load. Come back after a few days and the line will fill in.</p><div class="btnrow">${button({ label: 'Close', kind: 'primary', attr: { 'data-x': true } })}</div>`; box.querySelector('[data-x]').onclick = () => s.close(); return; }
@@ -396,7 +397,7 @@ export function investments(db) {
     const P = pnlOf(accs), { cost, unrealP, realAll, realYr, earnAll, pnl, pct } = P;
     const sgn = (v) => `${v >= 0 ? '+' : '−'}${money(Math.abs(v))}`;
     PNL.plat = { title: `Overall PnL · ${sel}`, P, money };
-    const RG = INV_RANGES, full = valueSeries(db, (a) => ids.has(a.id)), days = (RG.find((r) => r[0] === INV.rg) || RG[3])[1], cut = days ? localDay(new Date(Date.now() - days * 864e5)) : '', sub = days ? full.filter((p) => p.d >= cut) : full, ser = (sub.length >= 2 ? sub : full.slice(-2)).map((p) => ({ l: p.d, v: p.v * invK }));
+    const RG = INV_RANGES, full = valueSeries(db, (a) => ids.has(a.id)), days = (RG.find((r) => r[0] === INV.rg) || RG[3])[1], cut = days ? localDay(new Date(Date.now() - days * DAY_MS)) : '', sub = days ? full.filter((p) => p.d >= cut) : full, ser = (sub.length >= 2 ? sub : full.slice(-2)).map((p) => ({ l: p.d, v: p.v * invK }));
     const graph = full.length >= 2 ? `<div class="segm invrg" role="group" aria-label="Range">${RG.map(([l]) => button({ html: l, kind: 'plain', cls: l === INV.rg ? 'on' : '', pressed: l === INV.rg, act: 'inv-range', attr: { 'data-v': l } })).join('')}</div><div class="invline">${lineChart(ser, `${sel} value over time`, (n) => f2(n, invC), 320, false, 92)}</div>
       <p class="hint invspan">${esc(ser[0].l)} to ${esc(ser[ser.length - 1].l)}</p>` : '<p class="hint">Not enough history yet. A point is saved each day something is recorded on this platform or a price changes.</p>';
     const B = (label, act, aria, o = {}) => button({ label, kind: o.kind || 'ghost', size: 'sm', act, data: 'ex', v: sel, aria, cls: o.cls || '' });
@@ -657,7 +658,7 @@ function priceSources(db, rows, nm) {
   const tick = db.settings.tickers || {}, live = db.settings.live, seen = new Set(), liveC = [], own = [];
   for (const r of rows) { const k = r.a.cur; if (seen.has(k)) continue; seen.add(k); const tk = tick[k] || {};
     if ((tk.live || tk.cgId) && live && live.ts) liveC.push(nm(r.a));
-    else { const age = tk.priceDate ? Math.max(0, Math.round((Date.now() - new Date(tk.priceDate + 'T12:00:00').getTime()) / 864e5)) : null; own.push({ k, name: nm(r.a), age, date: tk.priceDate || '' }); } }
+    else { const age = tk.priceDate ? Math.max(0, Math.round((Date.now() - new Date(tk.priceDate + 'T12:00:00').getTime()) / DAY_MS)) : null; own.push({ k, name: nm(r.a), age, date: tk.priceDate || '' }); } }
   if (!liveC.length && !own.length) return '';
   own.sort((x, y) => (y.age == null ? 1e9 : y.age) - (x.age == null ? 1e9 : x.age));
   return `<div class="pricesrc"><h3 class="subh">Where today's value comes from</h3>

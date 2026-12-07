@@ -1,5 +1,6 @@
 // Analytics dashboard: interactive replacement for Reports. Every number can be tapped to see the entries behind it.
 import { spendOddsBlock } from './probview.js';
+import { DAY_MS } from './time.js';
 import { scopeIds, scopeOptionsHtml, get, fmt, HOME, partsBetween, balances, homeFx, live, catMap, accountMap, shiftMonth, groupColor, monthLabel, CUR } from './core.js';
 import { today, cardBilling, isLiability, safetyCfg } from './finance.js';
 import { esc, ic, ACT, sheet } from './ui.js';
@@ -16,8 +17,8 @@ import { bgStyle, wStyle } from './dyn.js';
 const A = { range: '30d', from: '', to: '', acct: '', cur: '', group: '', cat: '', by: 'group', prev: false };
 const money = (n, c = HOME) => fmt(n, c, { round: true });
 const sum = (xs) => xs.reduce((s, x) => s + x, 0);
-const addDays = (d, n) => new Date(new Date(d + 'T00:00:00Z').getTime() + n * 864e5).toISOString().slice(0, 10);
-const diffDays = (a, b) => Math.round((new Date(b) - new Date(a)) / 864e5);
+const addDays = (d, n) => new Date(new Date(d + 'T00:00:00Z').getTime() + n * DAY_MS).toISOString().slice(0, 10);
+const diffDays = (a, b) => Math.round((new Date(b) - new Date(a)) / DAY_MS);
 
 const eom = (ym) => { const [y, m] = ym.split('-').map(Number); return ym + '-' + String(new Date(y, m, 0).getDate()).padStart(2, '0'); };   // real last day: 28, 29, 30 or 31
 function period() {

@@ -1,5 +1,6 @@
 // Borrowing report, income check and buying check. Plain sums of your own entries; nothing here tells you to buy or sell.
 import { get, commit, homeFx, factorFor, fmt, HOME, thisMonth, shiftMonth, catMap, balances } from './core.js';
+import { MIN_MS } from './time.js';
 import { ACT, sheet, esc, toast, confirmDialog } from './ui.js';
 import { textField, button, card as uiCard } from './components.js';
 import { learnMonths } from './debtplan.js';
@@ -64,7 +65,7 @@ export function incomeCard(db, learned) {
 }
 ACT['income-set'] = () => {
   const db = get(), cur = db.settings.incomeTyped || '';
-  const s = sheet(`<form novalidate><p class="hint">Your usual income each month, in ${HOME}. Sukli only uses it when your entries do not show income, and always shows both figures side by side.</p>${textField({ label: `Each month (${HOME})`, name: 'v', value: cur, placeholder: 'e.g. 60000', inputmode: 'decimal' })}<div class="btnrow">${button({ label: 'Cancel', kind: 'ghost', id: 'in-no' })}${button({ label: 'Save', kind: 'primary', id: 'in-ok' })}</div></form>`, { title: 'Your Income' });
+  const s = sheet(`<form novalidate><p class="hint">Your usual income each month, in ${HOME}. Sukli only uses it when your entries do not show income, and always shows both figures side by side.</p>${textField({ label: `Each month (${HOME})`, name: 'v', value: cur, placeholder: 'e.g. MIN_MS', inputmode: 'decimal' })}<div class="btnrow">${button({ label: 'Cancel', kind: 'ghost', id: 'in-no' })}${button({ label: 'Save', kind: 'primary', id: 'in-ok' })}</div></form>`, { title: 'Your Income' });
   s.el.querySelector('#in-no').onclick = () => s.close();
   s.el.querySelector('#in-ok').onclick = () => s.el.querySelector('form').requestSubmit();
   s.el.querySelector('form').onsubmit = (e) => { e.preventDefault(); const n = num(e.target.v.value); s.close(); commit((d) => { if (n > 0) d.settings.incomeTyped = n; else delete d.settings.incomeTyped; }); toast(n > 0 ? 'Saved.' : 'Removed.'); };

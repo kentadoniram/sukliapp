@@ -3,13 +3,14 @@
 //   and the target amount and date. The needed-per-month figure is only a reference. A missed month is not a warning when your real progress is
 //   still enough, and keeping to a plan is not "on track" when the money actually saved will not reach the target.
 import { balances, homeFx, nowStamp, shiftMonth, factorFor } from './core.js';
+import { DAY_MS, HOUR_MS } from './time.js';
 import { totals } from './insights.js';
 import { goalStats } from './savings.js';
 import { goalTxs } from './goaltx.js';
 
 const MONTH = 30.4375, live = (l) => (l || []).filter((x) => !x.deleted);
-const dayNum = (s) => { const [y, m, d] = String(s).slice(0, 10).split('-').map(Number); return Math.round(new Date(y, m - 1, d).getTime() / 864e5); };
-const isoOf = (dn) => { const d = new Date(dn * 864e5 + 12 * 36e5); return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`; };
+const dayNum = (s) => { const [y, m, d] = String(s).slice(0, 10).split('-').map(Number); return Math.round(new Date(y, m - 1, d).getTime() / DAY_MS); };
+const isoOf = (dn) => { const d = new Date(dn * DAY_MS + 12 * HOUR_MS); return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`; };
 const R = (n) => Math.round(n);
 
 // what you usually have left each month: income minus expenses over up to the last 3 finished months that have entries
@@ -57,7 +58,7 @@ export function goalOutlook(db, g, today = nowStamp().slice(0, 10)) {
     out.level = 'risk';
     out.lines.push(room == null ? `You saved about ${R(Math.max(actual, 0)).toLocaleString()} a month lately; reaching it needs about ${R(needed).toLocaleString()}. No income entries were found to judge your leftover.`
       : `Reaching it needs about ${R(needed).toLocaleString()} a month, but you usually have about ${R(room).toLocaleString()} left after spending and your other goals.`);
-    if (best > 0) { out.eta = dayNum(today) + Math.ceil((s.left / best) * MONTH); out.lines.push(`At about ${R(best).toLocaleString()} a month you would reach it around ${new Date(out.eta * 864e5 + 12 * 36e5).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' })}. Move the date, lower the target, or save more.`); }
+    if (best > 0) { out.eta = dayNum(today) + Math.ceil((s.left / best) * MONTH); out.lines.push(`At about ${R(best).toLocaleString()} a month you would reach it around ${new Date(out.eta * DAY_MS + 12 * HOUR_MS).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' })}. Move the date, lower the target, or save more.`); }
     else out.lines.push('Nothing is being saved yet. Move the date, lower the target, or start adding money.');
   }
   return out;

@@ -1,0 +1,15 @@
+import { compound, periodRate, dailyRate, pmt, monthlyFromYearly } from '../js/interestmath.js';
+import { DAY_MS, HOUR_MS, DAYS_PER_YEAR, HOURS_PER_YEAR } from '../js/time.js';
+let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('FAIL', m); } };
+const near = (a, b, e = 1e-9) => Math.abs(a - b) < e;
+ok(DAY_MS === 86400000 && HOUR_MS === 3600000 && DAYS_PER_YEAR === 365 && HOURS_PER_YEAR === 8760, 'constants');
+ok(near(compound(12, 12, 12), Math.pow(1.01, 12) - 1), 'monthly 12% for a year');
+ok(near(compound(0, 12, 12), 0), 'zero rate');
+ok(near(compound(5, 1, 1), 0.05), 'annual');
+ok(near(periodRate(Math.pow(1.01, 12) * 100 - 100, 12), 0.01, 1e-9), 'periodRate inverts compound');
+ok(near(dailyRate(36.5), 0.001), 'dailyRate');
+ok(near(pmt(1200, 0, 12), 100), 'pmt zero rate');
+ok(near(pmt(1000, 0.01, 12), 1000 * 0.01 / (1 - Math.pow(1.01, -12))), 'pmt');
+ok(typeof monthlyFromYearly(12) === 'number', 'monthlyFromYearly');
+console.log(bad ? 'FAILED ' + bad : 'PASS interestmath');
+process.exit(bad ? 1 : 0);

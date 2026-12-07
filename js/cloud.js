@@ -2,6 +2,7 @@
 // Each entry, account, category and budget is one row; only rows that changed travel.
 // Sign-in is email + password, and a database rule lets each user see only their own rows.
 import { get, commit } from './core.js';
+import { MIN_MS } from './time.js';
 import { CONFIG } from '../config.js';
 
 export const SETUP_SQL = `-- Run this once in Supabase: SQL Editor, paste, Run.
@@ -106,7 +107,7 @@ function storeSession(j) {
 async function refresh(force = false) {
   const s = session();
   if (!s) throw new CloudError('Signed out. Sign in again.');
-  if (!force && s.expires_at - Date.now() > 60000) return s;
+  if (!force && s.expires_at - Date.now() > MIN_MS) return s;
   try {
     const r = await http('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: s.refresh_token }, auth: false });
     return storeSession({ ...(await r.json()) });

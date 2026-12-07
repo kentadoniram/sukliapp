@@ -4,6 +4,7 @@
 // Nothing leaves the device and nothing is downloaded.
 
 import { canon, nearest } from './textnorm.js';
+import { DAY_MS } from './time.js';
 const norm = canon;   // width, kana, case, branch labels and receipt codes are cleaned away
 
 // the known name closest to a typo or variant ("starbuck" for "starbucks"); remembered per model
@@ -152,7 +153,7 @@ export function suggest(model, text, n = 5) {
     const wordStart = i === 0 || k[i - 1] === ' ';
     if (!wordStart && q.length < 3) continue;
     const t = Date.parse(String(e.last || '').replace(' ', 'T'));
-    const days = isFinite(t) ? Math.max(0, (now - t) / 864e5) : 365;
+    const days = isFinite(t) ? Math.max(0, (now - t) / DAY_MS) : 365;
     const score = (i === 0 ? 1000 : wordStart ? 600 : 0) + 300 * Math.exp(-days / 30) + 40 * Math.log2(1 + e.n);
     out.push({ name: e.name, n: e.n, score, acct: top(e.accts), last: e.last });
   }
@@ -194,7 +195,7 @@ export function byAmount(model, amount, cur, n = 6) {
     const d = Math.abs(Math.log(amount / m));
     const exact = e.amts.some((x) => Math.abs(x - amount) < 0.005);
     if (d > 0.16 && !exact) continue;
-    const t = Date.parse(String(e.last || '').replace(' ', 'T')), days = isFinite(t) ? Math.max(0, (now - t) / 864e5) : 365;
+    const t = Date.parse(String(e.last || '').replace(' ', 'T')), days = isFinite(t) ? Math.max(0, (now - t) / DAY_MS) : 365;
     const score = (exact ? 150 : 0) + (1 - Math.min(1, d / 0.16)) * 100 + 40 * Math.log2(1 + e.n) + 60 * Math.exp(-days / 30);
     out.push({ name: e.name, n: e.n, score, acct: top(e.accts), cat: top(e.cats), amount: m, exact });
   }

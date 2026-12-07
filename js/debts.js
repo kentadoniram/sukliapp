@@ -1,6 +1,7 @@
 // Debts tab: every loan and card you owe on, its interest, terms and due date, and which one to pay first and how much.
 // Plain arithmetic on your own figures (no advice engine). Typed figures (monthly money for debts, a debt's rate or minimum) can always be changed or removed.
 import { button, textField, selectField, card as uiCard } from './components.js';
+import { DAY_MS } from './time.js';
 import { get, commit, stamp, balances, homeFx, factorFor, fmt, HOME, nowStamp, thisMonth, shiftMonth, catMap, lastDay, p2 } from './core.js';
 import { classOf } from './budgetsetup.js';
 import { ACT, sheet, esc, toast, confirmDialog, ic } from './ui.js';
@@ -9,7 +10,7 @@ import { tripEntryIds } from './trips.js';
 import { openEntry } from './entry.js';
 import { borrowCard, incomeCard } from './borrowing.js';
 import { cardBilling, isLiability, lockInfo, interestTaxPct, today as todayStr } from './finance.js';
-import { rateAt, hasRate } from './interest.js';
+import { rateAt, hasRate, earFromNominal } from './interest.js';
 import { loanProgress } from './loancalc.js';
 import { loanPayments, LOAN_KINDS } from './loans.js';
 import { personName, personKey, addCurrencyFor } from './people.js';
@@ -31,7 +32,7 @@ function loanDue(db, a, today) {
   const paid = db.txs.some((t) => !t.deleted && t.kind === 'transfer' && t.toAcct === a.id && !t.loan && t.date.slice(0, 7) === today.slice(0, 7));
   let due = dstr(y, m, dd), overdue = false;
   if (due < today) { if (paid) due = m === 12 ? dstr(y + 1, 1, dd) : dstr(y, m + 1, dd); else overdue = true; }
-  return { due, days: Math.round((new Date(due) - new Date(today)) / 864e5), overdue };
+  return { due, days: Math.round((new Date(due) - new Date(today)) / DAY_MS), overdue };
 }
 
 // one record per debt you still owe on, with everything in the home currency
@@ -43,7 +44,7 @@ export function debtList(db) {
     const fx = homeFx(db, a.cur) || 1, owed = ownedCur * fx, L = a.loan, D = a.debtInt || {}, dm = a.dm || {};
     let rate = null, addon = false, addonMonthly = 0, src = '';
     if (dm.rate > 0) { rate = +dm.rate; src = 'yours'; }
-    else if (L && +L.rate > 0) { rate = (Math.pow(1 + (+L.rate) / 1200, 12) - 1) * 100; src = 'loan'; }
+    else if (L && +L.rate > 0) { rate = earFromNominal(+L.rate, 'monthly'); src = 'loan'; }
     else if (D.on && +D.rate > 0) { if (D.kind === 'addon') { addon = true; addonMonthly = ((+D.principal > 0 ? +D.principal : ownedCur) * +D.rate / 1200) * fx; rate = +D.rate; } else rate = +D.rate; src = 'account'; }
     const hasDue = a.type === 'card' || a.stmtDay > 0 || !!(a.dueDay || (L && L.dueDay)), flex = dm.flex != null ? !!dm.flex : (!L && !D.on && !hasDue);
     let min = 0, minEst = false;

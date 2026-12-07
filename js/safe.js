@@ -2,6 +2,7 @@
 // (everything owed on credit cards, plus loan and installment payments due in the next 30 days).
 // Nothing here changes an entry. It only tells the truth about what is left to spend.
 import { get, commit, stamp, uid, balances, homeFx, fmt, HOME, nowStamp } from './core.js';
+import { DAY_MS } from './time.js';
 import { isLiability } from './finance.js';
 import { debtList } from './debts.js';
 import { ACT, sheet, esc, toast, confirmDialog } from './ui.js';
@@ -10,8 +11,8 @@ import { needsOutlook } from './dailyneeds.js';
 
 const isOwedType = (a) => a.type === 'owed';
 // Bills and Installments the person lists by hand: { id, name, amount (home currency), due 'YYYY-MM-DD', every 'once' | 'month', left (payments still to make, installments) }.
-const dnum = (s) => { const [y, m, d] = String(s).slice(0, 10).split('-').map(Number); return Math.round(Date.UTC(y, m - 1, d) / 864e5); };
-const dstr = (n) => new Date(n * 864e5).toISOString().slice(0, 10);
+const dnum = (s) => { const [y, m, d] = String(s).slice(0, 10).split('-').map(Number); return Math.round(Date.UTC(y, m - 1, d) / DAY_MS); };
+const dstr = (n) => new Date(n * DAY_MS).toISOString().slice(0, 10);
 export function addMonth(day, k = 1) { const [y, m, d] = day.split('-').map(Number), t = new Date(Date.UTC(y, m - 1 + k, 1)), last = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate(); return `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, '0')}-${String(Math.min(d, last)).padStart(2, '0')}`; }
 // the payments of one bill that fall due from now up to `days` ahead, plus anything already overdue
 export function billDues(b, today, days = 30) {

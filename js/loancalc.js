@@ -1,8 +1,9 @@
 // Loan arithmetic and label words, kept free of the page so they can be tested.
 // monthly payment of a standard installment loan; interest-free loans just divide
+import { pmt, monthlyFromYearly } from './interestmath.js';
 export function loanCalc({ principal, rate, months, fees = 0, lateFee = 0 }) {
-  const P = +principal || 0, n = Math.max(1, Math.round(months) || 1), r = (+rate || 0) / 100 / 12;
-  const monthly = r > 0 ? (P * r) / (1 - Math.pow(1 + r, -n)) : P / n;
+  const P = +principal || 0, n = Math.max(1, Math.round(months) || 1), r = monthlyFromYearly(rate);
+  const monthly = pmt(P, r, n);
   const totalPaid = monthly * n, interest = totalPaid - P, net = P - fees, cost = interest + fees;
   const lateEach = monthly * (+lateFee || 0) / 100;
   return { monthly, totalPaid, interest, fees, net, cost, costPct: net > 0 ? (cost / net) * 100 : 0, overBorrowed: P > 0 ? (totalPaid + fees) / P : 0, lateEach, lateAll: lateEach * n, n };

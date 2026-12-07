@@ -6,6 +6,7 @@
 //   kind: 'fact' (counted from your entries) | 'estimate' (counted, then reasoned from) | 'projection' (looks forward, can be wrong)
 //   impact, conf, rel: 0 to 1 (how much it could matter, how sure the numbers are, how personal it is). They decide the ranking.
 import { monthParts, partsBetween, shiftMonth, catMap, fmt, HOME, homeFx, balances, live, nowStamp } from './core.js';
+import { DAY_MS } from './time.js';
 import { median } from './stats.js';
 import { classOf } from './budgetsetup.js';
 import { detectRecurring } from './finance.js';
@@ -16,11 +17,11 @@ import { merchantKey } from './merchants.js';
 const sum = (a) => a.reduce((s, x) => s + x, 0), mean = (a) => (a.length ? sum(a) / a.length : 0);
 const sd = (a) => { if (a.length < 2) return 0; const m = mean(a); return Math.sqrt(sum(a.map((x) => (x - m) ** 2)) / (a.length - 1)); };
 const clamp = (x, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, x));
-const dayN = (d) => Math.floor(Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)) / 864e5);
-const isoOf = (n) => new Date(n * 864e5).toISOString().slice(0, 10);
+const dayN = (d) => Math.floor(Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)) / DAY_MS);
+const isoOf = (n) => new Date(n * DAY_MS).toISOString().slice(0, 10);
 const money = (n) => fmt(n, HOME, { round: true });
 const pctS = (x) => `${Math.round(x * 100)}%`;
-const wknd = (d) => { const w = new Date(dayN(d) * 864e5).getUTCDay(); return w === 0 || w === 6; };
+const wknd = (d) => { const w = new Date(dayN(d) * DAY_MS).getUTCDay(); return w === 0 || w === 6; };
 
 // ---------- the numbers every finder shares (worked out once per run) ----------
 function prepare(db, today) {

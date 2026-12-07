@@ -5,6 +5,7 @@
 // and cross-checks (do the items add up to the total?). It is not a calibrated probability.
 
 import { similarity } from './textnorm.js';
+import { DAY_MS } from './time.js';
 
 const CJK = '\\p{sc=Han}\\p{sc=Hiragana}\\p{sc=Katakana}ー';
 const GAP = new RegExp(`(?<=[${CJK}])\\s+(?=[${CJK}])|(?<=\\d)\\s+(?=[${CJK}])`, 'gu');
@@ -48,7 +49,7 @@ export function findDate(lines, today = new Date()) {
     [/(?<!\d)(\d{2})\s*[\/.\-]\s*(\d{1,2})\s*[\/.\-]\s*(\d{1,2})(?!\d)/, (m) => [2000 + +m[1], +m[2], +m[3]]],
     [/(20\d{2})[^\d\n]{1,2}(\d{1,2})[^\d\n]{1,2}(\d{1,2})/, (m) => [+m[1], +m[2], +m[3]]],        // 2026生10有19日: the year/month/day marks are misread but the numbers survive
   ];
-  const limit = new Date(today.getTime() + 864e5);
+  const limit = new Date(today.getTime() + DAY_MS);
   let best = null;
   for (const [i, l] of lines.entries()) {
     const t = NK(l.text);
@@ -57,7 +58,7 @@ export function findDate(lines, today = new Date()) {
       const [y, mo, d] = f(m), dt = new Date(y, mo - 1, d);
       if (dt.getMonth() !== mo - 1 || dt.getDate() !== d || dt > limit || y < 2015) continue;
       const tm = t.match(/(\d{1,2})\s*[:：]\s*(\d{2})/) || NK((lines[i + 1] || {}).text).match(/^\s*(\d{1,2})\s*[:：]\s*(\d{2})/);
-      const age = (today - dt) / 864e5, ocr = (l.conf ?? 80) / 100;
+      const age = (today - dt) / DAY_MS, ocr = (l.conf ?? 80) / 100;
       const c = clamp(0.55 + 0.3 * ocr + (age < 400 ? 0.1 : 0) + (tm ? 0.05 : 0));
       if (!best || c > best.conf) best = { value: `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`, time: tm ? `${String(+tm[1]).padStart(2, '0')}:${tm[2]}` : '', conf: c, line: i };
       break;

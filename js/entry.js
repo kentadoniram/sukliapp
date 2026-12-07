@@ -1,5 +1,6 @@
 // The add / edit sheet, the category picker and the "add many at once" sheet.
 import { addCfg, KIND_META } from './addset.js';
+import { DAY_MS } from './time.js';
 import { suggestedGroups } from './catsuggest.js';
 import { iconGroupsFull, catIcon, ICONS, ICON_KEYS, iconKeyOf, iconSvg, guessIcon } from './caticons.js';
 import { GICONS, GKEYS, gsvg, pickOwnImage, merchPic } from './pictures.js';
@@ -514,7 +515,7 @@ export function openEntry(opts = {}) {
     const m = modelFor(kind);
     const top = [...m.classes.entries()].sort((x, y) => y[1].n - x[1].n).slice(0, n).map(([id]) => ({ id, p: 0 })), have = new Set([...m.classes.keys()]);
     // a category you just made has no entries yet, so the model does not know it: offer the newest ones straight away
-    const fresh = get().categories.filter((c) => !c.deleted && !have.has(c.id) && c.group !== 'Adjustments' && (c.kind === kind || c.kind === 'both') && Date.now() - (c.createdAt || c.updatedAt || 0) < 30 * 864e5)
+    const fresh = get().categories.filter((c) => !c.deleted && !have.has(c.id) && c.group !== 'Adjustments' && (c.kind === kind || c.kind === 'both') && Date.now() - (c.createdAt || c.updatedAt || 0) < 30 * DAY_MS)
       .sort((a, b) => (b.createdAt || b.updatedAt || 0) - (a.createdAt || a.updatedAt || 0)).slice(0, 2).map((c) => ({ id: c.id, p: 0 }));
     return [...top, ...fresh];
   }

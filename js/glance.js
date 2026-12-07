@@ -1,6 +1,7 @@
 // Quick Glance: one short, useful thing when you open the app, so you do not have to dig for it.
 // Each finder returns a small card: a headline, one line of context, optional tiny chart, and where to go for more. Nothing leaves this device.
 import { get, commitQuiet, monthParts, partsBetween, shiftMonth, fmt, HOME, live, balances, nowStamp, dayLabel } from './core.js';
+import { DAY_MS } from './time.js';
 import { median } from './stats.js';
 import { esc, sheet, ic } from './ui.js';
 import { button } from './components.js';
@@ -17,11 +18,11 @@ export const cfg = (db) => { const g = (db.settings || {}).glance || {}; return 
 
 const sum = (a) => a.reduce((s, x) => s + x, 0);
 const money = (n) => fmt(n, HOME, { round: true });
-const dayN = (d) => Math.floor(Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)) / 864e5);
-const isoOf = (n) => new Date(n * 864e5).toISOString().slice(0, 10);
+const dayN = (d) => Math.floor(Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)) / DAY_MS);
+const isoOf = (n) => new Date(n * DAY_MS).toISOString().slice(0, 10);
 const pct = (x) => `${Math.round(Math.abs(x) * 100)}%`;
 const ord = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10 > 3 ? 0 : n % 10]);
-const niceDate = (iso) => new Date(dayN(iso) * 864e5).toLocaleDateString('en', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+const niceDate = (iso) => new Date(dayN(iso) * DAY_MS).toLocaleDateString('en', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 const mk = (o) => ({ tone: 'note', urgency: 0.2, weight: 1, chart: null, go: '', goLabel: '', sub: '', ...o });
 
 // ---------- tiny charts: plain SVG that follows the theme ----------

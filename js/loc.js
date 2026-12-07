@@ -3,6 +3,7 @@
 // From those points Sukli learns where you usually are in the evening (home) and on weekdays in the daytime (work), unless you set Home yourself.
 // How far an entry is from home or work is one clue for the trip engine; it never decides alone.
 import { button } from './components.js';
+import { HOUR_MS } from './time.js';
 import { get, commit, commitQuiet } from './core.js';
 import { ACT, esc, toast, confirmDialog } from './ui.js';
 
@@ -59,7 +60,7 @@ export function farKm(places, loc) {
 // right after saving: note where you are, only for an entry made now (a back-dated entry was not made where you are)
 export function captureLoc(db, id, date) {
   if (!locOn(db) || !id) return;
-  const t = new Date(String(date).replace(' ', 'T')).getTime(); if (!isFinite(t) || Math.abs(Date.now() - t) > 2 * 3600e3) return;
+  const t = new Date(String(date).replace(' ', 'T')).getTime(); if (!isFinite(t) || Math.abs(Date.now() - t) > 2 * HOUR_MS) return;
   here().then((p) => { if (!p) return; commitQuiet((d) => { const x = d.txs.find((q) => q.id === id); if (x && !x.deleted) x.loc = p; }); });
 }
 

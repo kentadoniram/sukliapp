@@ -8,6 +8,7 @@ const Y = '[¥￥\\\\]';                                                // the r
 /* "¥5,468" may be read as "¥5.468", "¥5, 468" or "¥5 468": a . or , (or space) followed by exactly 3 digits is a thousands mark, never a decimal */
 const yen = (s) => { const m = String(s).match(new RegExp(Y + '\\s?(\\d{1,3}(?:[,.\\s]\\s?\\d{3}(?!\\d))+|\\d[\\d,\\.]*)')); if (!m) return null; const t = m[1], g = /^\d{1,3}(?:[,.\s]\s?\d{3})+$/.test(t); return Math.round(parseFloat(g ? t.replace(/[,.\s]/g, '') : t.replace(/,/g, ''))); };
 import { findStation } from './stations.js';
+import { DAY_MS, HOUR_MS, MIN_MS } from './time.js';
 const station = (s) => { const r = rawStation(s), k = findStation(r); return k ? k.name : plain(r); };   /* known station: its own spelling; unknown: marks dropped so names match older entries */
 const rawStation = (s) => String(s || '').normalize('NFC').replace(/[|_]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/\s+stat(i(on?)?)?(?:\.{1,3}|…)?\s*$/i, '').replace(/[>›»\s]+$/, '').trim();
 
@@ -15,9 +16,9 @@ const rawStation = (s) => String(s || '').normalize('NFC').replace(/[|_]+/g, ' '
 export function parseWhen(text, now = new Date()) {
   const t = plain(text).toLowerCase(); if (!t) return null;
   let m = t.match(/(\d+)\s*(min|minute|hour|hr|day)s?\b.*\bago/);
-  if (m) { const n = +m[1], ms = /day/.test(m[2]) ? 864e5 : /hour|hr/.test(m[2]) ? 36e5 : 6e4; return { at: new Date(now.getTime() - n * ms), exactTime: !/day/.test(m[2]) }; }
+  if (m) { const n = +m[1], ms = /day/.test(m[2]) ? DAY_MS : /hour|hr/.test(m[2]) ? HOUR_MS : MIN_MS; return { at: new Date(now.getTime() - n * ms), exactTime: !/day/.test(m[2]) }; }
   if (/^(just now|now|a moment ago)$/.test(t)) return { at: new Date(now), exactTime: true };
-  if (/^(an?|one)\s+hour ago$/.test(t)) return { at: new Date(now.getTime() - 36e5), exactTime: true };
+  if (/^(an?|one)\s+hour ago$/.test(t)) return { at: new Date(now.getTime() - HOUR_MS), exactTime: true };
   if (/^today/.test(t)) { const d = new Date(now); d.setHours(12, 0, 0, 0); return { at: d, exactTime: false }; }
   // older rows show the weekday ("Saturday"): the most recent such day before the screenshot
   m = t.match(/^(sun|mon|tue|wed|thu|fri|sat)[a-z]*$/);

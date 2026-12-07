@@ -63,7 +63,8 @@ with sync_playwright() as p:
     def trade(side, qty, total, fee):
         open_menu(pg, 'trade'); pg.wait_for_selector('#tr'); choose(pg, '#tr [name=plat]', text='Binance'); pg.click(f'[data-side={side}]')
         choose(pg, '#tr [name=asset]', text='Binance (Spot) QAZ'); pg.fill('#tr [name=qty]', qty); pg.fill('#tr [name=total]', total); pg.dispatch_event('#tr [name=total]', 'input')
-        pg.click('#tr [data-fm=fixed]'); pg.fill('#tr [name=fee]', fee); pg.click('#tr .btn:not(.ghost)'); pg.wait_for_timeout(500)
+        pg.click('#tr [data-fm=fixed]'); pg.click('#tr [data-resp=maker]' if side == 'buy' else '#tr [data-resp=taker]'); pg.fill('#tr [name=fee]', fee);   # v16.87: the fee coin now defaults to Taker/Maker, so the test pins the quote coin
+        pg.click('#tr .btn:not(.ghost)'); pg.wait_for_timeout(500)
         for _ in range(3):
             if not pg.locator('[data-yes]').count(): break
             print('  dialog:', pg.inner_text('.confirm-text')[:140].replace(chr(10), ' ')); pg.click('[data-yes]'); pg.wait_for_timeout(400)

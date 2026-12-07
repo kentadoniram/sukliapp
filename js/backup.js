@@ -1,6 +1,7 @@
 // Local backup reminder. A web page cannot save files by itself, so Sukli reminds you at the time you choose
 // (when the app is open) and one tap downloads the backup. Turning the app into an Android app later can make this automatic.
 import { button, textField, selectField } from './components.js';
+import { DAY_MS, HOUR_MS } from './time.js';
 import { get, commitQuiet } from './core.js';
 import { ACT, esc } from './ui.js';
 import { folderName, folderSupported, loadFolder } from './backupfolder.js';
@@ -17,7 +18,7 @@ export function backupDue(db, now = new Date()) {
   if (now.getTime() < (db.settings.backupSnooze || 0)) return false;
   const last = db.settings.lastLocalBackup || 0;
   if (last >= slot.getTime()) return false;
-  return c.mode === 'daily' || now.getTime() - last > 7 * 864e5;
+  return c.mode === 'daily' || now.getTime() - last > 7 * DAY_MS;
 }
 
 function nudge() {
@@ -33,7 +34,7 @@ export function initBackup() {
   loadFolder().then((h) => { if (h) window.dispatchEvent(new Event('sukli-render')); });   // the remembered folder (backupfolder.js)
   const orig = ACT['export-json'];
   ACT['export-json'] = (...a) => { if (orig) orig(...a); commitQuiet((d) => { d.settings.lastLocalBackup = Date.now(); }); nudge(); };
-  ACT['backup-later'] = () => { commitQuiet((d) => { d.settings.backupSnooze = Date.now() + 3 * 3600e3; }); nudge(); };
+  ACT['backup-later'] = () => { commitQuiet((d) => { d.settings.backupSnooze = Date.now() + 3 * HOUR_MS; }); nudge(); };
   document.addEventListener('change', (e) => {
     const k = e.target.dataset && e.target.dataset.bk; if (!k) return;
     commitQuiet((d) => { d.settings.backupRemind = { ...(d.settings.backupRemind || {}), [k]: e.target.value }; d.settings.backupSnooze = 0; });

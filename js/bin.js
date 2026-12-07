@@ -1,10 +1,11 @@
 // Recycle bin: review, restore or permanently delete accounts, expense groups, categories and entries.
 import { button, selectField, card as uiCard } from './components.js';
+import { DAY_MS, MIN_MS } from './time.js';
 import { undoHistory, undoSteps, redoLast, undoWipe, get, commit, fmt, HOME, restoreRec, purgeRec, binItems, purgeExpired, catMap, accountMap } from './core.js';
 import { esc, ic, ACT, toast, confirmDialog, sheet } from './ui.js';
 import { hdr } from './screens.js';
 
-const DAY = 864e5;
+const DAY = DAY_MS;
 const when = (at) => { try { return new Date(at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }); } catch { return ''; } };
 const left = (db, at) => {
   const d = db.settings.binDays;
@@ -40,7 +41,7 @@ export function binRows(db) {
   return rows.sort((a, b) => b.at - a.at);
 }
 
-const ago = (at) => { const m = Math.round((Date.now() - at) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
+const ago = (at) => { const m = Math.round((Date.now() - at) / MIN_MS); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
 const stamp = (at) => { try { return new Date(at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };
 const binTabs = (hist, nb, nh) => `<div class="segm bintabs" role="group" aria-label="Recycle bin or undo history"><a class="${hist ? '' : 'on'}" href="#/bin">Deleted${nb ? ` (${nb})` : ''}</a><a class="${hist ? 'on' : ''}" href="#/bin?v=history">Undo history${nh ? ` (${nh})` : ''}</a></div>`;
 function history(nb) {

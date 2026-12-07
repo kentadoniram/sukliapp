@@ -1,6 +1,7 @@
 // Daily average as a ROLLING window: the spending of the last 7 consecutive calendar days (days with nothing count as 0) divided by 7.
 // It moves forward every day, whichever weekday it starts on. Also the same figure for every day of the last 12 months, to show what is typical.
 import { partsBetween, nowStamp, today } from './core.js';
+import { DAY_MS } from './time.js';
 import { median } from './stats.js';
 export { today };
 
@@ -50,6 +51,6 @@ export function rollingSummary(db, endStr = today(), { days = 365, w = 7 } = {})
 export function dailyAverages(db, endStr) {
   const first = (db.txs || []).filter((t) => !t.deleted && t.date).map((t) => t.date.slice(0, 10)).sort()[0];
   const span = (n) => { const { vals } = dailySpend(db, endStr, n); return vals.reduce((a, b) => a + b, 0); };
-  const days = first && first <= endStr ? Math.round((new Date(endStr + 'T12:00:00') - new Date(first + 'T12:00:00')) / 86400000) + 1 : 0;
+  const days = first && first <= endStr ? Math.round((new Date(endStr + 'T12:00:00') - new Date(first + 'T12:00:00')) / DAY_MS) + 1 : 0;
   return { d7: span(7) / 7, d30: span(30) / 30, all: days ? span(days) / days : 0, days };
 }

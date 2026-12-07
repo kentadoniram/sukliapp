@@ -2,6 +2,7 @@
 // Every record has an id and updatedAt so two phones can merge their copies.
 
 import { iconSvg, ICONS } from './caticons.js';
+import { DAY_MS } from './time.js';
 import { BADGE_COLORS } from './palette.js';
 import { GICONS, gsvg, guessGroupG } from './pictures.js';
 
@@ -634,7 +635,7 @@ export function latestMonth(db) {
 }
 
 export function freqNames(db, days = 90, n = 8, kind = 'expense') {
-  const cutoff = nowStamp(new Date(Date.now() - days * 864e5));
+  const cutoff = nowStamp(new Date(Date.now() - days * DAY_MS));
   const m = new Map();
   for (const t of db.txs) {
     if (t.deleted || t.auto || t.reval || t.kind !== kind || t.date < cutoff || !t.name) continue;
@@ -716,7 +717,7 @@ export function binItems(db) {
 export function purgeExpired(db) {
   const days = db.settings.binDays;
   if (!(days > 0)) return 0;
-  const cut = Date.now() - days * 864e5; let n = 0;
+  const cut = Date.now() - days * DAY_MS; let n = 0;
   for (const it of binItems(db)) if (it.at < cut) { purgeRec(it.r); n++; }
   return n;
 }

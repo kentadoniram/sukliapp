@@ -5,6 +5,7 @@
 //   newshop  a first-time shop with an amount well above a usual entry in that category
 // Trips, events and fixed bills are left out. "Looks fine" on a finding hides that one for good (settings.unusualOk).
 import { get, commit, nowStamp, monthParts, shiftMonth, thisMonth, daysInMonth, fmt, HOME } from './core.js';
+import { DAY_MS } from './time.js';
 import { tripEntryIds } from './trips.js';
 import { ACT, esc } from './ui.js';
 import { button } from './components.js';
@@ -25,7 +26,7 @@ export function unusualFindings(db, today = nowStamp().slice(0, 10)) {
   for (let i = 1; i <= 6; i++) for (const q of monthParts(db, shiftMonth(ym, -i))) if (q.kind === 'expense' && q.cat && !q.split && !trip.has(q.t.id)) { if (!hist.has(q.cat)) hist.set(q.cat, []); hist.get(q.cat).push(q.v); }
   for (const t of db.txs || []) if (!t.deleted && t.kind === 'expense' && t.date.slice(0, 7) < ym) seenShop.set(norm(t.name), (seenShop.get(norm(t.name)) || 0) + 1);
   const cur = monthParts(db, ym).filter((q) => q.kind === 'expense' && !q.split && !trip.has(q.t.id));
-  const cut = new Date(new Date(today + 'T12:00:00').getTime() - 14 * 864e5).toISOString().slice(0, 10);
+  const cut = new Date(new Date(today + 'T12:00:00').getTime() - 14 * DAY_MS).toISOString().slice(0, 10);
   for (const q of cur) {
     if (day(q.t) < cut) continue;                                   // only what is recent
     const h = hist.get(q.cat); if (!h || h.length < 5) continue;
@@ -44,7 +45,7 @@ export function unusualFindings(db, today = nowStamp().slice(0, 10)) {
   // the same shop and amount twice within a day
   const rec = (db.txs || []).filter((t) => !t.deleted && t.kind === 'expense' && !t.trade && !t.tradeOf && day(t) >= cut && t.amount > 0).sort((a, b) => (a.date < b.date ? -1 : 1));
   for (let i = 0; i < rec.length; i++) for (let j = i + 1; j < rec.length; j++) {
-    const a = rec[i], b = rec[j]; if (new Date(b.date.replace(' ', 'T')) - new Date(a.date.replace(' ', 'T')) > 864e5) break;
+    const a = rec[i], b = rec[j]; if (new Date(b.date.replace(' ', 'T')) - new Date(a.date.replace(' ', 'T')) > DAY_MS) break;
     if (a.cur === b.cur && a.amount === b.amount && norm(a.name) && norm(a.name) === norm(b.name) && a.amount >= 500) out.push({ id: `dup:${a.id}:${b.id}`, kind: 'dup', tx: b.id, score: 3, text: `${b.name} ${fmt(b.amount, b.cur)} appears twice within a day. A double charge, or two real purchases?` });
   }
   return out.filter((x) => !ok.has(x.id)).sort((a, b) => b.score - a.score).slice(0, 4);

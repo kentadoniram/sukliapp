@@ -2,6 +2,7 @@
 // so a budget alert or a debt reminder stays on the bell for as long as it is true and leaves only when you deal with it (pay, raise the budget, reach the goal).
 // Opening the bell only marks items as seen (the "New" tag); it never removes an open item. Items do not expire and cannot be snoozed.
 import { get, commitQuiet, live, fmt, HOME, nowStamp, reviewCount } from './core.js';
+import { DAY_MS } from './time.js';
 import { esc, sheet, ic, ACT, toast } from './ui.js';
 import { button } from './components.js';
 import { budgetAlerts } from './budgetsetup.js';
@@ -15,7 +16,7 @@ import { glanceUnread, showGlance } from './glance.js';
 
 const M = (n, cur = HOME) => fmt(n, cur, { round: cur === HOME });
 const niceDate = (s) => { const [y, m, d] = String(s).slice(0, 10).split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
-const dayN = (s) => { const [y, m, d] = String(s).slice(0, 10).split('-').map(Number); return Math.round(Date.UTC(y, m - 1, d) / 864e5); };
+const dayN = (s) => { const [y, m, d] = String(s).slice(0, 10).split('-').map(Number); return Math.round(Date.UTC(y, m - 1, d) / DAY_MS); };
 const when = (days, overdue) => (overdue || days < 0 ? 'is overdue' : days === 0 ? 'is due today' : days === 1 ? 'is due tomorrow' : `is due in ${days} days`);
 
 // kind -> label and icon (label is always written, so colour is never the only signal)

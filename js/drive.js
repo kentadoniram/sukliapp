@@ -1,6 +1,7 @@
 // Backup and two-phone sync through the app's hidden folder in YOUR Google Drive.
 // The app can only see files it created itself (scope drive.appdata), never the rest of your Drive.
 import { get, replaceAll, mergeDbs, commit } from './core.js';
+import { DAY_MS, MIN_MS } from './time.js';
 
 const SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
 const MAIN = 'sukli-data.json';
@@ -26,7 +27,7 @@ function loadGIS() {
 
 // interactive = true must come from a tap (browsers block pop-ups otherwise)
 async function ensureToken(interactive) {
-  if (token && Date.now() < tokenExp - 60000) return token;
+  if (token && Date.now() < tokenExp - MIN_MS) return token;
   const id = get().settings.driveClientId;
   if (!id) throw new Error('Paste your Google client ID in Settings first.');
   await loadGIS();
@@ -82,7 +83,7 @@ async function dailySnapshot(body) {
   const today = files.find((f) => f.name === name);
   await putFile(name, body, today && today.id);
   const keep = new Set();
-  for (let i = 0; i < 14; i++) keep.add(`sukli-backup-${new Date(Date.now() - i * 864e5).toISOString().slice(0, 10)}.json`);
+  for (let i = 0; i < 14; i++) keep.add(`sukli-backup-${new Date(Date.now() - i * DAY_MS).toISOString().slice(0, 10)}.json`);
   for (const f of files) if (!keep.has(f.name)) await api(`${API}/files/${f.id}`, { method: 'DELETE' }).catch(() => {});
 }
 

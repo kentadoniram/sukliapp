@@ -1,6 +1,7 @@
 // Models Lab (v16.29): runs the statistics and machine-learning models in mlkit.js on your own data, on your device. Read only: it never changes anything
 // and the main forecast does not use it (the default forecast stays the tested one in stats.js). Every block says what it did and why it may be thin.
 import { esc } from './ui.js';
+import { DAY_MS } from './time.js';
 import { sectionTitle } from './components.js';
 import { get, HOME, fmt, monthLabel, thisMonth, shiftMonth, daysInMonth, partsBetween } from './core.js';
 import { monthlySeries } from './finance.js';
@@ -21,7 +22,7 @@ const DN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 export function modelslab() {
   const db = get(), ym = thisMonth(), now = today(), ser = monthlySeries(db, ym, 'expense', 36, true), y = ser.values, months = ser.months, inc = months.map((m) => totals(db, m, 'income').total);
-  const first = firstDate(db), span = first ? Math.min(365, Math.max(0, Math.round((new Date(now) - new Date(first)) / 864e5) + 1)) : 0, ds = span >= 20 ? dailySpend(db, now, span) : { dates: [], vals: [] };
+  const first = firstDate(db), span = first ? Math.min(365, Math.max(0, Math.round((new Date(now) - new Date(first)) / DAY_MS) + 1)) : 0, ds = span >= 20 ? dailySpend(db, now, span) : { dates: [], vals: [] };
   const rows = ds.dates.map((d, i) => ({ d, v: ds.vals[i], dow: dow(d), dom: +d.slice(8, 10) })), out = [];
   const feat = (r, prev) => [r.dow === 0 || r.dow === 6 ? 1 : 0, r.dom <= 5 ? 1 : 0, r.dom >= 25 ? 1 : 0, Math.log1p(prev)], FN = ['weekend', 'first 5 days', 'last days (25+)', 'yesterday (log)'];
   const dayX = rows.slice(1).map((r, i) => feat(r, rows[i].v)), dayY = rows.slice(1).map((r) => Math.log1p(r.v));

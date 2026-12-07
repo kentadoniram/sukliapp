@@ -2,6 +2,7 @@
 // The numbers are a hand-kept list, not a live feed: rates change, so every row shows its date and turns "old" after 60 days.
 // Update ROWS from the source link before relying on a row. "If you put in" shows the yearly interest before tax on an amount you type.
 import { esc } from './ui.js';
+import { DAY_MS } from './time.js';
 import { textField } from './components.js';
 export const ROWS = [
   { grp: 'Government savings (Philippines)', name: 'Pag-IBIG MP2 Savings', rate: 7.12, cur: 'PHP', asof: '2026-02-27', term: '5 years, dividends yearly', note: 'Dividend rate declared for 2025. Not guaranteed: the Fund declares it each year. Regular Pag-IBIG savings: 6.62%.', src: 'https://mb.com.ph/2026/02/27/pag-ibig-fund-declares-record-p6434-b-dividends-for-2025', srcName: 'Manila Bulletin' },
@@ -10,7 +11,7 @@ export const ROWS = [
   { grp: 'Bank time deposits (Philippines)', name: 'Metrobank online time deposit (top rate)', rate: 5.0, cur: 'PHP', asof: '2026-05-15', term: '180 to 364 days', note: 'The 5% top rate is for placements of P10 million or more. Smaller amounts earn less (not listed in the article).', src: 'https://tribune.net.ph/2026/05/19/metrobank-raises-online-time-deposit-rates-to-as-high-as-5', srcName: 'Daily Tribune' },
   { grp: 'Crypto earn (stablecoins)', name: 'Binance Simple Earn, flexible USDT/USDC', rate: 4.0, rateLow: 1.4, cur: 'USD', asof: '2026-07-01', term: 'Flexible (take out any time)', note: 'Range 1.4% to 4% (shown at the top). The date is only "mid-2026" in the source, so July is an estimate. Not insured: exchange and stablecoin risk.', src: 'https://www.spark.money/tools/crypto-earn-program-comparison', srcName: 'Spark' },
 ];
-const age = (d, now = new Date()) => Math.floor((now - new Date(d + 'T12:00:00')) / 864e5);
+const age = (d, now = new Date()) => Math.floor((now - new Date(d + 'T12:00:00')) / DAY_MS);
 export const stale = (r, now) => age(r.asof, now) > 60;
 export function rateCompare(now = new Date()) {
   const groups = [...new Set(ROWS.map((r) => r.grp))];
