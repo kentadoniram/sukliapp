@@ -11,5 +11,12 @@ ok(near(dailyRate(36.5), 0.001), 'dailyRate');
 ok(near(pmt(1200, 0, 12), 100), 'pmt zero rate');
 ok(near(pmt(1000, 0.01, 12), 1000 * 0.01 / (1 - Math.pow(1.01, -12))), 'pmt');
 ok(typeof monthlyFromYearly(12) === 'number', 'monthlyFromYearly');
+// known values, worked out independently (not with the code under test)
+ok(near(compound(12, 12, 12) * 100, 12.682503013196977, 1e-9), 'EAR of 12% monthly is 12.6825%');
+ok(near(pmt(100000, 0.01, 12), 8884.878867834166, 1e-6), 'a 100,000 loan at 12% a year over 12 months pays 8,884.88 a month');
+ok(near(pmt(250000, 0.06 / 12, 360), 1498.876313, 1e-5), 'a 250,000 loan at 6% over 30 years pays 1,498.88 a month');
+ok(near(compound(5, 8760, 8760) * 100, 5.127095, 1e-5), 'EAR of 5% compounded hourly is 5.1271%');
+ok(near(1000 * compound(8, 365, 365 / 2), 1000 * (Math.pow(1 + 0.08 / 365, 182.5) - 1), 1e-9), 'half a year of daily interest');
+ok(near(periodRate(12.682503013196977, 12), 0.01, 1e-12), 'the monthly rate that gives an EAR of 12.6825% is 1%');
 console.log(bad ? 'FAILED ' + bad : 'PASS interestmath');
 process.exit(bad ? 1 : 0);

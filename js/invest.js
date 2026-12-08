@@ -232,7 +232,7 @@ ACT['inv-graph'] = () => {
     const first = pts[0], last = pts[pts.length - 1], ch = (last.v - first.v) * invK, pc = first.v ? (last.v - first.v) / Math.abs(first.v) * 100 : 0;
     const gridY = [0, 0.5, 1].map((f) => { const v = y0 + (y1 - y0) * f; return `<line x1="${PL}" x2="${W - PR}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="var(--rule)" stroke-width="1"/><text x="${PL + 2}" y="${(Y(v) - 3).toFixed(1)}" class="ivax">${esc(f2(v, invC))}</text>`; }).join('');
     cur = pts[pts.length - 1];
-    box.innerHTML = `<div class="ivseg seg sm small" role="group" aria-label="Range">${RANGES.map(([l]) => `${button({ html: `${l}`, kind: 'plain', cls: `${l === range ? 'on' : ''}`, pressed: l === range, attr: { 'data-rg': l } })}`).join('')}</div>
+    box.innerHTML = `<div class="ivseg segm" role="group" aria-label="Range">${RANGES.map(([l]) => segChoice({ label: l, on: l === range, attr: { 'data-rg': l } })).join('')}</div>
       <div class="ivread"><b id="ivv">${esc(f2(last.v * invK, invC))}</b> <small id="ivd" class="muted">${esc(last.d)}</small><br><small id="ivc" class="${ch >= 0 ? 'cg' : 'cr'}">${ch >= 0 ? '+' : '−'}${esc(f2(Math.abs(ch), invC))} (${pc >= 0 ? '+' : '−'}${Math.abs(pc).toFixed(2)}%) since ${esc(first.d)}</small></div>
       <svg id="ivsvg" class="ivchart panY" viewBox="0 0 ${W} ${H}" role="img" aria-label="Market value over time">${gridY}<path d="${area}" fill="var(--iv-rec)" opacity=".12"/><path d="${line}" fill="none" stroke="var(--iv-rec)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
         ${pts.length <= 60 ? pts.map((p) => `<circle cx="${X(p.d).toFixed(1)}" cy="${Y(p.v * invK).toFixed(1)}" r="2.6" fill="var(--sheet)" stroke="var(--iv-rec)" stroke-width="1.6"/>`).join('') : ''}

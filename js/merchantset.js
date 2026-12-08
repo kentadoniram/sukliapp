@@ -1,7 +1,7 @@
 // Settings > Merchants: add a merchant before you use it, rename one (everywhere), merge two spellings, or remove one from your entries.
 import { button, textField } from './components.js';
 import { get, commit, stamp } from './core.js';
-import { ACT, sheet, esc, toast, confirmDialog } from './ui.js';
+import { ACT, sheet, esc, toast, confirmDialog, promptDialog } from './ui.js';
 import { norm } from './merchants.js';
 import { cachedAddress } from './geo.js';
 import { merchPic, picHtml, guessMerchIcon, isImg } from './pictures.js';
