@@ -3,12 +3,11 @@
 //   bill    "Rent about ¥80,000 came 3 months in a row. Is it a monthly bill?"  Yes adds it to Bills (counted in Safe to Spend)
 // "Not now" hides the question for a week. Answers are kept in your settings; nothing leaves your phone.
 import { addDays as addDaysTo } from './rolling.js';
-import { get, commit, uid, stamp, nowStamp, today, monthParts, thisMonth, shiftMonth, fmt, HOME, factorFor } from './core.js';
+import { get, commit, uid, stamp, nowStamp, today, monthParts, thisMonth, shiftMonth, fmt, HOME, factorFor, moneyR as money } from './core.js';
 import { ACT, esc } from './ui.js';
 import { button } from './components.js';
 import { CLASSES } from './budgetsetup.js';
 
-const money = (n) => fmt(n, HOME, { round: true });
 const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9぀-ヿ一-鿿]+/g, ' ').trim();
 const addDays = (n) => addDaysTo(today(), n);
 

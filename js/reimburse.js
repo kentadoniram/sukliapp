@@ -3,19 +3,18 @@
 // A flagged expense carries t.reimb = { co, st: 'pending' | 'paid', got, on, rid }. While it is pending it is not your spending (see reimbKeep in core.js);
 // when the company pays, an income entry flagged reimbBack records the money coming in (it is not income) and the flagged expenses become 'paid'.
 import { button, textField, selectField, card as uiCard } from './components.js';
+import { num } from './basics.js';
 import { DAY_MS } from './time.js';
-import { get, commit, stamp, softDelete, fmt, HOME, uid, factorFor, homeFx, nowStamp, catMap } from './core.js';
+import { get, commit, stamp, softDelete, fmt, HOME, uid, factorFor, homeFx, nowStamp, catMap, money } from './core.js';
 import { ACT, sheet, esc, toast, confirmDialog } from './ui.js';
 import { hdr, coll } from './screens.js';
 import { openEntry } from './entry.js';
 import { reimbKeep } from './reimbkeep.js';
 
 const live = (l) => (l || []).filter((x) => !x.deleted);
-const money = (n) => fmt(n, HOME);
 const day = (s) => String(s).slice(0, 10);
 const dayNum = (s) => { const [y, m, d] = day(s).split('-').map(Number); return Math.round(new Date(y, m - 1, d).getTime() / DAY_MS); };
 const nice = (s) => { const [y, m, d] = day(s).split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
-const num = (v) => { const n = parseFloat(String(v == null ? '' : v).replace(/,/g, '')); return Number.isFinite(n) ? n : 0; };
 export const DEFAULT_CO = 'My Company';
 export { reimbKeep };
 

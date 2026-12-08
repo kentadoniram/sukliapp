@@ -3,7 +3,8 @@
 //   - a linked account (progress = that account's balance, in your home currency), or
 //   - money you add or take out by hand (the goal keeps its own small list of deposits).
 // Everything is in your home currency. A goal never moves money by itself and never changes your totals.
-import { get, commit, stamp, balances, softDelete, fmt, HOME, uid, homeFx, nowStamp, groupColor, factorFor, today as todayStr } from './core.js';
+import { get, commit, stamp, balances, softDelete, fmt, HOME, uid, homeFx, nowStamp, groupColor, factorFor, today as todayStr, money } from './core.js';
+import { num } from './basics.js';
 import { DAY_MS, HOUR_MS } from './time.js';
 import { ACT, sheet, esc, toast, confirmDialog } from './ui.js';
 import { hdr, coll } from './screens.js';
@@ -15,8 +16,6 @@ import { goalTxTotal, goalTxs } from './goaltx.js';
 
 import { bgStyle, wStyle } from './dyn.js';
 const live = (l) => (l || []).filter((x) => !x.deleted);
-const money = (n) => fmt(n, HOME);
-const num = (v) => { const x = parseFloat(String(v ?? '').replace(/,/g, '')); return Number.isFinite(x) ? x : 0; };
 const dayNum = (s) => { const [y, m, d] = String(s).slice(0, 10).split('-').map(Number); return Math.round(new Date(y, m - 1, d).getTime() / DAY_MS); };
 const niceDate = (s) => { const [y, m, d] = String(s).slice(0, 10).split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); };
 const monthYear = (dn) => new Date(dn * DAY_MS + 12 * HOUR_MS).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });

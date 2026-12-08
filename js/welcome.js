@@ -1,5 +1,6 @@
 // First screen: "I am new" (five easy questions, one at a time) or "I've used a budget app before" (the old welcome), plus restoring your own Sukli backup.
 import { button } from './components.js';
+import { numNaN as num } from './basics.js';
 import { HOUR_MS } from './time.js';
 import { get, commit, seedCategories, findOrAddCategory, stamp, uid, HOME, CUR, replaceAll, emptyDb } from './core.js';
 import { ACT, esc, toast } from './ui.js';
@@ -10,7 +11,6 @@ const FOODS = ['Lunch', 'Coffee', 'Groceries', 'Train', 'Snack'];
 const STEPS = 5;
 const wz = { mode: '', lvl: '', step: 0, what: '', amount: '', pay: '', now: '', whenKind: '', whenAt: '' };
 const rerender = () => window.dispatchEvent(new Event('sukli-render'));
-const num = (v) => { const x = parseFloat(String(v ?? '').replace(/,/g, '')); return Number.isFinite(x) ? x : NaN; };
 const sym = () => (CUR[HOME] || { sym: HOME + ' ' }).sym;
 const p2 = (n) => String(n).padStart(2, '0');
 const stampOf = (d) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`;

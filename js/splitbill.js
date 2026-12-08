@@ -1,13 +1,12 @@
 // A shared bill is ONE bill with linked shares: your part (the expense) and one "Lent" transfer per person.
 // The Entries list shows the bill once (expandable); this window edits the whole bill so every share stays in step with the total.
 import { button, textField, selectField } from './components.js';
+import { num, r2 } from './basics.js';
 import { get, commit, stamp, softDelete, fmt, homeFx, homeRate, homePer, HOME } from './core.js';
 import { esc, ACT, sheet, toast, confirmDialog, keepScroll } from './ui.js';
 import { titleCase } from './entry.js';
 import { openDatePicker, prettyDate } from './datepicker.js';
 import { fxBlockHtml, openConverter } from './fxview.js';
-const r2 = (n) => Math.round(n * 100) / 100;
-const num = (v) => parseFloat(String(v).replace(/,/g, '')) || 0;
 export function splitGroups(db) {
   const g = new Map();
   for (const t of db.txs) { if (t.deleted || !t.splitId) continue; if (!g.has(t.splitId)) g.set(t.splitId, { id: t.splitId, mine: null, lents: [] }); const x = g.get(t.splitId); if (t.paidFor && t.kind === 'expense') x.mine = t; else if (t.lent) x.lents.push(t); }

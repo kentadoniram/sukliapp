@@ -1,5 +1,6 @@
 // Crypto Loan screens: the section at the top of an exchange's Overview, the "New loan" sheet and the "Repay" sheet. The maths and the entries are in cryptoloan.js.
 import { get, HOME, nowStamp, homeFx, exactAmt, qtyR, fmt } from './core.js';
+import { num, r8 } from './basics.js';
 import { ACT, sheet, esc, toast, ic } from './ui.js';
 import { coll, ui } from './screens.js';
 import { openDatePicker, prettyDate } from './datepicker.js';
@@ -16,8 +17,6 @@ function bindWhen(root, title = 'When Was It?') {
   btn.addEventListener('click', () => openDatePicker(inp.value, (v) => { inp.value = v; show(); inp.dispatchEvent(new Event('input', { bubbles: true })); }, { title }));
   show();
 }
-const num = (v) => { const n = parseFloat(String(v == null ? '' : v).replace(/,/g, '')); return Number.isFinite(n) ? n : 0; };
-const r8 = (n) => Math.round(n * 1e8) / 1e8;
 const d4 = (n) => exactAmt(Math.round(n * 1e4) / 1e4);   // short figures for the cards (the Repay and Update windows keep every digit)
 const stampOf = (ms) => nowStamp(new Date(ms)).slice(0, 16);
 const rerender = () => window.dispatchEvent(new Event('sukli-render'));

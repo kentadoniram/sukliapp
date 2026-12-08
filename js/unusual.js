@@ -4,7 +4,7 @@
 //   dup      the same shop and amount twice within a day (a possible double charge)
 //   newshop  a first-time shop with an amount well above a usual entry in that category
 // Trips, events and fixed bills are left out. "Looks fine" on a finding hides that one for good (settings.unusualOk).
-import { get, commit, nowStamp, monthParts, shiftMonth, thisMonth, daysInMonth, fmt, HOME } from './core.js';
+import { get, commit, nowStamp, monthParts, shiftMonth, thisMonth, daysInMonth, fmt, HOME, moneyR as money } from './core.js';
 import { DAY_MS } from './time.js';
 import { tripEntryIds } from './trips.js';
 import { ACT, esc } from './ui.js';
@@ -13,7 +13,6 @@ import { button } from './components.js';
 const med = (a) => { const b = a.slice().sort((x, y) => x - y), n = b.length; return n ? (n % 2 ? b[(n - 1) / 2] : (b[n / 2 - 1] + b[n / 2]) / 2) : 0; };
 const mad = (a, m) => med(a.map((x) => Math.abs(x - m)));
 const mz = (v, a) => { const m = med(a), d = mad(a, m); return d > 0 ? 0.6745 * (v - m) / d : (v > m * 2 ? 99 : 0); };   // modified z-score; 3.5 is the usual cut
-const money = (n) => fmt(n, HOME, { round: true });
 const day = (t) => String(t.date).slice(0, 10);
 const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9぀-ヿ一-鿿]+/g, ' ').trim();
 

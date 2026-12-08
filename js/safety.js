@@ -1,11 +1,11 @@
 // Spending safety: before an expense is saved, compare it with income, real cash, card bills and budgets.
 import { monthParts, balances, homeFx, catMap, fmt, HOME } from './core.js';
+import { sum } from './basics.js';
 import { cardInfo, today } from './finance.js';
 
 export const SAFE_DEFAULT = { period: 'month', warnAt: 80, cardPct: 50, reserve: 0 };
 export const safeCfg = (db) => ({ ...SAFE_DEFAULT, ...(db.settings.safety || {}) });
 const NOT_CASH = ['card', 'loan', 'asset', 'invest', 'receivable'];
-const sum = (l) => l.reduce((n, v) => n + v, 0);
 
 // p = { amount (in the account's currency), acct (account id), cat (category id) }; returns warnings, worst first
 export function safetyCheck(db, p) {

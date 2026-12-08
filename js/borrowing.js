@@ -1,5 +1,6 @@
 // Borrowing report, income check and buying check. Plain sums of your own entries; nothing here tells you to buy or sell.
-import { get, commit, homeFx, factorFor, fmt, HOME, thisMonth, shiftMonth, catMap, balances } from './core.js';
+import { get, commit, homeFx, factorFor, fmt, HOME, thisMonth, shiftMonth, catMap, balances, money } from './core.js';
+import { num } from './basics.js';
 import { MIN_MS } from './time.js';
 import { ACT, sheet, esc, toast, confirmDialog } from './ui.js';
 import { textField, button, card as uiCard } from './components.js';
@@ -8,8 +9,6 @@ import { tradeBook } from './tradecalc.js';
 import { tokenPerformance } from './tokenperf.js';
 
 const live = (l) => l.filter((x) => !x.deleted);
-const money = (n) => fmt(n, HOME);
-const num = (v) => { const n = parseFloat(String(v == null ? '' : v).replace(/,/g, '')); return Number.isFinite(n) ? n : 0; };
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const monthName = (ym) => `${MONTHS[+ym.slice(5, 7) - 1]} ${ym.slice(0, 4)}`;
 

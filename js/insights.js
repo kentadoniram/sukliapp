@@ -1,8 +1,8 @@
 // Home-screen analysis. Plain maths over your own entries, all in base currency, nothing leaves the device.
 import { monthParts, shiftMonth, thisMonth, nowStamp, daysInMonth } from './core.js';
+import { sum } from './basics.js';
 import { median, quantile } from './stats.js';
 
-const sum = (a) => a.reduce((s, x) => s + x, 0);
 
 // totals of one month by group for one kind
 export function totals(db, ym, kind = 'expense') {

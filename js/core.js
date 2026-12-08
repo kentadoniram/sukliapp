@@ -724,3 +724,8 @@ export function purgeExpired(db) {
 
 // Simple or Advanced. Nothing is ever deleted when it changes. No value saved (older data, imports, restores) means Advanced, so nobody loses anything they use.
 export const appMode = (db) => ((db || get()).settings && (db || get()).settings.mode === 'simple' ? 'simple' : 'advanced');
+
+// Money in the home currency, for display. `money` shows the cents the setting asks for; `moneyR` rounds to whole units for overview cards.
+// The second argument must be a currency code (a number, such as the index passed by .map(money), is ignored).
+export const money = (n, cur) => fmt(n, typeof cur === 'string' ? cur : HOME);
+export const moneyR = (n, cur) => fmt(n, typeof cur === 'string' ? cur : HOME, { round: true });

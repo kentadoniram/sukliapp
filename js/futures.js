@@ -2,6 +2,7 @@
 // Futures do not hand you the coin, they settle in the margin coin (usually USDT). So nothing is bought or sold here:
 //   opening a position only costs its fee; closing it books the profit or loss on the margin account, worked out from the entry price.
 import { get, commit, uid, stamp, nowStamp, rateFor, walletOf, HOME, balances, findOrAddCategory, fmt } from './core.js';
+import { num } from './basics.js';
 import { seg, button, textField, selectField } from './components.js';
 import { ACT, sheet, esc, toast } from './ui.js';
 import { exchangeOf } from './invest.js';
@@ -9,7 +10,6 @@ import { enhanceSelect } from './picker.js';
 import { openDatePicker } from './datepicker.js';
 import { fillMissing, futBook } from './tradecalc.js';
 
-const num = (v) => { const n = parseFloat(String(v == null ? '' : v).replace(/,/g, '')); return Number.isFinite(n) ? n : 0; };
 const sig = (n) => +Number(n).toPrecision(10), r6 = (n) => Math.round(n * 1e6) / 1e6;
 const live = (l) => l.filter((x) => !x.deleted && !x.archived);
 

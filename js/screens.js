@@ -1,8 +1,9 @@
 // The five screens: Home, Ledger, Review, Accounts, Reports, and Settings.
 import { addCfg, startKind, KIND_META, START_CHOICES } from './addset.js';
+import { sum } from './basics.js';
 import { button, textField, selectField, seg, areaSwitch, areaLabels, areaTitle, card as uiCard } from './components.js';
 import { catIcon } from './caticons.js';
-import { softDelete, appMode, reimbKeep } from './core.js';
+import { softDelete, appMode, reimbKeep, money } from './core.js';
 import { safetyCfg, balanceTrail, netWorth, cashFlowSeries, netWorthSeries, inInvest } from './finance.js';
 import {
   partsBetween, daysInMonth, get, commit, commitQuiet, stamp, uid, fmt, BASE, HOME, homeFx, homeRate, CUR, balances, sortedTxs, accountMap, catMap, monthStats, monthsPresent,
@@ -80,7 +81,7 @@ ACT.coll = (el) => {
   sec.classList.toggle('closed', closed); el.setAttribute('aria-expanded', String(!closed)); body.hidden = closed;
 };
 
-export const money = (n, cur = HOME) => fmt(n, cur);
+export { money };
 const showHome = () => get().settings.showHome !== false;
 // small "≈ ₱…" line for money in another currency, using the rate stored on the entry
 export const eq = (amount, cur, fx, date) => (showHome() && cur !== HOME && fx > 0 ? `≈ ${money(amount * fx / homeRate(get(), date || nowStamp()))}` : '');
@@ -333,7 +334,6 @@ ACT.add = async () => {
 ACT.bulk = () => openBulk();
 
 // ---------------- Home ----------------
-const sum = (a) => a.reduce((x, y) => x + y, 0);
 const R = (n) => fmt(n, HOME, { round: true });
 
 const homeTitles = (h) => h.replace(/(<(?:button) class="collhead"[^>]*><h2>)([^<]*)(<\/h2>)/g, (m, a, t, c) => a + titleCase(t) + c).replace(/(<h3 class="subh">)([^<]*)/g, (m, a, t) => a + titleCase(t));

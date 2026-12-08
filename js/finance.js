@@ -5,7 +5,8 @@ import {
   nowStamp, rateFor, shiftMonth, stamp, thisMonth, daysInMonth, fmt,
   today, lastDay, p2 } from './core.js';
 import { engineStamp } from './earn.js';
-import { DAY_MS } from './time.js';
+import { sum } from './basics.js';
+import { DAY_MS, addDays } from './time.js';
 import { dailyRate } from './interestmath.js';
 import { totals, baselineMonths } from './insights.js';
 import { sum as ssum, median, mad, robustZ, trend, forecastSeries, quantile } from './stats.js';
@@ -15,8 +16,6 @@ import { hasRate, rateAt, activePromos, isPeriodEnd, nominalFromEar, COMP_LABEL 
 
 const ymd = (d) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
 export { today };
-const addDays = (s, n) => { const [y, m, d] = s.split('-').map(Number); return ymd(new Date(y, m - 1, d + n)); };
-const sum = (a) => a.reduce((s, x) => s + x, 0);
 
 export const ASSET_TYPES = new Set(['cash', 'bank', 'ewallet', 'ic', 'invest', 'crypto', 'other', 'asset', 'owed']);
 // money other people owe you (an asset). Never spendable; the Owed to you tab lists them.

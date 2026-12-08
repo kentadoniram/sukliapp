@@ -1,7 +1,7 @@
 // Yearly events (15.37): things that come back every year (a birthday, a festival, Obon, New Year, an annual fee).
 // You give the event a name and a date. Entries carrying that name as a tag (Tags / events in the entry form) are what it cost that year.
 // Sukli shows when it comes next, what it cost in earlier years, and what to put aside. It never adds entries by itself.
-import { get, commit, uid, stamp, nowStamp, fmt, HOME, factorFor, softDelete } from './core.js';
+import { get, commit, uid, stamp, nowStamp, fmt, HOME, factorFor, softDelete, moneyR as money } from './core.js';
 import { DAY_MS } from './time.js';
 import { ACT, sheet, esc, toast, confirmDialog } from './ui.js';
 import { button, textField, selectField } from './components.js';
@@ -11,7 +11,6 @@ const live = (l) => (l || []).filter((x) => !x.deleted);
 const MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const dn = (s) => { const [y, m, d] = String(s).slice(0, 10).split('-').map(Number); return Math.round(new Date(y, m - 1, d).getTime() / DAY_MS); };
 const iso = (y, m, d) => `${y}-${String(m).padStart(2, '0')}-${String(Math.min(d, new Date(y, m, 0).getDate())).padStart(2, '0')}`;
-const money = (n) => fmt(n, HOME, { round: true });
 
 // what the event cost in each past year: expenses tagged with its name
 export function eventCosts(db, ev) {

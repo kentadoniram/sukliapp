@@ -1,6 +1,7 @@
 // Spot profit or loss for a whole period, typed once (v16.87), for people who trade too often to enter every buy and sell.
 // It is one ordinary income or expense on the Spot account (the stable coin you trade with), so the balance follows the exchange.
 import { get, commit, uid, stamp, nowStamp, rateFor, walletOf, balances, findOrAddCategory, fmt } from './core.js';
+import { num } from './basics.js';
 import { inInvest, isLiability } from './finance.js';
 import { STABLES } from './tradecalc.js';
 import { button, textField, selectField } from './components.js';
@@ -9,7 +10,6 @@ import { exchangeOf } from './invest.js';
 import { enhanceSelect } from './picker.js';
 import { openDatePicker, prettyDate } from './datepicker.js';
 
-const num = (v) => { const n = parseFloat(String(v == null ? '' : v).replace(/,/g, '')); return Number.isFinite(n) ? n : 0; };
 const r6 = (n) => Math.round(n * 1e6) / 1e6;
 
 export function openSpotPnl(pre = {}) {

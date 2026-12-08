@@ -1,5 +1,6 @@
 // Small, robust statistics. Pure functions: nothing leaves the device, no AI service.
-export const sum = (a) => a.reduce((n, v) => n + v, 0);
+import { sum } from './basics.js';
+export { sum };
 export const mean = (a) => (a.length ? sum(a) / a.length : 0);
 export const median = (a) => { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 export const mad = (a) => { const m = median(a); return median(a.map((v) => Math.abs(v - m))); };          // spread that one big dinner cannot distort

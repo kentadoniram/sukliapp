@@ -1,12 +1,12 @@
 // "Exchange Rate": one compact viewer (three-way summary) and one converter window, used by New entry, Transfer and Settings.
 import { get, HOME, BASE, CUR, rateFor, liveRate, priv } from './core.js';
+import { num } from './basics.js';
 import { MIN_MS } from './time.js';
 import { sheet, esc, toast } from './ui.js';
 import { button, textField } from './components.js';
 import { isCoin as hasCoin, coinIcon } from './curpicker.js';
 import { fetchRates, ratesStatus } from './rates.js';
 
-const num = (v) => { const x = parseFloat(String(v ?? '').replace(/,/g, '')); return Number.isFinite(x) ? x : 0; };
 const sym = (c) => (CUR[c] || { sym: c + ' ' }).sym;
 const isCoin = (c) => ((CUR[c] || {}).dec || 2) > 2;
 // ¥500.00 JPY: symbol, two decimals (coins keep more), then the code

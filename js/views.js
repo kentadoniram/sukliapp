@@ -1,6 +1,7 @@
 // The extra windows: menu drawer, Calendar, Budget (donut), Cash flow, Categories, and the detail sheets.
 import './xferview.js';
 import { button, selectField, card as uiCard } from './components.js';
+import { sum } from './basics.js';
 import { look } from './appearance.js';
 import { catIcon } from './caticons.js';
 import { commitQuiet, softDelete, scopeIds, scopeOptionsHtml, withScope, appMode } from './core.js';
@@ -19,7 +20,6 @@ import { needsCard } from './dailyneeds.js';
 import { ACT, sheet, ic, esc, confirmDialog, promptDialog, pushOverlay, toast } from './ui.js';
 
 import { bgStyle, leftStyle, wStyle } from './dyn.js';
-const sum = (a) => a.reduce((x, y) => x + y, 0);
 const R = (n) => fmt(n, HOME, { round: true });
 const render = () => window.dispatchEvent(new Event('sukli-render'));
 const monthStat = (db, ym) => { const i = totals(db, ym, 'income').total, o = totals(db, ym).total; return { income: i, spent: o }; };

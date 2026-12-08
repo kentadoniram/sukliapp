@@ -1,6 +1,6 @@
 // Budget setup: tick expense categories on or off, give each a monthly amount, tell Sukli which are needs, wants or luxury,
 // and choose when to be warned (default 80%). Category budgets are budget records with `cat`; the older group budgets (`group`) keep working.
-import { get, commit, uid, stamp, softDelete, monthParts, catMap, fmt, HOME, thisMonth, shiftMonth } from './core.js';
+import { get, commit, uid, stamp, softDelete, monthParts, catMap, fmt, HOME, thisMonth, shiftMonth, money } from './core.js';
 import { ACT, sheet, esc, toast } from './ui.js';
 import { button, textField } from './components.js';
 import { needsAlert } from './dailyneeds.js';
@@ -14,7 +14,6 @@ export const classOf = (c) => (c && CLASSES[c.need] ? c.need : c ? guessClass(c)
 // spending is over a budget only when it goes past it; reaching exactly 100% is on the line, not over
 export const isOver = (spent, budget) => spent - budget > 0.005;
 export const alertPct = (db) => { const n = Number(db.settings.budgetAlertPct); return n >= 1 && n <= 150 ? n : 80; };
-const money = (n) => fmt(n, HOME);
 
 export function expenseCats(db) { return db.categories.filter((c) => !c.deleted && c.group !== 'Adjustments' && (c.kind === 'expense' || c.kind === 'both')); }
 export function budgetStatus(db, ym = thisMonth()) {

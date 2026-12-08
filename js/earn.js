@@ -2,13 +2,13 @@
 // A subscription at 15:09 starts earning at 16:00 and the first hourly payout is recorded at 17:00 (both rules can be changed per product).
 // Hourly payouts are kept in a small log (settings.earnLog). After midnight UTC+8 each finished day becomes ONE entry, so Entries stays short.
 import { VERSION } from './version.js';
+import { r8 } from './basics.js';
 import { HOUR_MS, HOURS_PER_YEAR } from './time.js';
 import { get, balances, stamp, rateFor, findOrAddCategory, nowStamp, uid, walletOf } from './core.js';
 // Earnings saved by an older version of the app are worked out again, once, after every update (so a fix to the sums shows up without editing an old entry)
 export const engineStamp = () => `${VERSION.major}.${VERSION.change}`;
 export const H = HOUR_MS, E8 = 8 * H, YEAR_H = HOURS_PER_YEAR;
 const p2 = (n) => String(n).padStart(2, '0');
-const r8 = (n) => Math.round(n * 1e8) / 1e8;
 export const floorHour = (ms) => Math.floor(ms / H) * H, ceilHour = (ms) => Math.ceil(ms / H) * H;
 // UTC+8 clock reading of an instant, using UTC getters only so the phone's timezone cannot leak in
 export function e8(ms, off = 8) { const d = new Date(ms + off * H); return { day: `${d.getUTCFullYear()}-${p2(d.getUTCMonth() + 1)}-${p2(d.getUTCDate())}`, hm: `${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}`, hh: d.getUTCHours() }; }

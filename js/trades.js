@@ -1,8 +1,9 @@
 // Buy / sell / convert for crypto, stocks and other investments. Recorded as a movement between your cash account and the holding,
 // marked as a trade (not ordinary spending), with fees saved as a financial loss and gains or losses worked out by average cost.
 import { typeNames } from './accpage.js';
+import { num } from './basics.js';
 import { COIN_COLORS, COIN_FALLBACK } from './palette.js';
-import { accLabel, assetName, isEarnAcct, get, commit, uid, stamp, nowStamp, rateFor, homeFx, walletOf, fmt, HOME, balances, findOrAddCategory, softDelete, exactAmt, qtyText } from './core.js';
+import { accLabel, assetName, isEarnAcct, get, commit, uid, stamp, nowStamp, rateFor, homeFx, walletOf, fmt, HOME, balances, findOrAddCategory, softDelete, exactAmt, qtyText, money } from './core.js';
 import { seg, button, textField, selectField } from './components.js';
 import { look } from './appearance.js';
 import { ACT, sheet, esc, toast, confirmDialog } from './ui.js';
@@ -18,8 +19,6 @@ import { pairBase, STABLES } from './tradecalc.js';
 const PEGGED = [...STABLES, 'USD'];   // a stablecoin is not priced by the rate of one trade: that trade's rate stays on that trade
 
 import { bgStyle } from './dyn.js';
-const money = (n, cur = HOME) => fmt(n, cur);
-const num = (v) => { const n = parseFloat(String(v == null ? '' : v).replace(/,/g, '')); return Number.isFinite(n) ? n : 0; };
 const live = (l) => l.filter((x) => !x.deleted && !x.archived);
 const r6 = (n) => Math.round(n * 1e6) / 1e6;
 

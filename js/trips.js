@@ -2,13 +2,12 @@
 // Everything here is a suggestion with the reason shown. Yes / No teaches Sukli: it never changes an entry, a category or a budget.
 import { button } from './components.js';
 import { DAY_MS } from './time.js';
-import { get, commit, fmt, HOME, homeFx as homeFx0, nowStamp } from './core.js';
+import { get, commit, fmt, HOME, homeFx as homeFx0, nowStamp, moneyR as money } from './core.js';
 import { ACT, esc, toast, promptDialog, sheet } from './ui.js';
 import { hdr } from './screens.js';
 import { placesOf, farKm, distKm, locOn, here, permState } from './loc.js';
 import { analyzeHabits, habitRows, WEIGHTS } from './habits.js';
 
-const money = (n) => fmt(n, HOME, { round: true });
 const niceDate = (s) => new Date(String(s).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 const WHY = { 'you tagged it': 'you tagged it', 'other currency than home': 'spent in another currency', 'travel spending': 'a flight, hotel or similar', 'mostly new places': 'mostly new places', 'far above a usual day': 'a much bigger day than usual', 'arrival in the new home currency': 'arriving in your new home', 'far from home': 'far from home or work' };
 const CLUE = { 'you tagged it': 'tag', 'other currency than home': 'cur', 'travel spending': 'travel', 'mostly new places': 'novel', 'far above a usual day': 'high', 'far from home': 'far' };

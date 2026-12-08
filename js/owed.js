@@ -2,7 +2,7 @@
 // Plain facts only: it shows how long you have waited and never says someone will not pay. Writing off is your own choice.
 import { button, textField, card as uiCard } from './components.js';
 import { DAY_MS } from './time.js';
-import { get, commit, stamp, balances, softDelete, undoLast, fmt, HOME, uid, homeFx, homeRate, BASE, findOrAddCategory, nowStamp, today as todayStr } from './core.js';
+import { get, commit, stamp, balances, softDelete, undoLast, fmt, HOME, uid, homeFx, homeRate, BASE, findOrAddCategory, nowStamp, today as todayStr, money } from './core.js';
 import { ACT, sheet, esc, toast, confirmDialog, promptDialog } from './ui.js';
 import { hdr, coll } from './screens.js';
 import { openEntry } from './entry.js';
@@ -11,7 +11,6 @@ import { openDatePicker } from './datepicker.js';
 import { personName, personKey, groupPeople, addCurrencyFor, siblingsOf } from './people.js';
 
 const live = (l) => l.filter((x) => !x.deleted);
-const money = (n) => fmt(n, HOME);
 const dayNum = (s) => { const [y, m, d] = String(s).slice(0, 10).split('-').map(Number); return Math.round(new Date(y, m - 1, d).getTime() / DAY_MS); };
 const niceDate = (s) => { const [y, m, d] = String(s).slice(0, 10).split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
 const daysText = (n) => (n === 0 ? 'today' : `${n} day${n === 1 ? '' : 's'}`);

@@ -5,6 +5,7 @@
 // and cross-checks (do the items add up to the total?). It is not a calibrated probability.
 
 import { similarity } from './textnorm.js';
+import { clamp } from './basics.js';
 import { DAY_MS } from './time.js';
 
 const CJK = '\\p{sc=Han}\\p{sc=Hiragana}\\p{sc=Katakana}ー';
@@ -17,7 +18,6 @@ const NK = (s) => String(s || '').normalize('NFKC').replace(/[￥円]/g, '¥').r
   .replace(/(?<=\d)\s?[.,]\s?,(?=\d{3}(?!\d))/g, ',').replace(/(?<=\d)[,.]\s+(?=\d{3}(?!\d))/g, ',').replace(/(?<=¥\s?)([1-9]\d{0,2})\.(?=\d{3}(?!\d))/g, '$1,');
 // OCR often adds a few junk characters after the price ("¥299 【", "¥754 F ーー"): drop them when nothing numeric follows
 const trimTail = (t) => { const re = /(¥\s?-?\d[\d,]*|-?\d[\d,]*)\s*[軽※*外内E]?/g; let last = null, m; while ((m = re.exec(t))) last = m; if (!last) return t; const end = last.index + last[0].length, tail = t.slice(end); return tail && tail.length <= 14 && !/\d/.test(tail) ? t.slice(0, end).trim() : t; };
-const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const avg = (a) => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0);
 
 // shops we can name with certainty (display name is what you probably typed before; history can override it)

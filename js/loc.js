@@ -3,6 +3,7 @@
 // From those points Sukli learns where you usually are in the evening (home) and on weekdays in the daytime (work), unless you set Home yourself.
 // How far an entry is from home or work is one clue for the trip engine; it never decides alone.
 import { button } from './components.js';
+import { r2 } from './basics.js';
 import { HOUR_MS } from './time.js';
 import { get, commit, commitQuiet } from './core.js';
 import { ACT, esc, toast, confirmDialog } from './ui.js';
@@ -13,7 +14,7 @@ export const distKm = (a, b) => {
   const dLa = rad(b.la - a.la), dLo = rad(b.lo - a.lo), h = Math.sin(dLa / 2) ** 2 + Math.cos(rad(a.la)) * Math.cos(rad(b.la)) * Math.sin(dLo / 2) ** 2;
   return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
 };
-const r2 = (n) => Math.round(n * 100) / 100;       // about 1 km: enough to tell home from a day trip, too coarse to point at a house
+// r2 below rounds coordinates to 2 decimals: about 1 km, enough to tell home from a day trip, too coarse to point at a house
 
 // ask the phone where it is; resolves to null when it is not allowed or takes too long (an entry never waits for this)
 export function here(ms = 6000) {

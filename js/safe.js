@@ -1,7 +1,7 @@
 // Safe to spend: the money you hold in cash, bank and e-wallet accounts, minus what is already committed
 // (everything owed on credit cards, plus loan and installment payments due in the next 30 days).
 // Nothing here changes an entry. It only tells the truth about what is left to spend.
-import { get, commit, stamp, uid, balances, homeFx, fmt, HOME, nowStamp } from './core.js';
+import { get, commit, stamp, uid, balances, homeFx, fmt, HOME, nowStamp, moneyR as money } from './core.js';
 import { DAY_MS } from './time.js';
 import { isLiability } from './finance.js';
 import { debtList } from './debts.js';
@@ -57,7 +57,6 @@ ACT['safe-info'] = () => {
 };
 ACT['safe-cards'] = (el) => { commit((d) => { d.settings.safeCards = el.dataset.v === 'due' ? 'due' : 'all'; }); closeCur(); ACT['safe-info'](); };
 // the list the person keeps: what is still to pay (a bill) or paid in parts (an installment, a buy-now-pay-later plan)
-const money = (n) => fmt(n, HOME, { round: true });
 ACT['bills-open'] = () => {
   closeCur();
   const db = get(), today = nowStamp().slice(0, 10), list = [...(db.settings.bills || [])].sort((a, b) => (a.due < b.due ? -1 : 1));

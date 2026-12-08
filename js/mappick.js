@@ -1,6 +1,7 @@
 // Pick a place on a map. The map pictures come from OpenStreetMap only while this window is open (they need the internet);
 // the point you choose is rounded to about 1 km like every other saved place, and stays on this device and in your Sukli CSV.
 import { button } from './components.js';
+import { r2 } from './basics.js';
 import { get } from './core.js';
 import { sheet, toast, esc } from './ui.js';
 import { here, placesOf } from './loc.js';
@@ -16,7 +17,6 @@ function loadLeaflet() {
   });
   return loading;
 }
-const r2 = (n) => Math.round(n * 100) / 100;
 // where the map first looks: the point already on the entry, else your Home, else the latest entry that has a place, else Tokyo
 function startPoint(db, pt) {
   if (pt && isFinite(pt.la)) return { p: pt, z: 14 };

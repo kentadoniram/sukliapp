@@ -2,12 +2,12 @@
 // It uses the same maths as the Loan Planner (loanCalc) and records the same way: one loan account and one "borrowed" entry.
 // Past loans: set the start date earlier and say how many payments you already made; those are recorded as payments from the account you chose.
 import { get, commit, uid, stamp, nowStamp, rateFor, findOrAddCategory } from './core.js';
+import { num } from './basics.js';
 import { ACT, sheet, esc, toast } from './ui.js';
 import { isLiability } from './finance.js';
 import { loanCalc } from './loancalc.js';
 import { LOAN_KINDS } from './loans.js';
 import { button, textField, selectField } from './components.js';
-const num = (v) => { const n = parseFloat(String(v == null ? '' : v).replace(/,/g, '')); return Number.isFinite(n) ? n : 0; };
 const m2 = (n) => (Math.round(n * 100) / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const addMonths = (day, k) => { const [y, m, d] = day.split('-').map(Number), t = new Date(y, m - 1 + k, 1), last = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate(); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(Math.min(d, last)).padStart(2, '0')}`; };
 export const STEPS = ['What and who', 'The numbers', 'When and where', 'Check and record'];

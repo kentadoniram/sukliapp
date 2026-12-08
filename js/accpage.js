@@ -1,5 +1,6 @@
 // Accounts page (grouped and sorted), account detail with history, net worth, interest and credit-card details.
 import { catIcon } from './caticons.js';
+import { numNaN as num, sum } from './basics.js';
 import { DAY_MS } from './time.js';
 import { dailyRate } from './interestmath.js';
 import { button, textField, selectField, card as uiCard } from './components.js';
@@ -67,8 +68,6 @@ const VKEY = 'sukli-acctview2';
 const view = (() => { try { return { group: 'class', sort: 'high', ...JSON.parse(localStorage.getItem(VKEY) || '{}') }; } catch { return { group: 'class', sort: 'high' }; } })();
 const saveView = () => { try { localStorage.setItem(VKEY, JSON.stringify(view)); } catch { /* blocked */ } };
 const render = () => window.dispatchEvent(new Event('sukli-render'));
-const num = (s) => parseFloat(String(s ?? '').replace(/,/g, ''));
-const sum = (a) => a.reduce((s, x) => s + x, 0);
 const baseOf = (db, a, v) => v * (homeFx(db, a.cur) || 0);
 
 function spendable(db, bal) {

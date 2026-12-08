@@ -8,6 +8,7 @@
 // Loans live in settings.cryptoLoans. The ledger gets ordinary entries: collateral moves Spot → Loan (Internal Transfer), the borrowed coin arrives in Spot from a debt
 // account, repaying (in parts or at once) pays that debt off, and the interest becomes an expense in Financial loss when the loan is closed.
 import { get, commit, uid, stamp, nowStamp, balances, homeFx, rateFor, qtyR, findOrAddCategory, CRYPTO } from './core.js';
+import { num } from './basics.js';
 import { DAY_MS, DAYS_PER_YEAR, HOURS_PER_YEAR } from './time.js';
 import { compound } from './interestmath.js';
 import { H, localMs } from './earn.js';
@@ -18,7 +19,6 @@ export const LIMIT = 80, RECORD_MAX = 150;   // real borrowing limit 80 % of the
 export const HOUR_COMP = HOURS_PER_YEAR;
 export const LIQ_LTV = 92, PENALTY_PCT = 2, TERM_DEFAULT = 3;   // exchange liquidation level (LTV %), penalty fee (% of the loan), default fixed term (days)
 const DAY = DAY_MS;
-const num = (v) => { const n = parseFloat(String(v == null ? '' : v).replace(/,/g, '')); return Number.isFinite(n) ? n : 0; };
 
 // ---- pure maths (unit-tested) ----
 export const hoursSince = (startMs, nowMs) => Math.max(0, Math.floor(nowMs / H) - Math.floor(startMs / H));

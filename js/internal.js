@@ -2,12 +2,12 @@
 // Free, same coin, no fee. Both balances change; the destination account is only made when that wallet has no account for the coin yet.
 // Moving between DIFFERENT platforms (Binance to Bybit) is Transfer/Move in the + menu.
 import { button, selectField } from './components.js';
+import { num } from './basics.js';
 import { softDelete, r9, qtyR, get, commit, uid, stamp, nowStamp, balances, exactAmt, walletOf, WALLETS, HOME, fmt, rateFor } from './core.js';
 import { sheet, esc, toast } from './ui.js';
 import { inInvest, exchangeOf } from './invest.js';
 import { ensureAsset, ensureUsdt, accountTypesOf, assetChoices } from './tokens.js';
 
-const num = (v) => { const n = parseFloat(String(v == null ? '' : v).replace(/,/g, '')); return Number.isFinite(n) ? n : 0; };
 const live = (l) => l.filter((x) => !x.deleted && !x.archived);
 const r8 = r9;
 

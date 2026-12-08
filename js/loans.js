@@ -1,6 +1,7 @@
 // Borrowing: a planner that shows what a loan really costs before you take it, recording a loan with fees taken upfront,
 // charges and late fees on a debt, and the "financial losses" card for Home. Rough first version.
 import { homeFx as homeFxOf, factorFor, get, commit, uid, stamp, nowStamp, rateFor, findOrAddCategory, catMap, accountMap, balances, shiftMonth, groupColor, thisMonth, monthOf } from './core.js';
+import { num } from './basics.js';
 import { DAY_MS } from './time.js';
 import { ACT, sheet, ic, esc, toast, confirmDialog } from './ui.js';
 import { isLiability } from './finance.js';
@@ -11,7 +12,6 @@ export { loanCalc, smartKind, loanProgress };
 export const loanPayments = (db, a) => db.txs.filter((t) => !t.deleted && t.kind === 'transfer' && t.toAcct === a.id && !t.loan).sort((x, y) => (x.date < y.date ? -1 : 1)).map((t) => ({ date: t.date, amount: t.toAmount != null ? t.toAmount : t.amount }));
 
 export const LOAN_KINDS = { home: 'Home loan', car: 'Car loan', personal: 'Personal loan', cash: 'Credit to cash', other: 'Other loan' };
-const num = (v) => { const n = parseFloat(String(v == null ? '' : v).replace(/,/g, '')); return Number.isFinite(n) ? n : 0; };
 const m2 = (n) => (Math.round(n * 100) / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 import { tipBtn, calcHtml, bindCalc } from './interest.js';
