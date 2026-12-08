@@ -425,7 +425,7 @@ export function investments(db) {
       : `<section class="nwcard one plat-hero"${pcStyle(platColor(sel))}><div class="nwmain nwsplit"><div class="nwl"><div class="phead">${platformChoices(db).length > 1 ? button({ html: `${platIcon(sel, 'xs')}<b>${esc(sel)}</b><span class="pkcar" aria-hidden="true">▾</span>`, kind: 'plain', cls: 'platsw', act: 'inv-platpick', aria: `Switch platform, now ${sel}`, title: 'Switch platform' }) : `${platIcon(sel, 'xs')}<b>${esc(sel)}</b>`}</div><span>Total asset value</span><b>${money(tot)}</b>${eqLine(db, tot)}
           <small class="dpnl-l ${dp.pnl >= 0 ? 'cg' : 'cr'}"><em>Daily PnL</em> ${dp.base > 0 ? `${dsgn}${dpct ? ` · ${dpct}` : ''}` : 'no earlier price yet'}</small>
           <small class="opnl-l ${cl(pnl)}"><em>Overall PnL</em> ${sgn(pnl)}${pct === null ? '' : ` · ${pct >= 0 ? '+' : '−'}${Math.abs(pct).toFixed(2)}% open`}</small></div><span class="ivgraph"><span class="ivmini">${miniSvg(sSeries)}</span></span></div></section>`;
-    const top = `<div class="btnrow left invact ">${button({ html: '<span aria-hidden="true">‹</span><span>Home</span>', kind: 'plain', cls: 'navjump nj-home iv-home', act: 'go-home', aria: 'Back to Home' })} ${button({ label: 'Record activity', kind: 'primary', size: 'sm', act: 'inv-add', data: 'ex', v: sel, cls: 'iv-rec', aria: `Record activity on ${sel}` })}${sel !== 'Wallets and other' ? ` ${loanChip(db, sel)}` : ''} ${button({ label: 'Add asset', kind: 'ghost', size: 'sm', act: 'inv-new', cls: 'iv-add' })} ${button({ label: 'Recent transactions', kind: 'ghost', size: 'sm', act: 'plat-tx', cls: 'iv-tx', aria: `Open recent transactions on ${sel}` })}</div>`;
+    const top = `<div class="btnrow left invact ">${button({ html: '<span aria-hidden="true">‹</span><span>Home</span>', kind: 'plain', cls: 'navjump nj-home iv-home', act: 'go-home', aria: 'Back to Home' })} ${sel !== 'Wallets and other' ? ` ${loanChip(db, sel)}` : ''} ${button({ label: 'Add asset', kind: 'ghost', size: 'sm', act: 'inv-new', cls: 'iv-add' })} ${button({ label: 'Recent transactions', kind: 'ghost', size: 'sm', act: 'plat-tx', cls: 'iv-tx', aria: `Open recent transactions on ${sel}` })}</div>`;
     return `<div class="platpage">${top}${hero}<section class="ui-card invcard platmain${one ? ' platcard' : ''}"${pcStyle(platColor(sel))}>
         ${secO('perf')}${coll('pl-perf', 'Performance', graph, '', true)}${secC}
         ${secO('')}${coll('pl-pnl', 'Profit and Loss', `<ul class="calfacts">
@@ -906,6 +906,7 @@ ACT['plat-tx'] = () => {   // the Recent Transactions card, opened right where y
   sheet(`<section class="invcard" data-key="${esc(sel)}">${txList(db, ids, sel)}</section>`, { title: `Recent transactions · ${sel}`, wide: true });
 };
 ACT['go-home'] = () => { location.hash = '#/home'; };
+ACT['go-home-cal'] = () => { location.hash = '#/calendar'; };
 ACT['go-home-acc'] = () => { location.hash = '#/accounts'; };
 ACT['inv-add'] = (el) => invEntryMenu({ id: el && el.dataset ? el.dataset.id : '', ex: el && el.dataset ? el.dataset.ex : '' });
 

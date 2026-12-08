@@ -643,7 +643,7 @@ input, select, textarea { --ct-shadow: none; --ct-pad: 0 var(--sp-5); --ct-r: va
 
 .amtrow { display: flex; flex-wrap: wrap; gap: var(--sp-3); align-items: stretch; }
 
-.amtrow .amtwrap { flex: 1 1 var(--box-260); min-width: 0; }
+.amtrow .amtwrap { flex: 1 1 var(--box-190); min-width: 0; }
 
 .curwrap select { border: 0; background: var(--tint); color: var(--line); font-weight: 700; min-height: var(--h-40); width: auto; padding: 0 var(--sp-3); border-radius: var(--r-ctl); font-size: max(var(--fz-input), 1em); }
 
@@ -1806,7 +1806,7 @@ img.rcpt[data-act] { cursor: zoom-in; }
 
 .amtwrap .allin + .calcbtn { margin-left: calc(-1 * var(--sp-1)); }
 
-.amtrow .curwrap { display: flex; align-items: stretch; flex: 1 1 auto; }
+.amtrow .curwrap { display: flex; align-items: stretch; flex: 0 0 auto; }
 
 .amtrow .curwrap .curbtn { height: 100%; min-height: var(--h-62); padding: 0 var(--sp-5); display: inline-flex; align-items: center; justify-content: center; width: 100%; border-radius: var(--r-m); }
 
@@ -3411,7 +3411,7 @@ img.cimg { width: 100%; height: 100%; border-radius: inherit; object-fit: cover;
 .ins.worth details[open]>summary::before{transform:rotate(45deg);margin-top:calc(-1 * var(--sp-3))}
 
 /* smaller primary buttons at the top of Investments */
-.invpage .btnrow.invact .btn,.invpage .hact .curchip{min-height:var(--h-32);padding:var(--sp-1) var(--sp-4);font-size:var(--fz-12);border-radius:var(--r-ctl);line-height:1.2}
+.invpage .btnrow.invact .btn,.invpage .hact .curchip,.invpage .hact .iv-px{min-height:var(--h-32);padding:var(--sp-1) var(--sp-4);font-size:var(--fz-12);border-radius:var(--r-ctl);line-height:1.2}
 
 .invpage .btnrow.invact{gap:var(--sp-2)}
 
@@ -4696,3 +4696,6 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 /* the month selector shares the calendar's top row: short label on narrow phones */
 @media (max-width: 520px) { .invcal > .invact .mscard .ml-l { display: none; } .invcal > .invact .mscard .ml-s { display: inline; } }
 .earnsum { margin: 0 0 var(--sp-3); }
+
+/* Platform > Performance card: the next section draws the line between them, so the Performance section has none of its own (one divider, not two) */
+.platcard .pc-sec.perf { border-bottom: 0; }
