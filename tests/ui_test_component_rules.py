@@ -106,7 +106,7 @@ _nums={
  'px in top/left/right/bottom/inset': len([1 for d in re.findall(r'(?<![-\w])(?:top|left|right|bottom|inset(?:-inline|-block)?)\s*:\s*([^;]+)',_body) for x in re.findall(r'(?<![\w.-])-?[1-9]\d*(?:\.\d+)?px',d)]),
  'px in font-size/line-height': len([1 for d in re.findall(r'(?<![-\w])(?:font-size|line-height)\s*:\s*([^;]+)',_body) for x in re.findall(r'(?<![\w.-])\d+(?:\.\d+)?px',d)])}
 for _k,_v in _nums.items(): ok('%s: %d (limit 0; use the tokens in design.css)'%(_k,_v), _v==0)
-_hx=re.compile(r'#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b(?![\w-])'); _HEX_OK={'js/palette.js':10**9,'js/appearance.js':165,'js/platicons.js':51}   # the last two are still to be moved into palette.js
+_hx=re.compile(r'#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b(?![\w-])'); _HEX_OK={'js/palette.js':10**9}
 _bad={f:len(_hx.findall(t)) for f,t in js.items() if len(_hx.findall(t))>_HEX_OK.get(f,0)}
 ok('hex colours written outside js/palette.js (above the allowance): %s (limit none)'%_bad, not _bad)
 def _top(t):

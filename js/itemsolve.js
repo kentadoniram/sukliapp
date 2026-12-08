@@ -10,8 +10,9 @@
 //      The solver can suggest it (sameCandidates) but never joins them by itself.
 //   3. Merely similar items (egg sandwich / burger): never joined. They can only get a rough, labelled range (typicalFor).
 import { canon, similarity } from './textnorm.js';
+import { TAX } from './taxrates.js';
 
-export const DEFAULT_RATES = { food: 0.08, other: 0.10 };
+export const DEFAULT_RATES = { food: TAX.reduced, other: TAX.standard };
 
 // ---------- quantities: exact, never rounded ----------
 // pieces: whole numbers only. kg / g / L / ml: real decimals, up to 3 places, "." or ",".

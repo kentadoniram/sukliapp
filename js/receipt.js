@@ -6,6 +6,7 @@
 
 import { similarity } from './textnorm.js';
 import { clamp } from './basics.js';
+import { TAX } from './taxrates.js';
 import { DAY_MS } from './time.js';
 
 const CJK = '\\p{sc=Han}\\p{sc=Hiragana}\\p{sc=Katakana}ー';
@@ -286,11 +287,11 @@ export function settle(r) {
   let tax = 0;
   if (ext > 0 && (!T || Math.abs(sumNet + ext - T) <= 1)) {                       // tax on top of the prices
     tax = T ? T - sumNet : ext;
-    apportion(tax, rows.map((x, i) => net[i] * (x.reduced ? 0.08 : 0.1))).forEach((v, i) => { rows[i].taxShare = v; });
+    apportion(tax, rows.map((x, i) => net[i] * (x.reduced ? TAX.reduced : TAX.standard))).forEach((v, i) => { rows[i].taxShare = v; });
   }
-  else if (T && T > sumNet + 1 && T <= sumNet * 1.1 + 1.5 && T >= sumNet * 1.08 - 1.5) {   // prices before tax and no tax line was read: the gap is 8% / 10% tax
+  else if (T && T > sumNet + 1 && T <= sumNet * (1 + TAX.standard) + 1.5 && T >= sumNet * (1 + TAX.reduced) - 1.5) {   // prices before tax and no tax line was read: the gap is 8% / 10% tax
     tax = T - sumNet;
-    apportion(tax, rows.map((x, i) => net[i] * (x.reduced ? 0.08 : 0.1))).forEach((v, i) => { rows[i].taxShare = v; });
+    apportion(tax, rows.map((x, i) => net[i] * (x.reduced ? TAX.reduced : TAX.standard))).forEach((v, i) => { rows[i].taxShare = v; });
   }
   const f2 = (x) => Math.round(x * 100) / 100;
   for (const [i, x] of rows.entries()) {
@@ -365,7 +366,7 @@ export function parseBoth(a, b, opts = {}) {
   else out.total = pa.total || pb.total;
   const tax = taxes.length ? Math.max(...taxes) : 0, T0 = out.total ? out.total.value : 0;
   // pre-tax amount implied by the total: Japan's 8% and 10% rates (tax is rounded down per rate, so allow a yen either way)
-  const tg = T0 ? [...new Set([...targets, T0, ...(tax ? [T0 - tax] : []), Math.round(T0 / 1.08), Math.round(T0 / 1.1)])] : targets;
+  const tg = T0 ? [...new Set([...targets, T0, ...(tax ? [T0 - tax] : []), Math.round(T0 / (1 + TAX.reduced)), Math.round(T0 / (1 + TAX.standard))])] : targets;
   // items: line up both readings and keep the combination that adds up to the subtotal or total
   const m = mergeItems(pa.rawItems.filter((x) => !x.whole), pb.rawItems.filter((x) => !x.whole), tg, tax);
   out.tax = tax; out.targets = tg;

@@ -6,7 +6,7 @@ import { get, HOME, fmt, monthLabel, thisMonth, accountMap, live } from './core.
 import { forecastNext, fixedItems, groupSplit, calendarEffects, categoryTrends, accuracy, safeToSpend, feeModels, monthlySeries, FIXED, SHRINK, CAL, HOLIDAYS, FEE_MODELS } from './finance.js';
 import { SHIFT, CHOOSE, RANGE, METHODS } from './stats.js';
 import { paceProfile, pace, PACE } from './insights.js';
-import { growth, HOUR_COMP, fixedGrowth, LIQ_LTV, PENALTY_PCT } from './cryptoloan.js';
+import { growth, HOUR_COMP, fixedGrowth, LIQ_LTV, PENALTY_PCT, LIMIT } from './cryptoloan.js';
 
 const R = (n) => (n == null || !isFinite(n) ? '–' : fmt(n, HOME, { round: true }));
 const pct = (n, d = 0) => (n == null || !isFinite(n) ? '–' : `${(n * 100).toFixed(d)}%`);
@@ -68,7 +68,7 @@ export function modelguide() {
   // 13. crypto loan worked example (computed live with the same functions the app uses)
   { const P = 1000, apr = 91, t1 = 48, t2 = 24, r = apr / 100 / HOUR_COMP, b1 = P * (1 + growth(apr, t1)), i1 = b1 - P, pay = 500, left = b1 - pay, b2 = left * (1 + growth(apr, t2)), tot = pay + b2, intT = tot - P, f4 = (n) => n.toFixed(4);
     out.push(sec('13. Crypto Loan (worked example)', 'Borrow 1,000 USDT against 1,500 USDC collateral. Interest runs on the LOAN (USDT), every hour, compounding. Spending is recorded only when the loan is fully repaid.',
-      table(null, [['Loan amount', `${P} USDT`], ['Collateral', '1,500 USDC (LTV = 1,000 / 1,500 = 66.7%, under the 80% limit)'], ['APR', `${apr}%  (hourly rate = ${apr}% / (365 x 24) = ${r.toFixed(8)})`],
+      table(null, [['Loan amount', `${P} USDT`], ['Collateral', '1,500 USDC (LTV = 1,000 / 1,500 = 66.7%, under the ' + LIMIT + '% limit)'], ['APR', `${apr}%  (hourly rate = ${apr}% / (365 x 24) = ${r.toFixed(8)})`],
         [`After ${t1} charged hours (about 2 days)`, `1,000 x (1 + ${r.toFixed(8)})^${t1} = ${f4(b1)} USDT, so interest so far = ${f4(i1)} USDT`], ['Partial payment', `${pay} USDT, paid with about ${pay} USDC of the collateral (equivalent at 1 USDC = 1 USDT). Not spending.`],
         ['Remaining loan', `${f4(b1)} - ${pay} = ${f4(left)} USDT (collateral left: ${1500 - pay} USDC)`], [`${t2} hours later`, `${f4(left)} x (1 + ${r.toFixed(8)})^${t2} = ${f4(b2)} USDT`],
         ['Final payment', `${f4(b2)} USDT: the loan is fully repaid and the collateral that is left returns to Spot`], ['Interest saved as an expense (once)', `${f4(pay)} + ${f4(b2)} - ${P} = ${f4(intT)} USDT, under Financial loss > Crypto loan interest`]]) +

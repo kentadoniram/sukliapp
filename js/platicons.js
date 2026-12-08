@@ -5,6 +5,7 @@ import { get } from './core.js';
 import { esc } from './ui.js';
 import { button } from './components.js';
 import { look } from './appearance.js';
+import { EXCHANGE_BRANDS, CANVAS_WHITE } from './palette.js';
 
 import { bgStyle } from './dyn.js';
 const SHAPES = {
@@ -20,20 +21,10 @@ const SHAPES = {
 };
 const KEYS = Object.keys(SHAPES);
 // name (letters and digits only, lower case) -> [shape, colour]. Matching is by "starts with", so "Binance Japan" finds "binance".
-const KNOWN = [
-  ['binance', 'diamond', '#F0B90B'], ['bybit', 'bars', '#F7A600'], ['bitget', 'hex', '#0E9AA7'], ['okx', 'plus', '#000000'], ['kucoin', 'ring', '#23AF91'],
-  ['coinbase', 'moon', '#0052FF'], ['kraken', 'wave', '#5741D9'], ['bitfinex', 'leaf', '#4E9A2F'], ['gate', 'shield', '#2354E6'], ['mexc', 'tri', '#1972E2'],
-  ['htx', 'drop', '#1B67C2'], ['huobi', 'drop', '#1C9CC2'], ['cryptocom', 'half', '#1E3A8A'], ['upbit', 'star', '#0891B2'], ['bithumb', 'chev', '#EA6A12'],
-  ['bitflyer', 'bolt', '#2563EB'], ['coincheck', 'arrow', '#0F766E'], ['bitbank', 'stack', '#0369A1'], ['gemini', 'hash', '#0E7490'], ['bitstamp', 'down', '#15803D'],
-  ['moomoo', 'crown', '#E8590C'], ['futu', 'crown', '#E8590C'], ['tiger', 'grid', '#C2410C'], ['interactivebrokers', 'pent', '#B91C1C'], ['ibkr', 'pent', '#B91C1C'],
-  ['webull', 'cross', '#2B6CB0'], ['rakuten', 'square', '#BF0000'], ['sbi', 'square', '#1D4ED8'], ['matsui', 'square', '#7C3AED'], ['monex', 'square', '#0F766E'],
-  ['gcash', 'square', '#007CFF'], ['maya', 'square', '#00B36B'], ['paymaya', 'square', '#00B36B'], ['paypay', 'square', '#FF0033'], ['paypal', 'square', '#003087'], ['wise', 'square', '#9FE870'], ['revolut', 'square', '#191C1F'], ['seabank', 'square', '#F26B21'], ['gotyme', 'square', '#1BB6C7'], ['bdo', 'square', '#0B3C8C'], ['bpi', 'square', '#B3282D'], ['unionbank', 'square', '#F58220'], ['metrobank', 'square', '#0A3D91'], ['landbank', 'square', '#0B7A3E'],
-  ['phemex', 'star', '#4D7C0F'], ['bingx', 'wave', '#2563EB'], ['bitmart', 'grid', '#0D9488'], ['lbank', 'stack', '#7E22CE'], ['poloniex', 'moon', '#047857'], ['bitmex', 'bars', '#B45309'],
-];
 const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 const hash = (s) => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
 export function platSymbol(ex) {
-  const n = norm(ex), k = KNOWN.find(([p]) => n.startsWith(p));
+  const n = norm(ex), k = EXCHANGE_BRANDS.find(([p]) => n.startsWith(p));
   if (k) return { shape: k[1], color: k[2], known: true };
   const h = hash(n || 'x'); return { shape: KEYS[h % KEYS.length], color: `hsl(${(h >> 3) % 360} 52% 38%)`, known: false };   // an unknown platform gets the same symbol every time
 }
@@ -48,7 +39,7 @@ export function platIcon(ex, size = 'sm') {
   if (c) return `<i class="pbadge ${size} pimg" aria-hidden="true"><img alt="" src="${esc(c)}"></i>`;
   const s = platSymbol(ex);
   if (look().logo !== 'symbol') return `<i class="pbadge ${size} pletters l${platLetters(ex).length > 2 ? 3 : 2}${s.known ? '' : ' own'}${darkText(s.color) ? ' dk' : ''}"${bgStyle(s.color)} aria-hidden="true"><b>${esc(platLetters(ex))}</b></i>`;
-  return `<i class="pbadge ${size}"${bgStyle(s.color)} aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path fill="#fff" fill-rule="evenodd" d="${SHAPES[s.shape]}"/></svg></i>`;
+  return `<i class="pbadge ${size}"${bgStyle(s.color)} aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path fill="${CANVAS_WHITE}" fill-rule="evenodd" d="${SHAPES[s.shape]}"/></svg></i>`;
 }
 
 // Style Guide > Platform logos: every platform Sukli knows from your accounts, with upload / remove. Files are resized to 96px and kept on this device only.

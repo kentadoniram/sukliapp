@@ -1,4 +1,6 @@
 // The add / edit sheet, the category picker and the "add many at once" sheet.
+import { allocateProportional } from './basics.js';
+import { TAX_PCT } from './taxrates.js';
 import { addCfg, KIND_META } from './addset.js';
 import { DAY_MS } from './time.js';
 import { suggestedGroups } from './catsuggest.js';
@@ -98,9 +100,9 @@ function fromTx(t) {
     toAmount: t.toAmount != null ? String(t.toAmount) : '', fx: t.hfx > 0 ? prec(t.hfx) : t.fx ? prec(t.fx / homeRate(db, t.date)) : '', cat: t.cat || '',
     fee: t.fee > 0 ? String(t.fee) : '', feeMode: t.fee > 0 ? 'fixed' : 'none', feePct: '', feeModeSet: true, feeCat: t.feeCat || '', feeBy: t.feeBy || 'from', feeTouched: true, calc: false,
     convert: cross, cRate: cross ? prec(t.toAmount / t.amount) : '', qtab: '', qtabManual: false,
-    reimbOn: !!t.reimb, reimbCo: t.reimb ? (t.reimb.co || '') : '', catTouched: true, acctTouched: true, date: t.date, posted: t.posted || '', postedOn: !!t.posted, orig: t.orig || null, notes: t.notes || '', labels: t.labels || '', flag: t.flag || null, id: t.id, pred: null,
+    reimbOn: !!t.reimb, reimbCo: t.reimb ? (t.reimb.co || '') : '', catTouched: true, acctTouched: true, date: t.date, posted: t.posted || '', postedOn: !!t.posted, orig: t.orig || null, shopItems: (t.items || []).some((i) => i.so) || !(t.items || []).length, notes: t.notes || '', labels: t.labels || '', flag: t.flag || null, id: t.id, pred: null,
     adj: t.adj ? { ...t.adj, disc: { ...t.adj.disc }, tax: { ...t.adj.tax } } : null,
-    items: (t.items || []).filter((i) => !i.tax && !i.wd).map((i) => (i.u != null ? { n: i.n, amt: String(i.u), q: i.q || 1, cat: i.cat || '', ...(i.dm ? { disc: { on: true, mode: i.dm, v: String(i.dv) } } : {}), ...(i.tp ? { tx: { on: true, v: String(i.tp) } } : {}) } : { n: i.n, amt: String(i.amt), q: 1, cat: i.cat || '', ...(i.tp ? { tx: { on: true, v: String(i.tp) } } : {}) })), tax: (() => { const x = (t.items || []).find((i) => i.tax); return x && !(x.pi && !x.tm) ? { on: true, mode: x.tm || 'amt', v: String(x.tv != null ? x.tv : x.amt) } : { on: false, mode: 'pct', v: '' }; })(), wd: (() => { const x = (t.items || []).find((i) => i.wd); return x ? { on: true, mode: x.dm || 'amt', v: String(x.dv != null ? x.dv : Math.abs(x.amt)) } : { on: false, mode: 'pct', v: '' }; })(), showItems: !!(t.items && t.items.length), counts: (t.counts || []).map((c) => ({ g: c.g, n: String(c.n) })), showCounts: !!(t.counts && t.counts.length), parts: (t.parts || []).map((x) => ({ ...x })), partsOff: '', from: t.from || '', to: t.to || '' };
+    items: (t.items || []).filter((i) => !i.tax && !i.wd).map((i) => (i.so ? { n: i.n, amt: String(i.so.u), q: i.so.q || 1, cat: i.cat || '', ...(i.so.dm ? { disc: { on: true, mode: i.so.dm, v: String(i.so.dv) } } : {}), ...(i.so.tp ? { tx: { on: true, v: String(i.so.tp) } } : {}) } : i.u != null ? { n: i.n, amt: String(i.u), q: i.q || 1, cat: i.cat || '', ...(i.dm ? { disc: { on: true, mode: i.dm, v: String(i.dv) } } : {}), ...(i.tp ? { tx: { on: true, v: String(i.tp) } } : {}) } : { n: i.n, amt: String(i.amt), q: 1, cat: i.cat || '', ...(i.tp ? { tx: { on: true, v: String(i.tp) } } : {}) })), tax: (() => { const x = (t.items || []).find((i) => i.tax); return x && !(x.pi && !x.tm) ? { on: true, mode: x.tm || 'amt', v: String(x.tv != null ? x.tv : x.amt) } : { on: false, mode: 'pct', v: '' }; })(), wd: (() => { const x = (t.items || []).find((i) => i.wd); return x ? { on: true, mode: x.dm || 'amt', v: String(x.dv != null ? x.dv : Math.abs(x.amt)) } : { on: false, mode: 'pct', v: '' }; })(), showItems: !!(t.items && t.items.length), counts: (t.counts || []).map((c) => ({ g: c.g, n: String(c.n) })), showCounts: !!(t.counts && t.counts.length), parts: (t.parts || []).map((x) => ({ ...x })), partsOff: '', from: t.from || '', to: t.to || '' };
 }
 
 // accounts grouped by kind (Banks, E-wallets, Crypto…), most recently used first inside each group
@@ -459,12 +461,12 @@ export function openEntry(opts = {}) {
       : button({ label: isCard() ? 'Add tax, discount or card fees' : 'Add tax or discount', kind: 'link', cls: 'adjlink', e: 'adj-open' });
   }
   function openAdj() {
-    const cur = (acctOf(f.acct) || {}).cur || HOME, a0 = f.adj, st = { base: a0 ? String(a0.base) : f.amount, disc: a0 ? { ...a0.disc } : { mode: 'pct', v: '' }, tax: a0 ? { ...a0.tax } : { mode: 'pct', v: cur === 'JPY' ? '8' : '', incl: false }, fees: a0 && a0.fees ? { x: { ...a0.fees.x }, o: a0.fees.o } : { x: { mode: 'pct', v: '' }, o: '' } };   // yen: the reduced 8% (food and daily needs) is filled in; change it to 10% for the standard rate
+    const cur = (acctOf(f.acct) || {}).cur || HOME, a0 = f.adj, st = { base: a0 ? String(a0.base) : f.amount, disc: a0 ? { ...a0.disc } : { mode: 'pct', v: '' }, tax: a0 ? { ...a0.tax } : { mode: 'pct', v: cur === 'JPY' ? P8 : '', incl: false }, fees: a0 && a0.fees ? { x: { ...a0.fees.x }, o: a0.fees.o } : { x: { mode: 'pct', v: '' }, o: '' } };   // yen: the reduced 8% (food and daily needs) is filled in; change it to 10% for the standard rate
     const first8 = cur === 'JPY';
     const s2 = sheet(`<div id="adjf" data-nofocus>
       <div class="field"><span>Price before tax and discount</span><input id="aj-base" inputmode="decimal" autocomplete="off" value="${esc(st.base)}"></div>
       <div class="taxbox"><div class="taxhead"><span class="feelab">Discount</span></div><div class="taxrow"><input id="aj-d" inputmode="decimal" autocomplete="off" placeholder="e.g. 10" value="${esc(st.disc.v)}" aria-label="Discount"><div id="aj-dseg"></div></div></div>
-      <div class="taxbox"><div class="taxhead"><span class="feelab">Tax</span></div><div class="taxrow"><input id="aj-t" inputmode="decimal" autocomplete="off" placeholder="e.g. 10" value="${esc(st.tax.v)}" aria-label="Tax"><div id="aj-tseg"></div></div>${first8 ? `<div class="chips" id="aj-tq">${button({ label: '8% food', kind: 'chip', attr: { 'data-q': '8' } })}${button({ label: '10%', kind: 'chip', attr: { 'data-q': '10' } })}</div>` : ''}<label class="chk"><input type="checkbox" id="aj-inc" ${st.tax.incl ? 'checked' : ''}> The price already includes the tax</label></div>
+      <div class="taxbox"><div class="taxhead"><span class="feelab">Tax</span></div><div class="taxrow"><input id="aj-t" inputmode="decimal" autocomplete="off" placeholder="e.g. 10" value="${esc(st.tax.v)}" aria-label="Tax"><div id="aj-tseg"></div></div>${first8 ? `<div class="chips" id="aj-tq">${button({ label: `${P8}% food`, kind: 'chip', attr: { 'data-q': P8 } })}${button({ label: `${P10}%`, kind: 'chip', attr: { 'data-q': P10 } })}</div>` : ''}<label class="chk"><input type="checkbox" id="aj-inc" ${st.tax.incl ? 'checked' : ''}> The price already includes the tax</label></div>
       ${isCard() ? `<div class="taxbox"><div class="taxhead"><span class="feelab">Credit card charges</span></div><small class="muted">Added on top of the price. Check your statement for the exact fee.</small>
         <div class="field"><span>Cross-border (foreign transaction) fee</span><div class="taxrow"><input id="aj-x" inputmode="decimal" autocomplete="off" placeholder="e.g. 1.6" value="${esc(st.fees.x.v)}" aria-label="Cross-border fee"><div id="aj-xseg"></div></div></div>
         <div class="field"><span>Other fees (amount)</span><input id="aj-o" inputmode="decimal" autocomplete="off" placeholder="e.g. 150" value="${esc(st.fees.o)}" aria-label="Other fees"></div></div>` : ''}
@@ -550,12 +552,18 @@ export function openEntry(opts = {}) {
       ${!f.cat || nofit ? groupSuggest(cm) : ''}
       ${nofit ? `${button({ label: `No category fits “${typed.slice(0, 24)}”. Add it as a new category`, kind: 'link', cls: 'nofit', e: 'newcat' })}` : ''}</div>`;
   }
-  const itemPh = () => { const a = acctOf(f.acct); return fmt(0, a ? a.cur : HOME, { force: true }); };   /* the empty price shows the account's own currency, like ₱0.00 or ¥0 */
+  // Shop-price items: with a shop price set, the rows are typed in the shop's currency, as printed on the receipt.
+  // On save the posted total is shared between the rows by ratio, so the parts add up to what the card posted.
+  const shopMode = () => !!(f.orig && num(f.orig.amt) > 0 && f.shopItems !== false && f.kind === 'expense');
+  const itemCur = () => (shopMode() ? f.orig.cur : (acctOf(f.acct) || {}).cur || HOME);
+  const accK = () => 10 ** (CUR[(acctOf(f.acct) || {}).cur] || { dec: 2 }).dec;
+  const P8 = String(TAX_PCT.reduced), P10 = String(TAX_PCT.standard);   // the two Japan tax rates as typed in the form
+  const itemPh = () => fmt(0, itemCur(), { force: true });   /* the empty price shows the currency the row is typed in, like ₱0.00 or ¥0 */   /* the empty price shows the account's own currency, like ₱0.00 or ¥0 */
   const grossOf = (i) => Math.round((num(i.amt) || 0) * (i.q > 0 ? i.q : 1) * 100) / 100;
   const discOf = (i) => { if (!i.disc || !i.disc.on) return 0; const g = grossOf(i), v = num(i.disc.v) || 0; return Math.round(Math.min(Math.max(i.disc.mode === 'pct' ? (g * v) / 100 : v, 0), g) * 100) / 100; };
   const lineOf = (i) => Math.round((grossOf(i) - discOf(i)) * 100) / 100;
   const itemBase = () => f.items.reduce((s2, i) => s2 + lineOf(i), 0);
-  const kOf = () => 10 ** (CUR[(acctOf(f.acct) || {}).cur] || { dec: 2 }).dec;
+  const kOf = () => 10 ** (CUR[itemCur()] || { dec: 2 }).dec;
   const wdOf = () => { if (!f.wd || !f.wd.on) return 0; const b = itemBase(), v = num(f.wd.v) || 0, k = kOf(); return Math.round(Math.min(Math.max(f.wd.mode === 'pct' ? (b * v) / 100 : v, 0), b) * k) / k; };   // a discount on the whole bill, taken off the items before the whole-bill tax
   const wRatio = () => { const b = itemBase(); return b > 0 ? wdOf() / b : 0; };
   // the category a row's suggestions follow: the nearest earlier item that has one, else the entry's own category
@@ -567,9 +575,20 @@ export function openEntry(opts = {}) {
   const plainBase = () => f.items.reduce((s2, i) => s2 + (i.tx && i.tx.on ? 0 : lineOf(i)), 0) * (1 - wRatio());   // lines without their own tax: the whole-bill rate applies to these
   const taxOf = () => { if (!f.tax || !f.tax.on) return 0; const v = num(f.tax.v) || 0, k = kOf(); return Math.round(Math.max(f.tax.mode === 'pct' ? (plainBase() * v) / 100 : v, 0) * k) / k; };
   function itemSum() { return itemBase() - wdOf() + ownTaxSum() + taxOf(); }
-  function wdText() { const d = wdOf(), cur = (acctOf(f.acct) || {}).cur || HOME; return d > 0 ? `Discount ${fmt(d, cur)} off ${fmt(itemBase(), cur)}` : 'Type the percent or the amount taken off at the till.'; }
-  const itemLine = (it) => { const g = grossOf(it), d = discOf(it); const base = (it.q > 1 ? `${it.q} × ${esc(it.amt || 0)}` : ''); const tx0 = ownTax(it); if (!d && !base && !tx0) return ''; const cur = (acctOf(f.acct) || {}).cur || HOME; const tx = ownTax(it); return `${base}${base && d ? ' ' : ''}${d ? `− ${fmt(d, cur)} discount` : ''}${tx ? `${base || d ? ' ' : ''}+ ${fmt(tx, cur)} tax (${num(it.tx.v) || 0}%)` : ''} = ${fmt(lineOf(it) + tx, cur)}`; };
-  function taxText() { const t = taxOf(), cur = (acctOf(f.acct) || {}).cur || HOME; return t > 0 ? `Tax ${fmt(t, cur)} on ${fmt(plainBase(), cur)}` : 'Type the tax rate or the amount from the receipt.'; }
+  // the rows, the whole-bill discount and the tax in shop money, then the same parts in the card's money (they add up to the posted amount)
+  function shopParts(paid) {
+    const rows = f.items.map((i, ix) => [i, ix]).filter(([i]) => i.n.trim() || num(i.amt));
+    const wd = wdOf(), tb = taxOf(), to = ownTaxSum(), tx = Math.round((tb + to) * kOf()) / kOf();
+    const shop = [...rows.map(([i]) => lineOf(i)), ...(rows.length && wd > 0 ? [-wd] : []), ...(rows.length && tx > 0 ? [tx] : [])];
+    const own = shopMode() ? allocateProportional(paid, shop, accK()) : null;
+    return { rows: rows.map(([, ix]) => ix), shop, own, hasWd: rows.length && wd > 0, hasTx: rows.length && tx > 0 };
+  }
+  const rowOwn = (ix) => { const p = shopParts(num(f.amount) || 0); const j = p.rows.indexOf(ix); return p.own && j >= 0 ? p.own[j] : null; };
+  function wdText() { const d = wdOf(), cur = itemCur(); return d > 0 ? `Discount ${fmt(d, cur)} off ${fmt(itemBase(), cur)}` : 'Type the percent or the amount taken off at the till.'; }
+  const itemLineBase = (it) => { const g = grossOf(it), d = discOf(it); const base = (it.q > 1 ? `${it.q} × ${esc(it.amt || 0)}` : ''); const tx0 = ownTax(it); if (!d && !base && !tx0) return ''; const cur = itemCur(); const tx = ownTax(it); return `${base}${base && d ? ' ' : ''}${d ? `− ${fmt(d, cur)} discount` : ''}${tx ? `${base || d ? ' ' : ''}+ ${fmt(tx, cur)} tax (${num(it.tx.v) || 0}%)` : ''} = ${fmt(lineOf(it) + tx, cur)}`; };
+  const itemLine = (it) => `${itemLineBase(it)}${itemConv(f.items.indexOf(it))}`;
+  const itemConv = (ix) => { const v = shopMode() ? rowOwn(ix) : null, a = acctOf(f.acct); return v == null || !a ? '' : ` → ${fmt(v, a.cur)} of what your card posted`; };
+  function taxText() { const t = taxOf(), cur = itemCur(); return t > 0 ? `Tax ${fmt(t, cur)} on ${fmt(plainBase(), cur)}` : 'Type the tax rate or the amount from the receipt.'; }
   function renderItems(reveal) { const box = $f('itemsrow'); if (box) keepScroll(box, renderItemsNow, reveal); }
   function renderItemsNow() {
     const el = $f('itemsrow');
@@ -578,7 +597,7 @@ export function openEntry(opts = {}) {
     const nIt = f.items.filter((x) => x.n || x.amt).length || f.items.length;
     const sumRow = `<div class="itemsum">${button({ kind: 'plain', cls: 'itemsumbtn', e: 'items-open', html: `${ic('split')}<span class="sumtx"><b>${nIt} item${nIt === 1 ? '' : 's'} on this receipt</b><small id="itemsumline"></small></span><em>Edit</em>` })}</div>`;
     if (!f.itemsOpen) { el.innerHTML = sumRow; updateItemLeft(); return; }
-    el.innerHTML = sumRow + popBox({ fresh: !el.querySelector('#itembox'), title: 'Items on This Receipt', hint: 'Price of one, then tap + for more of the same.', done: { e: 'items-done' }, remove: { label: 'Remove items', e: 'items-off' }, cls: 'items itembox', id: 'itembox', body: `
+    el.innerHTML = sumRow + popBox({ fresh: !el.querySelector('#itembox'), title: 'Items on This Receipt', hint: 'Price of one, then tap + for more of the same.', done: { e: 'items-done' }, remove: { label: 'Remove items', e: 'items-off' }, cls: 'items itembox', id: 'itembox', body: `${shopMode() || (f.orig && num(f.orig.amt) > 0) ? `<div class="taxhead shopitems"><span class="feelab">Prices as on the shop receipt (${esc(f.orig.cur)})</span>${toggle({ label: 'Shop prices', on: shopMode(), e: 'items-shop' })}</div><small class="muted" id="itemshopnote">${esc(shopNote())}</small>` : ''}
       <div class="chips itemsugg" id="itemsugg" aria-label="Items you often add"></div><datalist id="itemnames">${rankItemNames(get(), '', f.name, f.cat, f.items.map((x) => x.n), 40).map((n) => `<option value="${esc(n)}">`).join('')}</datalist>
       <div id="itemlist">${f.items.map((it, i) => `<div class="item" data-i="${i}">
         <input class="in-n" list="itemnames" autocomplete="off" placeholder="Item" value="${esc(it.n)}" aria-label="Item name">
@@ -586,7 +605,7 @@ export function openEntry(opts = {}) {
         <div class="inamt"><input class="in-a" inputmode="decimal" placeholder="${esc(itemPh())}" value="${esc(it.amt)}" aria-label="Price of one, you can type a sum like 120+45">${button({ label: '=', kind: 'plain', cls: 'calcin', e: 'item-calc', aria: 'Calculator: type a sum such as 120+45*2, then tap = ', title: 'Calculator', attr: { 'data-v': i } })}</div>
         <div class="qty" role="group" aria-label="Quantity">${button({ label: '−', kind: 'plain', e: 'item-q', v: `${i}:-1`, aria: 'One less' })}<input class="in-q" data-noclear="1" inputmode="numeric" autocomplete="off" value="${it.q > 0 ? it.q : 1}" aria-label="Quantity, you can type it">${button({ label: '+', kind: 'plain', e: 'item-q', v: `${i}:1`, aria: 'One more' })}</div>
         ${it.disc && it.disc.on ? `<div class="idisc iadj"><span class="iadjlab">Discount</span><input class="in-d" inputmode="decimal" autocomplete="off" placeholder="${it.disc.mode === 'pct' ? 'e.g. 20' : 'e.g. 50'}" value="${esc(it.disc.v)}" aria-label="Discount ${it.disc.mode === 'pct' ? 'percent' : 'amount'}">${seg({ options: [{ label: 'Amount', value: 'amt' }, { label: '%', value: 'pct' }], value: it.disc.mode === 'pct' ? 'pct' : 'amt', e: 'disc-mode', aria: 'Discount type', t1: true, pack: (m) => `${i}:${m}` })}</div>` : ''}
-        ${it.tx && it.tx.on ? `<div class="itax iadj"><span class="iadjlab">Tax</span><input class="in-t" inputmode="decimal" autocomplete="off" placeholder="Other %" value="${esc(it.tx.v)}" aria-label="Tax rate percent for this item">${seg({ options: [...(taxFirst8() ? [{ label: '8%', value: '8', title: 'Reduced rate: food and non-alcoholic drinks' }, { label: '10%', value: '10', title: 'Standard consumption tax' }] : [{ label: '10%', value: '10', title: 'Standard consumption tax' }, { label: '8%', value: '8', title: 'Reduced rate: food and non-alcoholic drinks' }])], value: ['10', '8'].includes(String(it.tx.v)) ? String(it.tx.v) : null, e: 'item-tax-set', aria: 'Tax rate', t1: true, pack: (m) => `${i}:${m}` })}</div>` : ''}
+        ${it.tx && it.tx.on ? `<div class="itax iadj"><span class="iadjlab">Tax</span><input class="in-t" inputmode="decimal" autocomplete="off" placeholder="Other %" value="${esc(it.tx.v)}" aria-label="Tax rate percent for this item">${seg({ options: [...(taxFirst8() ? [{ label: `${P8}%`, value: P8, title: 'Reduced rate: food and non-alcoholic drinks' }, { label: `${P10}%`, value: P10, title: 'Standard consumption tax' }] : [{ label: `${P10}%`, value: P10, title: 'Standard consumption tax' }, { label: `${P8}%`, value: P8, title: 'Reduced rate: food and non-alcoholic drinks' }])], value: [P10, P8].includes(String(it.tx.v)) ? String(it.tx.v) : null, e: 'item-tax-set', aria: 'Tax rate', t1: true, pack: (m) => `${i}:${m}` })}</div>` : ''}
         <div class="itail"><small class="muted iline">${itemLine(it)}</small>${toggle({ label: `${it.disc && it.disc.on ? '✓ ' : ''}Discount`, on: !!(it.disc && it.disc.on), e: 'item-disc', v: i })}${toggle({ label: `${it.tx && it.tx.on ? '✓ ' : ''}Tax`, on: !!(it.tx && it.tx.on), e: 'item-tax', v: i })}${button({ label: 'Remove item', kind: 'link', cls: 'rm', e: 'item-del', v: i, aria: 'Remove this item' })}</div></div>`).join('')}</div>
       <div class="itemfoot">${button({ label: '+ Add item', kind: 'link', e: 'item-add' })}<span id="itemleft"></span></div>
       <div class="taxbox" id="wdbox"><div class="taxhead"><span class="feelab">Discount on the Whole Bill</span>${toggle({ label: 'Discount', on: f.wd.on, e: 'wd-toggle' })}</div>
@@ -594,7 +613,7 @@ export function openEntry(opts = {}) {
           <small class="muted" id="wdcalc">${wdText()}</small></div>` : ''}</div>
       <div class="taxbox"><div class="taxhead"><span class="feelab">Tax on the Whole Bill</span>${toggle({ label: 'Tax', on: f.tax.on, e: 'tax-toggle' })}</div>
         ${f.tax.on ? `<div class="taxdet"><div class="taxrow"><input id="f-taxv" inputmode="decimal" autocomplete="off" placeholder="${f.tax.mode === 'pct' ? 'e.g. 10' : 'e.g. 150'}" value="${esc(f.tax.v)}" aria-label="Tax ${f.tax.mode === 'pct' ? 'rate percent' : 'amount'}">${seg({ options: [{ label: 'Rate %', value: 'pct' }, { label: 'Amount', value: 'amt' }], value: f.tax.mode === 'pct' ? 'pct' : 'amt', e: 'tax-mode', aria: 'Tax type', t1: true })}</div>
-          ${f.tax.mode === 'pct' ? '<div class="chips taxchips">' + (taxFirst8() ? button({ label: '8% (reduced)', kind: 'chip', e: 'tax-set', v: '8' }) + button({ label: '10%', kind: 'chip', e: 'tax-set', v: '10' }) : button({ label: '10%', kind: 'chip', e: 'tax-set', v: '10' }) + button({ label: '8% (reduced)', kind: 'chip', e: 'tax-set', v: '8' })) + '</div>' : ''}
+          ${f.tax.mode === 'pct' ? '<div class="chips taxchips">' + (taxFirst8() ? button({ label: `${P8}% (reduced)`, kind: 'chip', e: 'tax-set', v: P8 }) + button({ label: `${P10}%`, kind: 'chip', e: 'tax-set', v: P10 }) : button({ label: `${P10}%`, kind: 'chip', e: 'tax-set', v: P10 }) + button({ label: `${P8}% (reduced)`, kind: 'chip', e: 'tax-set', v: P8 })) + '</div>' : ''}
           <small class="muted" id="taxcalc">${taxText()}${ownTaxSum() ? ' (items with their own tax are left out)' : ''}</small></div>` : ''}</div>` });
     el.querySelectorAll('select.in-c').forEach((sel) => enhanceSelect(sel, { title: 'Category', addLabel: 'Add a new category', onAdd: () => openCategoryForm({ kind: 'expense', onDone: (c) => { sel.add(new Option(c.name, c.id)); sel.value = c.id; sel.dispatchEvent(new Event('change', { bubbles: true })); } }) }));
     updateItemLeft(); fillItemSugg();
@@ -608,10 +627,20 @@ export function openEntry(opts = {}) {
   }
   function updateItemLeft() {
     const el = $f('itemleft');
-    const a = acctOf(f.acct); const total = num(f.amount) || 0; const left = total - itemSum();
-    const cur = a ? a.cur : HOME, okk = Math.abs(left) < 0.005, msg = okk ? 'Items add up to the total' : (left > 0 ? `${fmt(left, cur)} not assigned yet` : `Items are ${fmt(-left, cur)} over the total`);
+    const a = acctOf(f.acct), sm = shopMode(); const total = sm ? num(f.orig.amt) : num(f.amount) || 0; const left = total - itemSum();
+    const cur = sm ? f.orig.cur : a ? a.cur : HOME, okk = Math.abs(left) < 0.005;
+    const msg = okk ? (sm ? 'Items add up to the shop price' : 'Items add up to the total') : (left > 0 ? `${fmt(left, cur)} not assigned yet` : `Items are ${fmt(-left, cur)} over the ${sm ? 'shop price' : 'total'}`);
     if (el) { el.className = okk ? 'ok' : 'off'; el.textContent = msg; }
     const sl = $f('itemsumline'); if (sl) { sl.className = okk ? 'ok' : 'off'; sl.textContent = msg; }
+    const sh = $f('itemshopnote'); if (sh) sh.textContent = shopNote();
+    if (sm) document.querySelectorAll('#itemlist .item').forEach((row) => { const ln = row.querySelector('.iline'); const it = f.items[+row.dataset.i]; if (ln && it) ln.innerHTML = itemLine(it); });
+  }
+  function shopNote() {
+    if (!shopMode()) return '';
+    const a = acctOf(f.acct), paid = num(f.amount) || 0;
+    if (!(paid > 0)) return 'Type the amount your card posted above; each item is then worked out from it.';
+    const sumShop = itemSum(); if (!(sumShop > 0)) return '';
+    return `Prices are in ${f.orig.cur}. Your card posted ${fmt(paid, a.cur)}, shared by each item's part of ${fmt(sumShop, f.orig.cur)} (1 ${f.orig.cur} = ${+(paid / sumShop).toFixed(4)} ${a.cur}), so the items add up to exactly ${fmt(paid, a.cur)}.`;
   }
   // Count by group (Advanced): how many drinks, snacks... no names, no prices. Sukli works out roughly what each group costs from many receipts.
   function partsHint() {
@@ -982,11 +1011,11 @@ export function openEntry(opts = {}) {
   form.addEventListener('input', (e) => {
     const id = e.target.id;
     if (id === 'f-amount') {
-      formatAmountInput(e.target); f.amount = e.target.value; goalHint(); if (f.feeMode === 'pct') { recalcFee(); const fc = $f('feecalc'); if (fc) fc.textContent = feeCalcTxt(); } showCalcRes(); syncX(); updateFxVal(); heavy(); othSum(); updCb(); updateItemLeft(); renderAdj(); renderShop();
+      formatAmountInput(e.target); f.amount = e.target.value; if (f.showItems && shopMode()) updateItemLeft(); goalHint(); if (f.feeMode === 'pct') { recalcFee(); const fc = $f('feecalc'); if (fc) fc.textContent = feeCalcTxt(); } showCalcRes(); syncX(); updateFxVal(); heavy(); othSum(); updCb(); updateItemLeft(); renderAdj(); renderShop();
     }
     else if (e.target.classList.contains('oth-n')) { f.others.rows[+e.target.closest('.othrow').dataset.i].v = e.target.value; othSum(); }
     else if (id === 'f-cbv') { f.cb.v = e.target.value; updCb(); }
-    else if (id === 'f-shopamt' && f.orig) { f.orig = Object.assign({}, f.orig, { amt: num(e.target.value) || 0 }); renderShop(); }
+    else if (id === 'f-shopamt' && f.orig) { f.orig = Object.assign({}, f.orig, { amt: num(e.target.value) || 0 }); renderShop(); if (f.showItems) renderItems(); }
     else if (e.target.classList.contains('in-d')) { const it = f.items[+e.target.closest('.item').dataset.i]; if (it && it.disc) { it.disc.v = e.target.value; const ln = e.target.closest('.item').querySelector('.iline'); if (ln) ln.innerHTML = itemLine(it); updateItemLeft(); const tc = $f('taxcalc'); if (tc) tc.textContent = taxText(); } }
     else if (e.target.classList.contains('in-t')) { const it = f.items[+e.target.closest('.item').dataset.i]; if (it && it.tx) { it.tx.v = e.target.value; const ln = e.target.closest('.item').querySelector('.iline'); if (ln) ln.innerHTML = itemLine(it); const sg = e.target.closest('.itax').querySelector('.seg, .t1seg'); if (sg) { let sel = -1; sg.querySelectorAll('button').forEach((bt, k) => { const on = bt.dataset.v && bt.dataset.v.split(':')[1] === String(it.tx.v); bt.classList.toggle('on', !!on); bt.setAttribute('aria-pressed', String(!!on)); if (on) sel = k; }); if (sg.classList.contains('t1seg')) { sg.dataset.sel = String(sel); sg.style.setProperty('--sel', String(Math.max(0, sel))); } } updateItemLeft(); const tc = $f('taxcalc'); if (tc) tc.textContent = taxText(); } }
     else if (id === 'f-wdv') { f.wd.v = e.target.value; const wc = $f('wdcalc'); if (wc) wc.textContent = wdText(); const tc = $f('taxcalc'); if (tc) tc.textContent = taxText(); updateItemLeft(); }
@@ -1016,7 +1045,7 @@ export function openEntry(opts = {}) {
           if (c !== it.cat) { it.cat = c; f._autoCat = true; sel.value = c; sel.dispatchEvent(new Event('change', { bubbles: true })); f._autoCat = false; }
         }
       } else if (e.target.classList.contains('in-q')) { const q = parseInt(String(e.target.value).replace(/\D/g, ''), 10); if (q > 0) { it.q = Math.min(99, q); updateItemLeft(); const tc = $f('taxcalc'); if (tc) tc.textContent = taxText(); }
-      } else if (e.target.classList.contains('in-a')) { it.amt = e.target.value; it.amtTouched = true; updateItemLeft(); { const tc = $f('taxcalc'); if (tc) tc.textContent = taxText(); } const ln = row.querySelector('.iline'); if (ln && isExpr(it.amt) && num(it.amt) > 0) ln.textContent = '= ' + tidy(num(it.amt)) + (it.q > 1 ? `  ·  ${it.q} × = ${lineOf(it)}` : ''); else if (ln) ln.textContent = it.q > 1 ? `${it.q} × ${it.amt || 0} = ${lineOf(it)}` : ''; }
+      } else if (e.target.classList.contains('in-a')) { it.amt = e.target.value; it.amtTouched = true; updateItemLeft(); { const tc = $f('taxcalc'); if (tc) tc.textContent = taxText(); } const ln = row.querySelector('.iline'); if (ln && isExpr(it.amt) && num(it.amt) > 0) ln.textContent = '= ' + tidy(num(it.amt)) + (it.q > 1 ? `  ·  ${it.q} × = ${lineOf(it)}` : ''); else if (ln) ln.textContent = it.q > 1 ? `${it.q} × ${it.amt || 0} = ${lineOf(it)}` : ''; if (shopMode()) updateItemLeft(); }
     }
   });
   async function newAccountFor(cur) {
@@ -1072,12 +1101,12 @@ export function openEntry(opts = {}) {
     else if (e.target.classList.contains('in-c')) { const it = f.items[+e.target.closest('.item').dataset.i]; it.cat = e.target.value; if (!f._autoCat) it.catTouched = true; if (f.items.some((x, j) => j > +e.target.closest('.item').dataset.i)) renderItems(); }
     else if (e.target.classList.contains('oth-who')) { const i = +e.target.closest('.othrow').dataset.i; if (e.target.value === '__new') othNew(i); else { f.others.rows[i].who = e.target.value; renderCounts(); } }
     else if (e.target.id === 'f-goal') { f.goalId = e.target.value; goalHint(); }
-    else if (e.target.id === 'f-shopcur' && f.orig) { f.orig = Object.assign({}, f.orig, { cur: e.target.value }); renderShop(); }
+    else if (e.target.id === 'f-shopcur' && f.orig) { f.orig = Object.assign({}, f.orig, { cur: e.target.value }); renderShop(); if (f.showItems) renderItems(); }
     else if (e.target.classList.contains('oth-me')) { f.others.me = !e.target.checked; othSum(); }
     else if (e.target.classList.contains('cnt-g')) { const c = f.counts[+e.target.closest('.cnt').dataset.i]; c.g = e.target.value; const inp = e.target.closest('.cnt').querySelector('.cnt-n'); if (inp) inp.placeholder = c.g && unitOf(get(), c.g) === 'kg' ? 'kg, e.g. 0.35' : 'how many'; }
   });
   form.addEventListener('focusout', (e) => {
-    if (e.target.classList && e.target.classList.contains('in-a')) { const it = f.items[+e.target.closest('.item').dataset.i]; if (it && isExpr(it.amt) && num(it.amt) > 0) { const v = tidy(num(it.amt)); it.amt = v; e.target.value = v; updateItemLeft(); const ln = e.target.closest('.item').querySelector('.iline'); if (ln) ln.textContent = it.q > 1 ? `${it.q} × ${v} = ${lineOf(it)}` : ''; } }
+    if (e.target.classList && e.target.classList.contains('in-a')) { const it = f.items[+e.target.closest('.item').dataset.i]; if (it && isExpr(it.amt) && num(it.amt) > 0) { const v = tidy(num(it.amt)); it.amt = v; e.target.value = v; updateItemLeft(); const ln = e.target.closest('.item').querySelector('.iline'); if (ln) ln.textContent = it.q > 1 ? `${it.q} × ${v} = ${lineOf(it)}` : ''; if (shopMode()) updateItemLeft(); } }
     if (e.target.id === 'f-amount' && isExpr(f.amount) ) { const v = num(f.amount); if (v > 0) { f.amount = tidy(v); e.target.value = f.amount; showCalcRes(); updateFxVal(); } }
   });
   // tapping a suggestion must not take focus from the text box (no blur, no re-focus, so Safari never shows the contact bar)
@@ -1151,6 +1180,7 @@ export function openEntry(opts = {}) {
         pickerList(list.map((c) => ({ value: c.id, label: c.name, group: '' })), { title: g, addLabel: `Add a new category in ${g}`, onAdd: () => openCategoryForm({ kind: f.kind, group: g, name: f.name.trim().replace(/\b\w/g, (x) => x.toUpperCase()).slice(0, 40), keywords: f.name.trim().toLowerCase(), onDone: (c) => { pickCat(c.id); refreshPred(); renderCats(); } }), onPick: (id) => { pickCat(id); renderCats(); renderTrip(); renderSafety(); } }); break; }
       case 'allcats': openCategoryPicker(f.kind, (id) => { pickCat(id); renderCats(); }); break;
       case 'adj-open': openAdj(); break;
+      case 'items-shop': f.shopItems = !shopMode(); renderItems(); break;
       case 'items-on': f.showItems = true; f.itemsOpen = true; if (!f.items.length) f.items.push({ n: '', amt: '', q: 1, cat: '' }); renderItems(); break;
       case 'items-open': f.itemsOpen = true; renderItems(); break;
       case 'items-done': f.itemsOpen = false; renderItems(); break;
@@ -1160,12 +1190,12 @@ export function openEntry(opts = {}) {
       case 'item-del': f.items.splice(+v, 1); if (!f.items.length) { f.showItems = false; f.itemsOpen = false; } renderItems(); break;   // removing the last row closes the section, back to the Split into items link
       case 'item-calc': { const it = f.items[+v], inp = form.querySelector(`.item[data-i="${v}"] .in-a`); if (!it || !inp) break; if (isExpr(it.amt) && num(it.amt) > 0) { it.amt = tidy(num(it.amt)); renderItems(); updateItemLeft(); } else { inp.inputMode = 'text'; inp.focus(); toast('Type a sum like 120+45, then tap = again.'); } break; }
       case 'item-disc': { const it = f.items[+v]; if (it) { it.disc = it.disc && it.disc.on ? { ...it.disc, on: false } : { on: true, mode: (it.disc && it.disc.mode) || 'amt', v: (it.disc && it.disc.v) || '' }; renderItems(); } break; }
-      case 'item-tax': { const it = f.items[+v]; if (it) { it.tx = it.tx && it.tx.on ? { ...it.tx, on: false } : { on: true, v: (it.tx && it.tx.v) || (taxFirst8() ? '8' : '10') }; renderItems(); } break; }
+      case 'item-tax': { const it = f.items[+v]; if (it) { it.tx = it.tx && it.tx.on ? { ...it.tx, on: false } : { on: true, v: (it.tx && it.tx.v) || (taxFirst8() ? P8 : P10) }; renderItems(); } break; }
       case 'item-tax-set': { const [i, m] = v.split(':'), it = f.items[+i]; if (it && it.tx) { it.tx.v = m; renderItems(); } break; }
       case 'disc-mode': { const [i, m] = v.split(':'), it = f.items[+i]; if (it && it.disc) { it.disc.mode = m; renderItems(); } break; }
       case 'wd-toggle': f.wd.on = !f.wd.on; renderItems(); break;
       case 'wd-mode': f.wd.mode = v; renderItems(); break;
-      case 'tax-toggle': f.tax.on = !f.tax.on; if (f.tax.on && !f.tax.v && f.tax.mode === 'pct' && taxFirst8()) f.tax.v = '8'; renderItems(); break;
+      case 'tax-toggle': f.tax.on = !f.tax.on; if (f.tax.on && !f.tax.v && f.tax.mode === 'pct' && taxFirst8()) f.tax.v = P8; renderItems(); break;
       case 'tax-mode': f.tax.mode = v; renderItems(); break;
       case 'tax-set': f.tax.v = v; renderItems(); break;
       case 'item-q': { const [i, dq] = v.split(':').map(Number), it = f.items[i]; if (it) { it.q = Math.max(1, Math.min(99, (it.q > 0 ? it.q : 1) + dq)); renderItems(); } break; }
@@ -1313,6 +1343,13 @@ export function openEntry(opts = {}) {
       items = f.items.filter((i) => i.n.trim() || num(i.amt)).map((i) => { const dsc = discOf(i), o = { n: i.n.trim(), amt: lineOf(i), cat: i.cat || '' }; if (i.q > 1 || dsc > 0) { o.q = i.q > 0 ? i.q : 1; o.u = num(i.amt) || 0; } if (dsc > 0) { o.dm = i.disc.mode; o.dv = num(i.disc.v) || 0; o.d = dsc; } if (i.tx && i.tx.on && num(i.tx.v) > 0) o.tp = num(i.tx.v); return o; });
       { const wd = wdOf(); if (items.length && wd > 0) items.push({ n: 'Discount', amt: -wd, cat: '', wd: true, dm: f.wd.mode, dv: num(f.wd.v) || 0 }); }
       { const tb = taxOf(), to = ownTaxSum(), tx = tb + to; if (items.length && tx > 0) items.push({ n: 'Tax', amt: Math.round(tx * 100) / 100, cat: '', tax: true, ...(tb > 0 ? { tm: f.tax.mode, tv: num(f.tax.v) || 0 } : {}), ...(to > 0 ? { pi: true } : {}) }); }
+      if (shopMode() && items.length) {   // typed in shop money: each part becomes its share of what the card posted
+        const sp = shopParts(amount), kept = f.items.filter((i) => i.n.trim() || num(i.amt)); let j = 0;
+        if (sp.own) {
+          items = items.map((o, ix) => { const it = kept[ix], sa = o.amt; const so = { u: num(it.amt) || 0, q: it.q > 0 ? it.q : 1, ...(discOf(it) > 0 ? { dm: it.disc.mode, dv: num(it.disc.v) || 0 } : {}), ...(it.tx && it.tx.on && num(it.tx.v) > 0 ? { tp: num(it.tx.v) } : {}) }; return { n: o.n, amt: sp.own[j++], cat: o.cat, sp: sa, so }; });
+          items = [...items, ...(sp.hasWd ? [{ n: 'Discount', amt: sp.own[j++], cat: '', wd: true, dm: f.wd.mode, dv: num(f.wd.v) || 0, sp: -wdOf() }] : []), ...(sp.hasTx ? [{ n: 'Tax', amt: sp.own[j++], cat: '', tax: true, ...(taxOf() > 0 ? { tm: f.tax.mode, tv: num(f.tax.v) || 0 } : {}), ...(ownTaxSum() > 0 ? { pi: true } : {}), sp: Math.round((taxOf() + ownTaxSum()) * kOf()) / kOf() }] : [])];
+        }
+      }
       if (items.length && Math.abs(items.reduce((s2, i) => s2 + i.amt, 0) - amount) >= 0.01) flag = 'review';
     }
     let counts = [];
