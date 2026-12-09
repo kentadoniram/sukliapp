@@ -196,7 +196,7 @@ export function openEntry(opts = {}) {
       <input id="f-what" name="memo" type="text" role="combobox" aria-autocomplete="list" aria-controls="sugg" aria-expanded="false" autocomplete="off" data-form-type="other" data-lpignore="true" value="${esc(f.name)}" placeholder="e.g. Grab, Matcha, Cheesecake, . . ." ${existing ? '' : 'autofocus'}>
       <div id="sugg" class="sugg" hidden></div></div>
     <div class="field adv-only" id="merchrow" hidden></div>
-    <div class="field amount" id="amountbox"><span class="amtlabel">Amount ${button({ html: `${priv.on ? 'Show' : 'Hide'} amounts`, kind: 'link', cls: 'eye', e: 'eye', aria: 'Hide or show amounts' })}</span>
+    <div class="field amount" id="amountbox"><span class="amtlabel"><b>Amount</b> ${button({ html: `${priv.on ? 'Show' : 'Hide'} amounts`, kind: 'link', cls: 'eye', e: 'eye', aria: 'Hide or show amounts' })}</span>
       <div class="amtrow"><div class="amtwrap"><input id="f-amount" inputmode="decimal" autocomplete="off" placeholder="0" value="${esc(commasOn() ? withCommas(f.amount) : f.amount)}">${button({ label: '×', kind: 'plain', cls: 'amtx', e: 'amtclear', aria: 'Clear amount', attr: f.amount ? {} : { style: 'visibility:hidden' } })}${button({ label: 'All', kind: 'plain', cls: 'allin', id: 'f-all', e: 'allamt', title: 'Use the whole balance of the From account', attr: { 'hidden': true } })}${button({ html: `${ic('calc')}`, kind: 'plain', cls: 'calcbtn', e: 'calc', aria: 'Calculator', title: 'Calculator' })}</div><span id="curwrap" class="curwrap"></span></div>
       <div id="calcres" class="calcres" hidden></div></div>
     <div id="adjgroup" class="adjgroup"><div id="adjrow" class="adjrow"></div><div id="cbrow" class="adjx"></div><div id="shoprow" class="adjx"></div></div>
@@ -608,13 +608,13 @@ export function openEntry(opts = {}) {
         ${it.tx && it.tx.on ? `<div class="itax iadj"><span class="iadjlab">Tax</span><input class="in-t" inputmode="decimal" autocomplete="off" placeholder="Other %" value="${esc(it.tx.v)}" aria-label="Tax rate percent for this item">${seg({ options: [...(taxFirst8() ? [{ label: `${P8}%`, value: P8, title: 'Reduced rate: food and non-alcoholic drinks' }, { label: `${P10}%`, value: P10, title: 'Standard consumption tax' }] : [{ label: `${P10}%`, value: P10, title: 'Standard consumption tax' }, { label: `${P8}%`, value: P8, title: 'Reduced rate: food and non-alcoholic drinks' }])], value: [P10, P8].includes(String(it.tx.v)) ? String(it.tx.v) : null, e: 'item-tax-set', aria: 'Tax rate', t1: true, pack: (m) => `${i}:${m}` })}</div>` : ''}
         <div class="itail"><small class="muted iline">${itemLine(it)}</small>${toggle({ label: `${it.disc && it.disc.on ? '✓ ' : ''}Discount`, on: !!(it.disc && it.disc.on), e: 'item-disc', v: i })}${toggle({ label: `${it.tx && it.tx.on ? '✓ ' : ''}Tax`, on: !!(it.tx && it.tx.on), e: 'item-tax', v: i })}${button({ label: 'Remove item', kind: 'link', cls: 'rm', e: 'item-del', v: i, aria: 'Remove this item' })}</div></div>`).join('')}</div>
       <div class="itemfoot">${button({ label: '+ Add item', kind: 'link', e: 'item-add' })}<span id="itemleft"></span></div>
-      <div class="taxbox" id="wdbox"><div class="taxhead"><span class="feelab">Discount on the Whole Bill</span>${toggle({ label: 'Discount', on: f.wd.on, e: 'wd-toggle' })}</div>
-        ${f.wd.on ? `<div class="taxdet"><div class="taxrow"><input id="f-wdv" inputmode="decimal" autocomplete="off" placeholder="${f.wd.mode === 'pct' ? 'e.g. 10' : 'e.g. 100'}" value="${esc(f.wd.v)}" aria-label="Discount ${f.wd.mode === 'pct' ? 'percent' : 'amount'}">${seg({ options: [{ label: 'Percent %', value: 'pct' }, { label: 'Amount', value: 'amt' }], value: f.wd.mode === 'pct' ? 'pct' : 'amt', e: 'wd-mode', aria: 'Discount type', t1: true })}</div>
-          <small class="muted" id="wdcalc">${wdText()}</small></div>` : ''}</div>
-      <div class="taxbox"><div class="taxhead"><span class="feelab">Tax on the Whole Bill</span>${toggle({ label: 'Tax', on: f.tax.on, e: 'tax-toggle' })}</div>
-        ${f.tax.on ? `<div class="taxdet"><div class="taxrow"><input id="f-taxv" inputmode="decimal" autocomplete="off" placeholder="${f.tax.mode === 'pct' ? 'e.g. 10' : 'e.g. 150'}" value="${esc(f.tax.v)}" aria-label="Tax ${f.tax.mode === 'pct' ? 'rate percent' : 'amount'}">${seg({ options: [{ label: 'Rate %', value: 'pct' }, { label: 'Amount', value: 'amt' }], value: f.tax.mode === 'pct' ? 'pct' : 'amt', e: 'tax-mode', aria: 'Tax type', t1: true })}</div>
+      <div class="taxbox wbbox" id="wdbox"><div class="taxhead"><span class="feelab">Whole Bill</span><span class="wbtog">${toggle({ label: 'Discount', on: f.wd.on, e: 'wd-toggle' })}${toggle({ label: 'Tax', on: f.tax.on, e: 'tax-toggle' })}</span></div>
+        ${f.wd.on || f.tax.on ? `<div class="wbcols">
+        ${f.wd.on ? `<div class="taxdet wbcol" id="wdcol"><span class="feelab">Discount</span><input id="f-wdv" inputmode="decimal" autocomplete="off" placeholder="${f.wd.mode === 'pct' ? 'e.g. 10' : 'e.g. 100'}" value="${esc(f.wd.v)}" aria-label="Discount ${f.wd.mode === 'pct' ? 'percent' : 'amount'}">${seg({ options: [{ label: '%', value: 'pct' }, { label: 'Amount', value: 'amt' }], value: f.wd.mode === 'pct' ? 'pct' : 'amt', e: 'wd-mode', aria: 'Discount type', t1: true })}
+          <small class="muted" id="wdcalc">${wdText()}</small></div>` : ''}
+        ${f.tax.on ? `<div class="taxdet wbcol" id="taxcol"><span class="feelab">Tax</span><input id="f-taxv" inputmode="decimal" autocomplete="off" placeholder="${f.tax.mode === 'pct' ? 'e.g. 10' : 'e.g. 150'}" value="${esc(f.tax.v)}" aria-label="Tax ${f.tax.mode === 'pct' ? 'rate percent' : 'amount'}">${seg({ options: [{ label: '%', value: 'pct' }, { label: 'Amount', value: 'amt' }], value: f.tax.mode === 'pct' ? 'pct' : 'amt', e: 'tax-mode', aria: 'Tax type', t1: true })}
           ${f.tax.mode === 'pct' ? '<div class="chips taxchips">' + (taxFirst8() ? button({ label: `${P8}% (reduced)`, kind: 'chip', e: 'tax-set', v: P8 }) + button({ label: `${P10}%`, kind: 'chip', e: 'tax-set', v: P10 }) : button({ label: `${P10}%`, kind: 'chip', e: 'tax-set', v: P10 }) + button({ label: `${P8}% (reduced)`, kind: 'chip', e: 'tax-set', v: P8 })) + '</div>' : ''}
-          <small class="muted" id="taxcalc">${taxText()}${ownTaxSum() ? ' (items with their own tax are left out)' : ''}</small></div>` : ''}</div>` });
+          <small class="muted" id="taxcalc">${taxText()}${ownTaxSum() ? ' (items with their own tax are left out)' : ''}</small></div>` : ''}</div>` : ''}</div>` });
     el.querySelectorAll('select.in-c').forEach((sel) => enhanceSelect(sel, { title: 'Category', addLabel: 'Add a new category', onAdd: () => openCategoryForm({ kind: 'expense', onDone: (c) => { sel.add(new Option(c.name, c.id)); sel.value = c.id; sel.dispatchEvent(new Event('change', { bubbles: true })); } }) }));
     updateItemLeft(); fillItemSugg();
   }
@@ -686,8 +686,9 @@ export function openEntry(opts = {}) {
     if (!f.othOpen) return sumRow;
     return sumRow + popBox({ fresh: !$f('othbox'), title: 'Paid for Others', hint: 'Their parts are not your spending. Each waits under Owed to You until that person pays you back.', done: { e: 'oth-done' }, remove: { label: 'Remove', e: 'oth-off' }, cls: 'items othbox', id: 'othbox', body: `
       <div class="chips othmode">${[['equal', 'Split Equally'], ['amount', 'Set Each Amount'], ['pct', 'Percentages']].map(([k, l]) => `${button({ html: `${l}`, kind: 'chip', cls: `${mode === k ? 'on' : ''}`, e: 'oth-mode', attr: { 'data-v': k } })}`).join('')}</div>
-      <div id="othrows">${o.rows.map((r, i) => `<div class="cnt othrow" data-i="${i}"><select class="oth-who" aria-label="Who owes you"><option value="">Choose a person</option>${ppl.filter((x) => x.id === r.who || !o.rows.some((q, j) => j !== i && q.who === x.id)).map((x) => `<option value="${x.id}" ${r.who === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}<option value="__new">+ Add a new person</option></select>${mode === 'equal' ? '' : `<div class="inamt othamt"><input class="oth-n" data-noclear="1" inputmode="decimal" placeholder="${ph}" value="${esc(r.v || '')}" aria-label="${mode === 'pct' ? 'Percent they owe, you can type a sum' : 'Amount they owe, you can type a sum like 120+45'}">${button({ label: '=', kind: 'plain', cls: 'calcin', e: 'oth-calc', aria: 'Calculator: type a sum such as 120+45, then tap =', title: 'Calculator', attr: { 'data-v': i } })}</div>`}${o.rows.length > 1 ? `${button({ html: `${ic('x')}`, kind: 'plain', cls: 'iconbtn', e: 'oth-del', aria: 'Remove person', attr: { 'data-v': i } })}` : ''}</div>`).join('')}</div>
-      <div class="itemfoot">${button({ label: '+ Add another person', kind: 'link', e: 'oth-add' })}</div>
+      ${mode === 'equal' ? `<div class="chips othwho" id="othwho" aria-label="Who did you pay for">${ppl.map((x) => button({ html: `<i class="pdot">${esc((x.name || '?').trim().slice(0, 1).toUpperCase())}</i>${esc(x.name)}`, kind: 'chip', cls: 'whochip', on: o.rows.some((r) => r.who === x.id), pressed: o.rows.some((r) => r.who === x.id), e: 'oth-pick', attr: { 'data-v': x.id } })).join('')}${button({ label: '+ New person', kind: 'chip', e: 'oth-newp' })}</div>
+      <small class="muted othcount">${nP ? `${nP + (o.me ? 1 : 0)} ways: ${o.me ? 'you and ' : ''}${nP} ${nP === 1 ? 'person' : 'people'}, the same share each` : 'Tap each person you paid for.'}</small>` : `<div id="othrows">${o.rows.map((r, i) => `<div class="cnt othrow" data-i="${i}"><select class="oth-who" aria-label="Who owes you"><option value="">Choose a person</option>${ppl.filter((x) => x.id === r.who || !o.rows.some((q, j) => j !== i && q.who === x.id)).map((x) => `<option value="${x.id}" ${r.who === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}<option value="__new">+ Add a new person</option></select>${mode === 'equal' ? '' : `<div class="inamt othamt"><input class="oth-n" data-noclear="1" inputmode="decimal" placeholder="${ph}" value="${esc(r.v || '')}" aria-label="${mode === 'pct' ? 'Percent they owe, you can type a sum' : 'Amount they owe, you can type a sum like 120+45'}">${button({ label: '=', kind: 'plain', cls: 'calcin', e: 'oth-calc', aria: 'Calculator: type a sum such as 120+45, then tap =', title: 'Calculator', attr: { 'data-v': i } })}</div>`}${o.rows.length > 1 ? `${button({ html: `${ic('x')}`, kind: 'plain', cls: 'iconbtn', e: 'oth-del', aria: 'Remove person', attr: { 'data-v': i } })}` : ''}</div>`).join('')}</div>
+      <div class="itemfoot">${button({ label: '+ Add another person', kind: 'link', e: 'oth-add' })}</div>`}
       <label class="check"><input type="checkbox" class="oth-me" ${o.me ? '' : 'checked'}> <span>I paid the bill but I am not part of it (I did not use any of it)</span></label>
       <p class="hint" id="oth-sum"></p>` });
   }
@@ -708,7 +709,9 @@ export function openEntry(opts = {}) {
     const ph = partsHint();      // below the keypad on purpose: a row appearing above it would move the keys while typing
     if (!f.showCounts) { el.innerHTML = ph + `${button({ html: `${ic('split')} Count by group (drinks, snacks...)`, kind: 'link', cls: 'split', e: 'counts-on' })}` ; fillOth(); othSum(); return; }
     const db3 = get(), gs = Object.keys(groupsOf(db3));
-    el.innerHTML = ph + box({ title: 'Count by Group', hint: 'No names or prices, just how many.', cancel: { e: 'counts-off' }, cls: 'items countbox', body: `
+    const nC = f.counts.filter((x) => x.g).length, sumRow = `<div class="itemsum">${button({ kind: 'plain', cls: 'itemsumbtn', e: 'counts-open', html: `${ic('split')}<span class="sumtx"><b>${nC ? `${nC} group${nC === 1 ? '' : 's'} counted` : 'Count by group'}</b><small>${esc(f.counts.filter((x) => x.g && num(x.n) > 0).map((x) => `${tidy(num(x.n))} ${x.g}`).join(' · ') || 'Choose a group and how many')}</small></span><em>Edit</em>` })}</div>`;
+    if (!f.countsOpen) { el.innerHTML = ph + sumRow; fillOth(); othSum(); return; }
+    el.innerHTML = ph + sumRow + popBox({ fresh: !$f('countbox'), title: 'Count by Group', hint: 'No names or prices, just how many.', done: { e: 'counts-done' }, remove: { label: 'Remove', e: 'counts-off' }, cls: 'items countbox', id: 'countbox', body: `
       <div id="countlist">${f.counts.map((c, i) => `<div class="cnt" data-i="${i}">
         <select class="cnt-g" aria-label="Group"><option value="">Choose group</option>${gs.map((g) => `<option value="${esc(g)}" ${c.g === g ? 'selected' : ''}>${esc(g)}${unitOf(db3, g) === 'kg' ? ' (kg)' : ''}</option>`).join('')}</select>
         <input class="cnt-n" inputmode="decimal" placeholder="${c.g && unitOf(db3, c.g) === 'kg' ? 'kg, e.g. 0.35' : 'how many'}" value="${esc(c.n)}" aria-label="How many">
@@ -848,7 +851,7 @@ export function openEntry(opts = {}) {
     patchHtml(el, sum + popBox({ fresh: !el.querySelector('#cbbox'), title: 'Cashback', hint: 'Money the card or shop gives back. It is recorded on this entry.', done: { e: 'cb-done' }, remove: { label: 'Remove cashback', e: 'cb-off' }, cls: 'cbbox', id: 'cbbox', body: `<div class="taxrow"><input id="f-cbv" inputmode="decimal" autocomplete="off" aria-label="${f.cb.mode === 'pct' ? 'Cashback percent' : 'Cashback amount'}" placeholder="${f.cb.mode === 'pct' ? 'e.g. 5' : 'e.g. 50'}" value="${esc(f.cb.v)}">${seg({ options: [{ label: 'Amount', value: 'fixed' }, { label: 'Percent %', value: 'pct' }], value: f.cb.mode, e: 'cb-mode', aria: 'Cashback type', t1: true })}</div><small class="muted" id="cbcalc">${esc(cbText())}</small>` }));
   }
   // Shop price: paid 1,500 JPY at the shop, but a card in another currency can only post, say, 613 PHP. Both are kept, the posted amount stays the amount.
-  const shopCurs = () => priceCurs(get()).filter((c) => c !== (acctOf(f.acct) || {}).cur);
+  const shopCurs = () => priceCurs(get()).filter((c) => c !== (acctOf(f.acct) || {}).cur);   // the quick choices; the picker offers every currency
   function shopText() {
     const a = acctOf(f.acct), o = f.orig, db = get(), price = o ? num(o.amt) : 0, paid = num(f.amount) || 0;
     if (!a || !(price > 0)) return 'Type the price you saw at the shop. The amount above stays what your card posted.';
@@ -861,12 +864,12 @@ export function openEntry(opts = {}) {
   const shopSum = () => { const o = f.orig; return o && num(o.amt) > 0 ? `Shop price ${fmt(num(o.amt), o.cur)}` : 'Type the price you saw at the shop.'; };
   function renderShop() {
     const el = $f('shoprow'); if (!el) return; const a = acctOf(f.acct); el.hidden = f.kind !== 'expense' || !!f.debt || !a; if (el.hidden) return;
-    const curs = shopCurs(); if (f.orig && !curs.includes(f.orig.cur)) f.orig = Object.assign({}, f.orig, { cur: curs[0] || f.orig.cur });
+    
     const sig = `${!!f.orig}|${a.cur}|${f.orig ? f.orig.cur : ''}|${!!f.shopOpen}`; if (el.dataset.sig === sig) { const c = $f('shopcalc'); if (c) c.textContent = shopText(); const l = $f('shopsumline'); if (l) l.textContent = shopSum(); return; } el.dataset.sig = sig;
     if (!f.orig) { el.innerHTML = button({ label: '+ Shop price', kind: 'link', cls: 'adjxlink', e: 'shop-on', title: 'Paid in a shop price in another currency, for example 1,500 JPY posted as pesos' }); return; }
     const sum = `<div class="itemsum">${button({ kind: 'plain', cls: 'itemsumbtn', e: 'shop-open', html: `<span class="sumtx"><b>Shop price in another currency</b><small id="shopsumline">${esc(shopSum())}</small></span><em>Edit</em>` })}</div>`;
     if (!f.shopOpen) { el.innerHTML = sum; return; }
-    el.innerHTML = sum + popBox({ fresh: true, title: 'Shop Price', hint: 'Paid in a shop price in another currency, for example 1,500 JPY posted as pesos. The amount above stays what your card posted.', done: { e: 'shop-done' }, remove: { label: 'Remove shop price', e: 'shop-off' }, cls: 'shopbox', id: 'shopbox', body: `<div class="two">${textField({ label: 'Price at the shop', id: 'f-shopamt', inputmode: 'decimal', placeholder: 'e.g. 1500', value: f.orig.amt > 0 ? String(f.orig.amt) : '' })}${selectField({ label: 'Currency', id: 'f-shopcur', value: f.orig.cur, options: curs.map((c) => ({ value: c, label: c })) })}</div><small class="muted" id="shopcalc">${esc(shopText())}</small>` });
+    el.innerHTML = sum + popBox({ fresh: true, title: 'Shop Price', hint: 'Paid in a shop price in another currency, for example 1,500 JPY posted as pesos. The amount above stays what your card posted.', done: { e: 'shop-done' }, remove: { label: 'Remove shop price', e: 'shop-off' }, cls: 'shopbox', id: 'shopbox', body: `<div class="two">${textField({ label: 'Price at the shop', id: 'f-shopamt', inputmode: 'decimal', placeholder: 'e.g. 1500', value: f.orig.amt > 0 ? String(f.orig.amt) : '' })}<div class="field"><span>Currency</span>${button({ html: `${curIcon(f.orig.cur)} ${esc(f.orig.cur)} ▾`, kind: 'plain', size: 'sm', cls: 'curbtn shopcurbtn', id: 'f-shopcur', e: 'shopcurpick', aria: 'Choose the shop currency', title: 'Currency' })}</div></div><small class="muted" id="shopcalc">${esc(shopText())}</small>` });
   }
   // Savings: a transfer can count toward a savings goal that you add money to by hand (a goal that follows an account already follows its balance)
   function renderGoal() {
@@ -928,7 +931,17 @@ export function openEntry(opts = {}) {
   function renderTags() {
     const el = $f('tagsrow'); if (!el) return;
     const on = parseTags(f.labels), onSet = new Set(on.map((x) => x.toLowerCase())), more = tagCounts(get()).filter((x) => !onSet.has(x.tag.toLowerCase())).slice(0, 8);
-    el.innerHTML = `<span>Tag or event (optional) ${tipBtn('tags')}</span><div class="chips tagchips">${on.map((x) => `${button({ label: `#${x} ×`, kind: 'chip', on: true, e: 'tag', pressed: true, attr: { 'data-v': x } })}`).join('')}${more.map((x) => `${button({ label: `#${x.tag}`, kind: 'chip', e: 'tag', pressed: false, attr: { 'data-v': x.tag } })}`).join('')}${button({ label: '+ New tag', kind: 'chip', e: 'newtag' })}</div>`;
+    el.innerHTML = `<span>Tag or event (optional) ${tipBtn('tags')}</span><div class="chips tagchips">${on.map((x) => `${button({ label: `#${x} ×`, kind: 'chip', on: true, e: 'tag', pressed: true, attr: { 'data-v': x } })}`).join('')}${more.map((x) => `${button({ label: `#${x.tag}`, kind: 'chip', e: 'tag', pressed: false, attr: { 'data-v': x.tag } })}`).join('')}${button({ label: 'All tags…', kind: 'chip', e: 'alltags', title: 'Browse every tag you have used' })}${button({ label: '+ New tag', kind: 'chip', e: 'newtag' })}</div>`;
+  }
+  // every tag you ever used, newest first, searchable; tap to add or remove (the chips above show only the latest few)
+  function openTagBrowser() {
+    const s = sheet(`<input type="search" id="tagq" class="search" data-noclear="1" placeholder="Search tags" autocomplete="off" autofocus><div id="taglist" class="chips tagchips taglist"></div><div class="sheetfoot">${button({ label: 'Done', kind: 'primary', id: 'tagdone' })}</div>`, { title: 'All Tags' });
+    const list = s.el.querySelector('#taglist');
+    const draw = (q = '') => { const all = tagCounts(get()), on = new Set(parseTags(f.labels).map((x) => x.toLowerCase())), m = all.filter((x) => !q.trim() || x.tag.toLowerCase().includes(q.trim().toLowerCase()));
+      list.innerHTML = m.length ? m.map((x) => button({ label: `${on.has(x.tag.toLowerCase()) ? '✓ ' : ''}#${x.tag} · ${x.n}`, kind: 'chip', on: on.has(x.tag.toLowerCase()), pressed: on.has(x.tag.toLowerCase()), attr: { 'data-t': x.tag } })).join('') : `<p class="hint">${all.length ? 'No tag matches.' : 'No tags yet. Add one with + New tag.'}</p>`; };
+    draw(); s.el.querySelector('#tagq').addEventListener('input', (e) => draw(e.target.value));
+    list.addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (!b) return; const cur = parseTags(f.labels), i = cur.findIndex((x) => x.toLowerCase() === b.dataset.t.toLowerCase()); if (i >= 0) cur.splice(i, 1); else cur.push(b.dataset.t); f.labels = joinTags(cur); renderTags(); draw(s.el.querySelector('#tagq').value); });
+    s.el.querySelector('#tagdone').addEventListener('click', () => s.close());
   }
   // Reimbursable: the company pays this back, so it is not counted as your spending while it waits (see the Reimbursement page)
   function renderReimb() {
@@ -1101,7 +1114,7 @@ export function openEntry(opts = {}) {
     else if (e.target.classList.contains('in-c')) { const it = f.items[+e.target.closest('.item').dataset.i]; it.cat = e.target.value; if (!f._autoCat) it.catTouched = true; if (f.items.some((x, j) => j > +e.target.closest('.item').dataset.i)) renderItems(); }
     else if (e.target.classList.contains('oth-who')) { const i = +e.target.closest('.othrow').dataset.i; if (e.target.value === '__new') othNew(i); else { f.others.rows[i].who = e.target.value; renderCounts(); } }
     else if (e.target.id === 'f-goal') { f.goalId = e.target.value; goalHint(); }
-    else if (e.target.id === 'f-shopcur' && f.orig) { f.orig = Object.assign({}, f.orig, { cur: e.target.value }); renderShop(); if (f.showItems) renderItems(); }
+    
     else if (e.target.classList.contains('oth-me')) { f.others.me = !e.target.checked; othSum(); }
     else if (e.target.classList.contains('cnt-g')) { const c = f.counts[+e.target.closest('.cnt').dataset.i]; c.g = e.target.value; const inp = e.target.closest('.cnt').querySelector('.cnt-n'); if (inp) inp.placeholder = c.g && unitOf(get(), c.g) === 'kg' ? 'kg, e.g. 0.35' : 'how many'; }
   });
@@ -1172,6 +1185,8 @@ export function openEntry(opts = {}) {
       case 'reimb': f.reimbOn = !f.reimbOn; if (f.reimbOn && !f.reimbCo) f.reimbCo = lastCompanyOf(get()); renderReimb(); break;
       case 'cat': pickCat(v); renderCats(); renderTrip(); renderSafety(); break;
       case 'tag': { const cur = parseTags(f.labels), i = cur.findIndex((x) => x.toLowerCase() === v.toLowerCase()); if (i >= 0) cur.splice(i, 1); else cur.push(v); f.labels = joinTags(cur); renderTags(); break; }
+      case 'shopcurpick': openCurrencyPicker((c) => { f.orig = Object.assign({}, f.orig, { cur: c }); renderShop(); if (f.showItems) renderItems(); }, { title: 'Shop Currency', fiatFirst: true }); break;
+      case 'alltags': openTagBrowser(); break;
       case 'newtag': { promptDialog('New tag or event', '', { okLabel: 'Add', hint: 'For example: Okinawa trip, Birthday, Moving' }).then((n) => { if (n && n.trim()) { f.labels = joinTags([...parseTags(f.labels), n.trim()]); renderTags(); } }); break; }
       case 'trip': { const x = (f._trips || [])[+v]; if (x) pickTrip(x); break; }
       case 'eye': priv.set(!priv.on); applyHide(); b.textContent = (priv.on ? 'Show' : 'Hide') + ' amounts'; updateFxVal(); updateItemLeft(); window.dispatchEvent(new Event('sukli-render')); break;
@@ -1199,7 +1214,7 @@ export function openEntry(opts = {}) {
       case 'tax-mode': f.tax.mode = v; renderItems(); break;
       case 'tax-set': f.tax.v = v; renderItems(); break;
       case 'item-q': { const [i, dq] = v.split(':').map(Number), it = f.items[i]; if (it) { it.q = Math.max(1, Math.min(99, (it.q > 0 ? it.q : 1) + dq)); renderItems(); } break; }
-      case 'parts-use': { const pts = splitParts(f.name) || []; f.parts = pts; f.counts = countsFromParts(get(), pts); f.showCounts = true; renderCounts(); const open = f.counts.filter((c) => !c.g).length; toast(open ? `Pick a group for ${open} of them.` : 'Counted by group. Check it, then save.'); break; }
+      case 'parts-use': { const pts = splitParts(f.name) || []; f.parts = pts; f.counts = countsFromParts(get(), pts); f.showCounts = true; f.countsOpen = true; renderCounts(); const open = f.counts.filter((c) => !c.g).length; toast(open ? `Pick a group for ${open} of them.` : 'Counted by group. Check it, then save.'); break; }
       case 'parts-off': f.partsOff = f.name; f.parts = []; renderCounts(); break;
       case 'oth-on': f.others = newOth(); f.othOpen = true; renderCounts(); break;
       case 'oth-open': f.othOpen = true; renderCounts(); break;
@@ -1207,6 +1222,8 @@ export function openEntry(opts = {}) {
       case 'oth-calc': { const r = f.others.rows[+v], inp = form.querySelector(`.othrow[data-i="${v}"] .oth-n`); if (!r || !inp) break; if (isExpr(r.v) && num(r.v) > 0) { r.v = tidy(num(r.v)); renderCounts(); } else { inp.inputMode = 'text'; inp.focus(); toast('Type a sum like 120+45, then tap = again.'); } break; }
       case 'oth-off': f.others = { on: false, mode: 'equal', me: true, rows: [] }; f.othOpen = false; renderCounts(); break;
       case 'oth-mode': f.others.mode = v; renderCounts(); break;
+      case 'oth-pick': { const o = f.others, k = o.rows.findIndex((r) => r.who === v); if (k >= 0) { if (o.rows.length > 1) o.rows.splice(k, 1); else o.rows[0].who = ''; } else { const e0 = o.rows.findIndex((r) => !r.who); if (e0 >= 0) o.rows[e0].who = v; else o.rows.push({ who: v, v: '' }); } renderCounts(); break; }
+      case 'oth-newp': { const o = f.others; let k = o.rows.findIndex((r) => !r.who); if (k < 0) { o.rows.push({ who: '', v: '' }); k = o.rows.length - 1; } othNew(k); break; }
       case 'oth-add': f.others.rows.push({ who: '', v: '' }); renderCounts(); break;
       case 'oth-del': f.others.rows.splice(+v, 1); renderCounts(); break;
       case 'cb-on': f.cb.on = true; f.cbOpen = true; renderCb(); break;
@@ -1226,10 +1243,12 @@ export function openEntry(opts = {}) {
       case 'addr-edit': f.locUi.addrEdit = !f.locUi.addrEdit; renderLoc(); break;
       case 'loc-clear': f.loc = null; f.place = ''; f.locUi.msg = 'Location removed from this entry.'; renderLoc(); break;
       case 'loc-edit': f.locUi.edit = !f.locUi.edit; renderLoc(); break;
-      case 'counts-off': f.showCounts = false; f.counts = []; renderCounts(); break;
-      case 'counts-on': f.showCounts = true; if (!f.counts.length) f.counts.push({ g: '', n: '' }); renderCounts(); break;
+      case 'counts-off': f.showCounts = false; f.countsOpen = false; f.counts = []; renderCounts(); break;
+      case 'counts-open': f.countsOpen = true; renderCounts(); break;
+      case 'counts-done': f.countsOpen = false; renderCounts(); break;
+      case 'counts-on': f.showCounts = true; f.countsOpen = true; if (!f.counts.length) f.counts.push({ g: '', n: '' }); renderCounts(); break;
       case 'count-add': f.counts.push({ g: '', n: '' }); renderCounts(); break;
-      case 'count-del': f.counts.splice(+v, 1); if (!f.counts.length) f.showCounts = false; renderCounts(); break;
+      case 'count-del': f.counts.splice(+v, 1); if (!f.counts.length) { f.showCounts = false; f.countsOpen = false; } renderCounts(); break;
       case 'save': save(false); break;
       case 'save-again': save(true); break;
       case 'del': {

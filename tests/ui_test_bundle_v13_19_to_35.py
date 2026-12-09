@@ -17,11 +17,12 @@ def part0(p,b,ctx,pg,errs):
     # pieces reject a decimal and say why
     pg.fill('#f-what','Lawson'); pg.fill('#f-amount','500')
     pg.evaluate("(()=>{const s=document.querySelector('.cnt-g'); s.value='drinks'; s.dispatchEvent(new Event('change',{bubbles:true}));})()")
-    pg.fill('.cnt-n','1.5'); pg.click('#btns .btn'); pg.wait_for_timeout(400)
+    pg.fill('.cnt-n','1.5'); pg.click('[data-e=counts-done]'); pg.click('#btns .btn'); pg.wait_for_timeout(400)
     ok('a decimal count of pieces is refused with a reason', pg.locator('#err:not([hidden])').count()==1 and 'whole' in pg.inner_text('#err').lower())
+    pg.click('[data-e=counts-open]'); pg.wait_for_selector('.cnt-n')
     pg.fill('.cnt-n','3'); pg.click('[data-e=count-add]'); pg.wait_for_timeout(200)
     pg.evaluate("(()=>{const s=document.querySelectorAll('.cnt-g')[1]; s.value='snacks'; s.dispatchEvent(new Event('change',{bubbles:true}));})()")
-    pg.locator('.cnt-n').nth(1).fill('2'); pg.click('#btns .btn'); pg.wait_for_timeout(700)
+    pg.locator('.cnt-n').nth(1).fill('2'); pg.click('[data-e=counts-done]'); pg.click('#btns .btn'); pg.wait_for_timeout(700)
     saved=pg.evaluate("(async()=>{const m=await import('/js/core.js');const t=m.get().txs.filter(x=>!x.deleted&&x.counts&&x.counts.length)[0];return t&&t.counts})()")
     ok('counts saved as typed: %s'%saved, saved==[{'g':'drinks','n':3},{'g':'snacks','n':2}])
     # weights keep real decimals
@@ -91,28 +92,32 @@ def part2(p,b,ctx,pg,errs):
     def open_entry(name,amt):
         pg.evaluate("document.querySelector('[data-act=add]').click()"); pg.wait_for_selector('#entry'); pg.wait_for_timeout(500)
         pg.fill('#f-what',name); pg.fill('#f-amount',amt); pg.evaluate("document.querySelector('[data-e=oth-on]').click()"); pg.wait_for_timeout(300)
-    def pick(i,who): pg.locator('.oth-who').nth(i).select_option(who); pg.wait_for_timeout(150)
+    def pick(i,who):
+        if pg.locator('#othwho').count():   # Split Equally picks people with chips: the first pick starts a new set, later ones add to it
+            pg.evaluate("([i,w])=>{const want=new Set(i?[...document.querySelectorAll('#othwho .whochip.on')].map(b=>b.dataset.v):[]);want.add(w);for(let k=0;k<12;k++){const b=[...document.querySelectorAll('#othwho .whochip')].find(b=>b.classList.contains('on')!==want.has(b.dataset.v));if(!b)break;b.click()}}", [i,who])
+        else: pg.locator('.oth-who').nth(i).select_option(who)
+        pg.wait_for_timeout(150)
     def save(): pg.evaluate("document.querySelector('#btns [data-e=save]').click()"); pg.wait_for_timeout(1200)
     def rows(name): return J(pg,"return c.get().txs.filter(x=>!x.deleted&&(x.name||'').includes('%s')).map(x=>[x.kind,x.amount,x.toAcct||'',!!x.splitId])"%name)
     # A: one person, equal, you are included
     open_entry('UT A dinner','1200'); pick(0,'pplana'); save(); r=rows('UT A dinner')
     ok('A: your half is the expense, Ana owes her half %s'%r, sorted(r)==sorted([['expense',600,'',True],['transfer',600,'pplana',True]]))
     # B: three people, equal, you are not part of it
-    pg.wait_for_timeout(1500); open_entry('UT B bill','900'); pg.evaluate("document.querySelector('[data-e=oth-add]').click()"); pg.evaluate("document.querySelector('[data-e=oth-add]').click()"); pg.wait_for_timeout(200)
+    pg.wait_for_timeout(1500); open_entry('UT B bill','900'); pg.evaluate("document.querySelector('[data-e=oth-add]')&&document.querySelector('[data-e=oth-add]').click()"); pg.evaluate("document.querySelector('[data-e=oth-add]')&&document.querySelector('[data-e=oth-add]').click()"); pg.wait_for_timeout(200)
     pick(0,'pplana'); pick(1,'pplben'); pick(2,'pplcy'); pg.evaluate("document.querySelector('.oth-me').click()"); pg.wait_for_timeout(200)
     ok('B: summary says you are not part of it', 'not part of it' in pg.inner_text('#oth-sum') and '300' in pg.inner_text('#oth-sum'))
     save(); r=rows('UT B bill')
     ok('B: three transfers of 300 and no expense %s'%r, sorted(r)==sorted([['transfer',300,'pplana',True],['transfer',300,'pplben',True],['transfer',300,'pplcy',True]]))
     gid=J(pg,"return new Set(c.get().txs.filter(x=>!x.deleted&&(x.name||'').includes('UT B bill')).map(x=>x.splitId)).size"); ok('B: all three share one bill id', gid==1)
     # C: unequal amounts, you included
-    pg.wait_for_timeout(1500); open_entry('UT C bill','1000'); pg.evaluate("document.querySelector('[data-e=oth-add]').click()"); pg.wait_for_timeout(200)
-    pg.evaluate("document.querySelector('[data-e=oth-mode][data-v=amount]').click()"); pg.wait_for_timeout(200)
+    pg.wait_for_timeout(1500); open_entry('UT C bill','1000'); pg.evaluate("document.querySelector('[data-e=oth-add]')&&document.querySelector('[data-e=oth-add]').click()"); pg.wait_for_timeout(200)
+    pg.evaluate("document.querySelector('[data-e=oth-mode][data-v=amount]').click()"); pg.wait_for_timeout(200); pg.evaluate("document.querySelector('[data-e=oth-add]').click()"); pg.wait_for_timeout(200)
     pick(0,'pplana'); pick(1,'pplben'); pg.locator('.oth-n').nth(0).fill('300'); pg.locator('.oth-n').nth(1).fill('200'); pg.wait_for_timeout(150)
     ok('C: summary shows your part 500', '500' in pg.inner_text('#oth-sum'))
     save(); r=rows('UT C bill'); ok('C: expense 500, Ana 300, Ben 200 %s'%r, sorted(r)==sorted([['expense',500,'',True],['transfer',300,'pplana',True],['transfer',200,'pplben',True]]))
     # D: percentages, not included: must add to 100
-    pg.wait_for_timeout(1500); open_entry('UT D bill','1000'); pg.evaluate("document.querySelector('[data-e=oth-add]').click()"); pg.wait_for_timeout(200)
-    pg.evaluate("document.querySelector('[data-e=oth-mode][data-v=pct]').click()"); pg.wait_for_timeout(200)
+    pg.wait_for_timeout(1500); open_entry('UT D bill','1000'); pg.evaluate("document.querySelector('[data-e=oth-add]')&&document.querySelector('[data-e=oth-add]').click()"); pg.wait_for_timeout(200)
+    pg.evaluate("document.querySelector('[data-e=oth-mode][data-v=pct]').click()"); pg.wait_for_timeout(200); pg.evaluate("document.querySelector('[data-e=oth-add]').click()"); pg.wait_for_timeout(200)
     pick(0,'pplana'); pick(1,'pplben'); pg.locator('.oth-n').nth(0).fill('25'); pg.locator('.oth-n').nth(1).fill('25'); pg.evaluate("document.querySelector('.oth-me').click()"); pg.wait_for_timeout(200)
     save(); ok('D: 50 percent in total is refused when you are not part of it', len(rows('UT D bill'))==0 and pg.locator('#err').is_visible())
     pg.locator('.oth-n').nth(0).fill('50'); pg.locator('.oth-n').nth(1).fill('50'); pg.wait_for_timeout(150); save(); r=rows('UT D bill')

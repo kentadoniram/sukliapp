@@ -15,7 +15,7 @@ with sync_playwright() as p:
     pg.evaluate("document.querySelector('[data-ev=edit]').click()"); pg.wait_for_selector('#othrow'); pg.wait_for_timeout(400)
     ok('edit shows Paid for others', pg.locator('#othrow [data-e=oth-on]').count()==1)
     pg.evaluate("document.querySelector('[data-e=oth-on]').click()"); pg.wait_for_timeout(300)
-    pg.evaluate("document.querySelector('.oth-who').value='pa';document.querySelector('.oth-who').dispatchEvent(new Event('change',{bubbles:true}))"); pg.wait_for_timeout(300)
+    pg.evaluate("ids=>{const want=new Set(ids);for(let k=0;k<12;k++){const b=[...document.querySelectorAll('#othwho .whochip')].find(b=>b.classList.contains('on')!==want.has(b.dataset.v));if(!b)break;b.click()}}", ['pa']); pg.wait_for_timeout(300)
     pg.evaluate("document.querySelector('#entry form, form').requestSubmit()"); pg.wait_for_timeout(800)
     r=pg.evaluate("(async()=>{const c=await import('/js/core.js');const t=c.get().txs.filter(x=>!x.deleted);return t.map(x=>[x.name,x.amount,!!x.lent])})()")
     print(r)

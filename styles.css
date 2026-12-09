@@ -4528,3 +4528,18 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 
 /* Platform > Performance card: the next section draws the line between them, so the Performance section has none of its own (one divider, not two) */
 .platcard .pc-sec.perf { border-bottom: 0; }
+
+/* Entry: Whole Bill puts Discount and Tax side by side; Split Equally picks people with chips; All Tags sheet; shop currency button; Amount and Hide amounts on one row */
+.wbtog { display: flex; gap: var(--sp-2); flex-wrap: wrap; justify-content: flex-end; }
+.wbcols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); align-items: start; }
+.wbcols:has(.wbcol:only-child) { grid-template-columns: minmax(0, 1fr); }
+.wbcol input { height: var(--h-42); box-sizing: border-box; border-radius: var(--r-ctl); min-width: 0; width: 100%; }
+.wbcol .segm, .wbcol .t1seg { margin: 0; }
+.othwho { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.whochip { display: inline-flex; align-items: center; gap: var(--sp-2); }
+.whochip .pdot { display: inline-grid; place-items: center; width: var(--box-20); height: var(--box-20); border-radius: var(--r-pill); background: var(--rule); color: var(--ink2); font-style: normal; font-size: var(--fz-12); font-weight: 700; }
+.whochip.on .pdot { background: var(--accent); color: var(--on-color); }
+.othcount { display: block; }
+.taglist { max-height: 55vh; overflow-y: auto; align-content: flex-start; }
+.shopcurbtn { width: 100%; justify-content: space-between; min-height: var(--h-42); }
+.amtlabel { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-2); }

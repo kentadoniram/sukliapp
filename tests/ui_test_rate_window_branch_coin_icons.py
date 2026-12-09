@@ -34,7 +34,7 @@ with sync_playwright() as p:
     ok('merchant suggested, branch = the one used last (%s)'%txt.replace('\n',' '), 'Station' in txt and 'used last' in txt)
     # Paid for others boxes
     pg.fill('#f-amount','500'); pg.wait_for_timeout(300)
-    pg.evaluate("document.querySelector('[data-e=oth-on]').click()"); pg.wait_for_timeout(300); pg.evaluate("document.querySelector('[data-e=oth-add]').click()"); pg.wait_for_timeout(300)
+    pg.evaluate("document.querySelector('[data-e=oth-on]').click()"); pg.wait_for_timeout(300)
     pg.evaluate("document.querySelector('[data-e=oth-mode][data-v=amount]').click()"); pg.wait_for_selector('.oth-n',state='attached'); h=pg.evaluate("Math.round(document.querySelector('.oth-n').getBoundingClientRect().height)")
     ok('person and amount boxes are smaller (%spx)'%h, 0<h<=50)
     ok('no page errors %s'%errs[:1], not errs)

@@ -22,7 +22,7 @@ with sync_playwright() as p:
     # Paid for Others: the picker offers adding a person
     pg.goto('http://localhost:8123/#/home'); pg.wait_for_timeout(500)
     pg.click('[data-act=add]'); pg.wait_for_selector('#entry'); pg.fill('#f-amount','1000'); pg.click('[data-e=oth-on]'); pg.wait_for_timeout(400)
-    pg.click('.othrow .pkbtn'); pg.wait_for_timeout(300)
+    pg.click('[data-e=oth-mode][data-v=amount]'); pg.wait_for_timeout(200); pg.click('.othrow .pkbtn'); pg.wait_for_timeout(300)
     ok('Paid for Others offers Add a new person', 'Add a new person' in pg.inner_text('body'))
     pg.evaluate("[...document.querySelectorAll('.scrim')].pop().querySelector('[data-close]').click()"); pg.wait_for_timeout(300)
     # calculator window has no Save buttons and hands the answer back

@@ -45,7 +45,7 @@ export const DEFAULT_FAVS = ['PHP', 'JPY', 'USD', 'USDT'];
 export const favCurs = () => { const f = get().settings.favCurs; return Array.isArray(f) && f.length ? f : DEFAULT_FAVS; };
 export function addFav(c) { commit((d) => { const f = [...(Array.isArray(d.settings.favCurs) && d.settings.favCurs.length ? d.settings.favCurs : DEFAULT_FAVS)]; if (!f.includes(c)) f.push(c); d.settings.favCurs = f; }); }
 
-export function openCurrencyPicker(onPick, { title = 'Choose a currency', keep = true } = {}) {
+export function openCurrencyPicker(onPick, { title = 'Choose a currency', keep = true, fiatFirst = false } = {}) {
   const s = sheet(`<input type="search" id="curq" class="search" data-noclear="1" placeholder="Search currency or country: peso, Japan, THB, bitcoin…" autocomplete="off" autofocus><div id="curlist" class="curlist"></div>`, { title });
   const list = s.el.querySelector('#curlist');
   const row = (c) => `${button({ html: `<i class="badge sm coinbadge">${isCoin(c) ? coinIcon(c) : fiatIcon(c)}</i><span class="rmain"><strong>${c}</strong><small>${esc(curName(c))}${regionName(c) ? ' · ' + esc(regionName(c)) : ''}</small></span>`, kind: 'plain', cls: 'row cur', attr: { 'data-c': c } })}`;
@@ -53,11 +53,13 @@ export function openCurrencyPicker(onPick, { title = 'Choose a currency', keep =
     q = q.trim().toLowerCase();
     const favs = favCurs();
     const match = (c) => !q || `${c} ${curName(c)} ${countryOf(c)}`.toLowerCase().includes(q);
-    const f = favs.filter(match), rest = allCurrencies().filter((c) => !favs.includes(c) && match(c));
+    const byKind = (a, b) => (fiatFirst ? isCoin(a) - isCoin(b) : 0);   // fiatFirst: money currencies before coins, the order inside each kept
+    const f = favs.filter(match).sort(byKind), rest = allCurrencies().filter((c) => !favs.includes(c) && match(c)).sort(byKind);
     const letters = [...new Set(rest.map((c) => c[0]))];
+    const sect = (list) => (fiatFirst && !q ? [['Fiat currencies', list.filter((c) => !isCoin(c))], ['Crypto', list.filter(isCoin)]].filter(([, l]) => l.length).map(([h, l]) => `<h3>${h}</h3>${[...new Set(l.map((c) => c[0]))].map((L) => `<h4 class="letter">${L}</h4><div class="rows plain">${l.filter((c) => c[0] === L).map(row).join('')}</div>`).join('')}`).join('') : null);
     const others = q
       ? (rest.length ? `<h3>Matches</h3><div class="rows plain">${rest.map(row).join('')}</div>` : '')
-      : `<h3>Others</h3>${letters.map((L) => `<h4 class="letter">${L}</h4><div class="rows plain">${rest.filter((c) => c[0] === L).map(row).join('')}</div>`).join('')}`;
+      : sect(rest) || `<h3>Others</h3>${letters.map((L) => `<h4 class="letter">${L}</h4><div class="rows plain">${rest.filter((c) => c[0] === L).map(row).join('')}</div>`).join('')}`;
     list.innerHTML = (f.length ? `<h3>${q ? 'Quick list matches' : 'Quick list'}</h3><div class="rows plain">${f.map(row).join('')}</div>` : '') + others +
       (!f.length && !rest.length ? (/^[A-Za-z0-9]{2,10}$/.test(q) ? `${button({ html: `<i class="badge sm">+</i><span class="rmain"><strong>Add ${esc(q.toUpperCase())}</strong><small>Use it as your own currency or coin</small></span>`, kind: 'plain', cls: 'row cur', attr: { 'data-new': q.toUpperCase() } })}<p class="hint">Not in the list. Add it as your own coin or currency.</p>` : '<p class="empty">Nothing matches. Try the currency name, its code or the country.</p>') : '');
   };

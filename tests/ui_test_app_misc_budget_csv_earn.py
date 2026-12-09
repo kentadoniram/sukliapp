@@ -194,7 +194,7 @@ def part4(p,b,ctx,pg,errs):
     rows=pg.evaluate("[...document.querySelectorAll('.cnt')].map(r=>[r.querySelector('.cnt-g').value,r.querySelector('.cnt-n').value])")
     ok('counts filled by guess %s'%rows, ['drinks','1'] in rows and ['snacks','2'] in rows and ['household','1'] in rows and ['','1'] in rows)
     pg.evaluate("(()=>{const s=[...document.querySelectorAll('.cnt-g')].find(x=>!x.value); s.value='other'; s.dispatchEvent(new Event('change',{bubbles:true}));})()")
-    pg.fill('#f-amount','640'); pg.click('#btns .btn'); pg.wait_for_timeout(800)
+    pg.fill('#f-amount','640'); pg.evaluate("document.querySelector('[data-e=counts-done]')&&document.querySelector('[data-e=counts-done]').click()"); pg.click('#btns .btn'); pg.wait_for_timeout(800)
     t=pg.evaluate("(async()=>{const m=await import('/js/core.js');const t=m.get().txs.filter(x=>!x.deleted&&x.name&&x.name.startsWith('coke'))[0];return t&&[t.counts,t.parts,t.name]})()")
     ok('saved counts and parts, name kept as typed: %s'%t, t and t[2]=='coke, 2 onigiri, tissue, mystery thing' and len(t[1])==4 and {'g':'snacks','n':2} in t[0])
     # a place name with a comma can be dismissed
