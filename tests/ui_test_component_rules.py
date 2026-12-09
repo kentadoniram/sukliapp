@@ -126,7 +126,10 @@ def _sels(t):
     return c
 _cd=_sels(open('design.css').read()); _cs=_sels(open('styles.css').read())
 _rep=sum(1 for v in _cs.values() if v>1)+sum(1 for v in _cd.values() if v>1); _both=len(set(_cd)&set(_cs))
-ok('selectors written more than once: %d (limit 92); in both files: %d (limit 10)'%(_rep,_both), _rep<=92 and _both<=10)
+ok('selectors written more than once: %d (limit 16); in both files: %d (limit 1)'%(_rep,_both), _rep<=16 and _both<=1)
+# v16.96: no comment in the style sheets is a version tag any more (history lives in the README)
+_vt=len(re.findall(r'/\*\s*v16\.\d+',open('styles.css').read()+open('design.css').read()))
+ok('v16.N version comments in styles.css and design.css: %d (limit 0)'%_vt, _vt==0)
 # 3. the helpers produce the classes the CSS expects
 with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_context(service_workers='block').new_page(); errs=[]
