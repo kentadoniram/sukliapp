@@ -1365,7 +1365,7 @@ export function openEntry(opts = {}) {
       if (shopMode() && items.length) {   // typed in shop money: each part becomes its share of what the card posted
         const sp = shopParts(amount), kept = f.items.filter((i) => i.n.trim() || num(i.amt)); let j = 0;
         if (sp.own) {
-          items = items.map((o, ix) => { const it = kept[ix], sa = o.amt; const so = { u: num(it.amt) || 0, q: it.q > 0 ? it.q : 1, ...(discOf(it) > 0 ? { dm: it.disc.mode, dv: num(it.disc.v) || 0 } : {}), ...(it.tx && it.tx.on && num(it.tx.v) > 0 ? { tp: num(it.tx.v) } : {}) }; return { n: o.n, amt: sp.own[j++], cat: o.cat, sp: sa, so }; });
+          items = items.filter((o) => !o.wd && !o.tax).map((o, ix) => { const it = kept[ix], sa = o.amt;   /* the Discount and Tax lines are rebuilt below from their shares */ const so = { u: num(it.amt) || 0, q: it.q > 0 ? it.q : 1, ...(discOf(it) > 0 ? { dm: it.disc.mode, dv: num(it.disc.v) || 0 } : {}), ...(it.tx && it.tx.on && num(it.tx.v) > 0 ? { tp: num(it.tx.v) } : {}) }; return { n: o.n, amt: sp.own[j++], cat: o.cat, sp: sa, so }; });
           items = [...items, ...(sp.hasWd ? [{ n: 'Discount', amt: sp.own[j++], cat: '', wd: true, dm: f.wd.mode, dv: num(f.wd.v) || 0, sp: -wdOf() }] : []), ...(sp.hasTx ? [{ n: 'Tax', amt: sp.own[j++], cat: '', tax: true, ...(taxOf() > 0 ? { tm: f.tax.mode, tv: num(f.tax.v) || 0 } : {}), ...(ownTaxSum() > 0 ? { pi: true } : {}), sp: Math.round((taxOf() + ownTaxSum()) * kOf()) / kOf() }] : [])];
         }
       }
