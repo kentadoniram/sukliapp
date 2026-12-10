@@ -90,6 +90,7 @@ def selftest():
            ('tradecalc.js', "p.cost += x.valueHome + fee; addPaid(p, x.paidCur, x.paidAmt); }   // the buying", "p.cost += x.valueHome; addPaid(p, x.paidCur, x.paidAmt); }   // the buying", 'integration/roundtrip_and_trades.mjs', 'buying fee left out of the cost'),
            ('finance.js', "assets = sum(items.filter((i) => i.base > 0).map((i) => i.base));", "assets = sum(items.filter((i) => i.base > 0).map((i) => i.base)) * 1.01;", 'integration/ledger_integrity.mjs', 'net worth overstated by 1 percent'),
            ('finance.js', "net: assets - debts", "net: assets - debts + 5000", 'regression/golden_numbers.mjs', 'net worth off by 5,000 (golden figure moves)'),
+           ('earn.js', "if (esig() !== sig0 || made.subs + made.hours + made.days !== m0) stamp(a);", "stamp(a);", 'integration/idempotency.mjs', 'Earn rewrites (re-stamps) the account on every call'),
            ('sukliCsv.js', "const stats = { added: 0,", "const stats = { added: 0, /*mut*/", None, None)]
     for fn, old, new, script, why in MUT:
         if script is None: continue

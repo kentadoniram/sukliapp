@@ -168,12 +168,14 @@ node tests/alloc-test.mjs
 
 | Suite | Script | Checks |
 |---|---|---|
-| integration | `ledger_integrity.mjs`, `roundtrip_and_trades.mjs`, `interest_audit.mjs`, `summary_audit.mjs` | Every balance, history and net worth re-derived with plain loops; money conserved by transfers; export / import round trips; seeded random buy / sell sequences obey average-cost identities; interest recomputed independently |
+| integration | `ledger_integrity.mjs`, `roundtrip_and_trades.mjs`, `interest_audit.mjs`, `summary_audit.mjs`, `idempotency.mjs` | Every balance, history and net worth re-derived with plain loops; money conserved by transfers; export / import round trips; seeded random buy / sell sequences obey average-cost identities; interest recomputed independently |
 | system | `sys_static.mjs`, `sys_every_screen.py` | Imports resolve and are exported; cache lists every module; version and cache name agree; every screen opens in Theme 1 / dark / Legacy / 320 px with biggest text / Simple / tablet / empty app, with no script errors, 404s, `NaN` / `undefined` text or sideways scroll |
-| e2e | `e2e_money_workflows.py` | Add / edit / delete / restore / undo with balances checked by hand; buy and sell through the Trade form; wipe and restore a backup; CSV export into a fresh app |
+| e2e | `e2e_money_workflows.py`, `e2e_idempotency.py` | Add / edit / delete / restore / undo with balances checked by hand; buy and sell through the Trade form; wipe and restore a backup; CSV export into a fresh app |
 | regression | `golden_numbers.mjs` + `golden.json` | Key figures from the sample CSV; `--full` also re-runs all of `tests/`; `--update-golden` after you have verified a change |
 | performance | `perf_node.mjs`, `perf_browser.py`, `perf_budget.json` | Heavy calculations at 3,000 and 20,000 entries; cold load, import, screen draw, scroll freezes, memory. Budgets are about 10x the sandbox measurements |
 | selftest | `run_qa.py selftest` | Breaks a temporary copy of the app on purpose to prove the checks can fail |
+
+Idempotency (`idempotency.mjs`, frozen clock, 31 checks; `e2e_idempotency.py`, 10 checks) proves that doing a migration, repair, import, merge, restore, restart or Save twice has the same effect as doing it once.
 
 QA does not cover real-device behaviour (iOS keyboard, camera, location, notifications, Google sign-in, live rates, map tiles) or whether a number is right for real money beyond what is re-derived. Use it now and then and before a big release; use `tests/` while building.
 

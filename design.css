@@ -485,6 +485,10 @@ li.ohr,
 .pv-bg-black .pv-card { background: var(--bg-black-sheet); border-color: var(--bg-black-rule); }
 
 .pv-type { font-size: var(--fz-18); color: var(--ink); line-height: 1.2; }
+.pv-lh-auto, .pv-lh-tight, .pv-lh-airy { font-size: var(--fz-12); }
+.pv-lh-auto { line-height: 1.4; }
+.pv-lh-tight { line-height: 1.15; }
+.pv-lh-airy { line-height: 1.7; }
 
 .pvf-auto, .pvf-rounded { font-family: "Nunito", ui-sans-serif, system-ui, sans-serif; }
 

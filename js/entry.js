@@ -1296,6 +1296,7 @@ export function openEntry(opts = {}) {
     if (!pa || !ma || !personLike(pa) || pa.cur === ma.cur) return null;
     return { pa, ma, pk, sib: siblingsOf(get(), pa).find((b) => b.cur === ma.cur) };
   }
+  let saved = false;
   function save(again) {
     const pf = personCurFix();
     if (pf) {
@@ -1417,6 +1418,8 @@ export function openEntry(opts = {}) {
     const cbId = existing && existing.cashback ? existing.cashback.id : uid();
     if (cbAmt > 0) rec.cashback = { mode: f.cb.mode, v: num(f.cb.v) || 0, id: cbId }; else rec.cashback = null;
     let savedAs; const alertsBefore = budgetAlerts(get(), rec.date.slice(0, 7));
+    if (saved) return;   // 16.100: a second tap on Save in the same moment (or a retry) must not write the entry again
+    saved = true;
     commit((d) => {
       if (rec.reimb) rememberCompany(d, rec.reimb.co);
       if (fee) {

@@ -161,6 +161,7 @@ export function runEarn(db, now = Date.now()) {
   for (const a of db.accounts) {
     if (!isEarnOn(a)) continue;
     const c = cfgOf(a), log = logOf(db, a.id), E = a.earn, off = tzOf(db, a);
+    const esig = () => JSON.stringify({ ...E, lastSlot: 0 }), sig0 = esig(), m0 = made.subs + made.hours + made.days;   // lastSlot moves on every call; it alone is no reason to rewrite the account
     if (E.lastHour == null) { E.lastHour = floorHour(now); E.trackFrom = E.trackFrom || now; }
     if (E.lastSlot == null) E.lastSlot = now;
     // 1. automatic subscriptions at the chosen UTC+8 times (the real slot time is used, even if the app was closed then)
@@ -210,7 +211,7 @@ export function runEarn(db, now = Date.now()) {
       for (const t of db.txs) if (!t.deleted && t.earnAcct === a.id && t.earnDay >= redone.dayFrom && !have.has(t.earnDay)) { t.deleted = true; t.earnGone = true; stamp(t); made.days++; }
     }
     log.days.sort((p, q) => (p.day < q.day ? 1 : -1));
-    stamp(a);
+    if (esig() !== sig0 || made.subs + made.hours + made.days !== m0) stamp(a);   // 16.100: only when something changed, so asking again a minute later does not make every device upload the account again
   }
   return made;
 }
