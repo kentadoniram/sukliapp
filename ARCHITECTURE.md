@@ -115,6 +115,7 @@ All run locally and are suggestions only; none changes a saved entry, category o
 | Model | Files | Screen |
 |---|---|---|
 | Category guesser (words learned from your history) | `predict.js` | New Entry |
+| Category guess by meaning, basket and name hints (word list, history first) | `semcat.js` | New Entry |
 | Category spending estimate (counts by group plus totals, bootstrap ranges) | `catsolve.js`, `spendgroups.js` | Count by Group (13.20), Spending by group |
 | Habit learning (home currency, daily baseline, trip and event windows) | `habits.js`, `trips.js`, `dailyneeds.js` | Trips and Events (13.23), Daily Needs on Budget, Home usual |
 | Unusual spending, Worth Knowing, Quick Question | `unusual.js`, `worth.js`, `quick.js` | Home, bell |
@@ -168,7 +169,7 @@ node tests/alloc-test.mjs
 
 | Suite | Script | Checks |
 |---|---|---|
-| integration | `ledger_integrity.mjs`, `roundtrip_and_trades.mjs`, `interest_audit.mjs`, `summary_audit.mjs`, `idempotency.mjs` | Every balance, history and net worth re-derived with plain loops; money conserved by transfers; export / import round trips; seeded random buy / sell sequences obey average-cost identities; interest recomputed independently |
+| integration | `ledger_integrity.mjs`, `roundtrip_and_trades.mjs`, `interest_audit.mjs`, `summary_audit.mjs`, `idempotency.mjs`, `semcat.mjs` | Every balance, history and net worth re-derived with plain loops; money conserved by transfers; export / import round trips; seeded random buy / sell sequences obey average-cost identities; interest recomputed independently |
 | system | `sys_static.mjs`, `sys_every_screen.py` | Imports resolve and are exported; cache lists every module; version and cache name agree; every screen opens in Theme 1 / dark / Legacy / 320 px with biggest text / Simple / tablet / empty app, with no script errors, 404s, `NaN` / `undefined` text or sideways scroll |
 | e2e | `e2e_money_workflows.py`, `e2e_idempotency.py` | Add / edit / delete / restore / undo with balances checked by hand; buy and sell through the Trade form; wipe and restore a backup; CSV export into a fresh app |
 | regression | `golden_numbers.mjs` + `golden.json` | Key figures from the sample CSV; `--full` also re-runs all of `tests/`; `--update-golden` after you have verified a change |

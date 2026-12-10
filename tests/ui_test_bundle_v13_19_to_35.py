@@ -93,9 +93,8 @@ def part2(p,b,ctx,pg,errs):
         pg.evaluate("document.querySelector('[data-act=add]').click()"); pg.wait_for_selector('#entry'); pg.wait_for_timeout(500)
         pg.fill('#f-what',name); pg.fill('#f-amount',amt); pg.evaluate("document.querySelector('[data-e=oth-on]').click()"); pg.wait_for_timeout(300)
     def pick(i,who):
-        if pg.locator('#othwho').count():   # Split Equally picks people with chips: the first pick starts a new set, later ones add to it
-            pg.evaluate("([i,w])=>{const want=new Set(i?[...document.querySelectorAll('#othwho .whochip.on')].map(b=>b.dataset.v):[]);want.add(w);for(let k=0;k<12;k++){const b=[...document.querySelectorAll('#othwho .whochip')].find(b=>b.classList.contains('on')!==want.has(b.dataset.v));if(!b)break;b.click()}}", [i,who])
-        else: pg.locator('.oth-who').nth(i).select_option(who)
+        while pg.locator('.oth-who').count()<=i: pg.click('[data-e=oth-add]'); pg.wait_for_timeout(150)   # v16.101: every mode uses person drop-downs
+        pg.locator('.oth-who').nth(i).select_option(who)
         pg.wait_for_timeout(150)
     def save(): pg.evaluate("document.querySelector('#btns [data-e=save]').click()"); pg.wait_for_timeout(1200)
     def rows(name): return J(pg,"return c.get().txs.filter(x=>!x.deleted&&(x.name||'').includes('%s')).map(x=>[x.kind,x.amount,x.toAcct||'',!!x.splitId])"%name)

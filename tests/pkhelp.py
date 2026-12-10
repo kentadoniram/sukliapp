@@ -81,3 +81,13 @@ def acc_side(pg, side='liabs'):
     """v16.20: Accounts shows Assets or Liabilities, one at a time. Switch to the side the test needs."""
     if pg.locator(f'[data-act=accside][data-v={side}]').count() and pg.locator(f'[data-act=accside][data-v={side}][aria-pressed=true]').count() == 0:
         pg.click(f'[data-act=accside][data-v={side}]'); pg.wait_for_timeout(300)
+
+
+def pick_people(pg, ids):
+    """Paid for Others: choose people in the drop-down rows (v16.101): add rows until there is one per person, then pick each."""
+    ids = list(ids)
+    for _ in range(12):
+        if pg.locator('select.oth-who').count() >= len(ids): break
+        pg.click('[data-e=oth-add]'); pg.wait_for_timeout(150)
+    for i, v in enumerate(ids):
+        pg.evaluate("([i,v])=>{const s=document.querySelectorAll('select.oth-who')[i];s.value=v;s.dispatchEvent(new Event('change',{bubbles:true}))}", [i, v]); pg.wait_for_timeout(200)   # the native select is hidden behind the picker button

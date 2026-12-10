@@ -31,7 +31,7 @@ with sync_playwright() as p:
     pg.fill('#f-what','Team Lunch'); pg.evaluate("(()=>{const e=document.querySelector('#f-acct');e.value='wu';e.dispatchEvent(new Event('change',{bubbles:true}))})()"); pg.wait_for_timeout(300); pg.fill('#f-amount','10.16'); pg.wait_for_timeout(300)
     pg.evaluate("(()=>{const e=document.querySelector('#f-peso');e.value='630';e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))})()"); pg.wait_for_timeout(300)
     pg.evaluate("document.querySelector('[data-e=oth-on]').click()"); pg.wait_for_timeout(200)
-    pg.evaluate("ids=>{const want=new Set(ids);for(let k=0;k<12;k++){const b=[...document.querySelectorAll('#othwho .whochip')].find(b=>b.classList.contains('on')!==want.has(b.dataset.v));if(!b)break;b.click()}}", ['pa','pb']); pg.wait_for_timeout(200)
+    pkhelp.pick_people(pg, ['pa','pb']); pg.wait_for_timeout(200)
     pg.evaluate("document.querySelector('#btns [data-e=save]').click()"); pg.wait_for_timeout(1200)
     m=J("return c.get().txs.filter(t=>!t.deleted&&t.splitId).map(t=>[t.id,t.kind,t.amount,+t.hfx.toFixed(4)])"); ok('bill saved with one rate on every part %s'%m, len(m)==3 and all(abs(x[3]-62.0079)<0.001 for x in m))
     lent=[x for x in m if x[1]=='transfer'][0][0]

@@ -4,7 +4,7 @@ A private money tracker that runs entirely in the browser. Your data stays on yo
 
 Plain HTML, CSS and ES modules. No build step, no framework, no dependencies to install.
 
-**Current version:** 16.100 (see `js/version.js`). Home currency is set in Settings (ledger currency PHP).
+**Current version:** 16.101 (see `js/version.js`). Home currency is set in Settings (ledger currency PHP).
 
 ## Documents
 
@@ -75,6 +75,7 @@ Needs node and python3 with Playwright (Chromium). Details are in `ARCHITECTURE.
 
 ## Latest changes
 
+- **16.101**: Paid for Others uses person dropdowns again (with Add a new person) in every mode. Smarter category guess: besides your history, a built-in English word list (things, dishes, shops, brands, bills) is matched to your own categories and the time of day picks Lunch or Dinner for a plain meal; on names never seen before the right category went from 26 % to 46 % in the test on the sample data. "What is it?": a list such as milk, eggs, bread offers to become separate items, a supermarket offers the Items window, and typing a few letters suggests common names.
 - **16.100**: Earn no longer rewrites the account on every minute tick (less cloud-sync churn); double-tapping Save makes one entry, not two; new idempotency tests (running a migration, repair, import, merge, restore or restart twice equals once); style guide previews lose their inline font sizes.
 - **16.99**: more coin logos (84 added) and a tidier ticker badge for coins without one; Home to Investments keeps the tab (Calendar to Calendar, Accounts to Accounts); Recent transactions filter is now a row of tabs with counts; less space under the Update price row; Trips and Events are separate cards under year headings; Nunito licence added.
 - **16.98**: fixed "Unable to Save Entry" when a shop-price split into items had a whole-bill Discount or Tax.

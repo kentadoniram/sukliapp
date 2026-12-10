@@ -38,12 +38,11 @@ with sync_playwright() as p:
     # 4 split equally chips
     opn(); pg.fill('#f-amount','900')
     pg.evaluate("async()=>{const c=await import('/js/core.js');c.commit(d=>{for(const n of ['Ana','Ben','Cora'])d.accounts.push(c.stamp({id:'o-'+n,name:n,cur:'PHP',type:'owed',open:0,include:true,archived:false}))})}")
-    pg.click('#othrow [data-e=oth-on]'); pg.wait_for_selector('#othwho .whochip'); 
-    ok('Split Equally shows people as chips', pg.locator('#othwho .whochip').count()>=3 and pg.locator('select.oth-who').count()==0)
-    for nm in ('Ana','Ben'):
-        if 'on' not in (pg.locator('#othwho .whochip', has_text=nm).get_attribute('class') or '').split(): pg.locator('#othwho .whochip', has_text=nm).click(); pg.wait_for_timeout(150)
-    for nm in ('Cora',):
-        if 'on' in (pg.locator('#othwho .whochip', has_text=nm).get_attribute('class') or '').split(): pg.locator('#othwho .whochip', has_text=nm).click(); pg.wait_for_timeout(150)
+    pg.click('#othrow [data-e=oth-on]'); pg.wait_for_selector('select.oth-who')
+    ok('Split Equally uses person dropdowns (v16.100)', pg.locator('select.oth-who').count()>=1 and pg.locator('#othwho').count()==0)
+    pg.locator('select.oth-who').first.select_option('o-Ana'); pg.wait_for_timeout(200)
+    pg.click('#othbox [data-e=oth-add]'); pg.wait_for_timeout(200); pg.locator('select.oth-who').nth(1).select_option('o-Ben'); pg.wait_for_timeout(200)
+    ok('a drop-down offers Add a new person', 'Add a new person' in pg.locator('select.oth-who').first.inner_html() or pg.locator('select.oth-who').first.locator('option[value=__new]').count()==1)
     ok('two picked: three equal shares with me', '3 ways' in pg.inner_text('.othcount'), pg.inner_text('.othcount'))
     ok('line shows 300 each', pg.inner_text('#othsumline').count('300')>=1 or '300' in pg.inner_text('#oth-sum'), pg.inner_text('#oth-sum'))
     pg.click('#othbox [data-e=oth-mode][data-v=amount]'); pg.wait_for_timeout(200)

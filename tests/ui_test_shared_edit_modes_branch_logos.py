@@ -24,11 +24,11 @@ with sync_playwright() as p:
     pg.evaluate("document.querySelector('[data-b=Tsukagoshi]').click()"); pg.wait_for_timeout(300)
     # paid for others: choosing the same person again removes the earlier line
     pg.evaluate("document.querySelector('[data-e=oth-on]').click()"); pg.wait_for_timeout(200)
-    pg.evaluate("ids=>{const want=new Set(ids);for(let k=0;k<12;k++){const b=[...document.querySelectorAll('#othwho .whochip')].find(b=>b.classList.contains('on')!==want.has(b.dataset.v));if(!b)break;b.click()}}", ['pa']); pg.wait_for_timeout(400)
+    pkhelp.pick_people(pg, ['pa']); pg.wait_for_timeout(400)
     pg.click('[data-e=oth-mode][data-v=amount]'); pg.click('[data-e=oth-add]'); pg.wait_for_timeout(200)
     o2=pg.evaluate("[...document.querySelectorAll('.oth-who')[1].options].map(o=>o.value)")
     ok('a person already chosen is not offered again %s'%o2, 'pa' not in o2 and 'pb' in o2)
-    pg.click('[data-e=oth-mode][data-v=equal]'); pg.wait_for_timeout(200); pg.evaluate("ids=>{const want=new Set(ids);for(let k=0;k<12;k++){const b=[...document.querySelectorAll('#othwho .whochip')].find(b=>b.classList.contains('on')!==want.has(b.dataset.v));if(!b)break;b.click()}}", ['pa','pb']); pg.wait_for_timeout(300)
+    pg.click('[data-e=oth-mode][data-v=equal]'); pg.wait_for_timeout(200); pkhelp.pick_people(pg, ['pa','pb']); pg.wait_for_timeout(300)
     pg.evaluate("document.querySelector('#btns [data-e=save]').click()"); pg.wait_for_timeout(1200)
     parts=J("return c.get().txs.filter(t=>!t.deleted&&t.splitId).map(t=>[t.kind,t.merchant,t.branch])")
     parts=pg.evaluate("(async()=>{const c=await import('/js/core.js');return c.get().txs.filter(t=>!t.deleted&&t.splitId).map(t=>[t.kind,t.merchant||'',t.branch||''])})()")

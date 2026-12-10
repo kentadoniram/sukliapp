@@ -15,7 +15,7 @@ with sync_playwright() as p:
     pg.evaluate("(()=>{const e=document.querySelector('#f-peso');e.value='630';e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))})()"); pg.wait_for_timeout(300)
     pg.evaluate("document.querySelector('[data-e=oth-on]').click()"); pg.wait_for_timeout(300)
     pg.wait_for_timeout(200)
-    pg.evaluate("ids=>{const want=new Set(ids);for(let k=0;k<12;k++){const b=[...document.querySelectorAll('#othwho .whochip')].find(b=>b.classList.contains('on')!==want.has(b.dataset.v));if(!b)break;b.click()}}", ['pa','pb']); pg.wait_for_timeout(200)
+    pkhelp.pick_people(pg, ['pa','pb']); pg.wait_for_timeout(200)
     pg.evaluate("document.querySelector('#btns [data-e=save]').click()"); pg.wait_for_timeout(1500)
     r=J("return c.get().txs.filter(x=>!x.deleted&&x.name==='Dinner'||(x.name||'').startsWith('Paid for')&&x.name.includes('Dinner')).map(x=>[x.kind,x.amount,x.toAmount||null,+(x.fx/c.homeRate(c.get(),x.date)).toFixed(4)])")
     tr=[x for x in r if x[2]]

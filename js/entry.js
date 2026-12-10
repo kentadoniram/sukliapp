@@ -32,6 +32,7 @@ import { budgetAlerts, newAlertsSince } from './budgetsetup.js';
 import { guessLabel, transferLabel } from './label.js';
 import { parseRoute, routeName, routeStats, suggestTrips, rankRouteNames, isTransportCat, transportWord, modeOf, tripLabel, bareMode } from './route.js';
 import { buildModel, predict, suggest, lookup, catCandidates, byAmount, recentNames } from './predict.js';
+import { predictSmart, basketOf, nameHints } from './semcat.js';
 import { evalExpr, isExpr, tidy } from './calc.js';
 import { openCalculator } from './calcwin.js';
 import { predictFee, safetyCheck, typeGroupName, typeGroupOrder, transferHints } from './finance.js';
@@ -686,9 +687,9 @@ export function openEntry(opts = {}) {
     if (!f.othOpen) return sumRow;
     return sumRow + popBox({ fresh: !$f('othbox'), title: 'Paid for Others', hint: 'Their parts are not your spending. Each waits under Owed to You until that person pays you back.', done: { e: 'oth-done' }, remove: { label: 'Remove', e: 'oth-off' }, cls: 'items othbox', id: 'othbox', body: `
       <div class="chips othmode">${[['equal', 'Split Equally'], ['amount', 'Set Each Amount'], ['pct', 'Percentages']].map(([k, l]) => `${button({ html: `${l}`, kind: 'chip', cls: `${mode === k ? 'on' : ''}`, e: 'oth-mode', attr: { 'data-v': k } })}`).join('')}</div>
-      ${mode === 'equal' ? `<div class="chips othwho" id="othwho" aria-label="Who did you pay for">${ppl.map((x) => button({ html: `<i class="pdot">${esc((x.name || '?').trim().slice(0, 1).toUpperCase())}</i>${esc(x.name)}`, kind: 'chip', cls: 'whochip', on: o.rows.some((r) => r.who === x.id), pressed: o.rows.some((r) => r.who === x.id), e: 'oth-pick', attr: { 'data-v': x.id } })).join('')}${button({ label: '+ New person', kind: 'chip', e: 'oth-newp' })}</div>
-      <small class="muted othcount">${nP ? `${nP + (o.me ? 1 : 0)} ways: ${o.me ? 'you and ' : ''}${nP} ${nP === 1 ? 'person' : 'people'}, the same share each` : 'Tap each person you paid for.'}</small>` : `<div id="othrows">${o.rows.map((r, i) => `<div class="cnt othrow" data-i="${i}"><select class="oth-who" aria-label="Who owes you"><option value="">Choose a person</option>${ppl.filter((x) => x.id === r.who || !o.rows.some((q, j) => j !== i && q.who === x.id)).map((x) => `<option value="${x.id}" ${r.who === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}<option value="__new">+ Add a new person</option></select>${mode === 'equal' ? '' : `<div class="inamt othamt"><input class="oth-n" data-noclear="1" inputmode="decimal" placeholder="${ph}" value="${esc(r.v || '')}" aria-label="${mode === 'pct' ? 'Percent they owe, you can type a sum' : 'Amount they owe, you can type a sum like 120+45'}">${button({ label: '=', kind: 'plain', cls: 'calcin', e: 'oth-calc', aria: 'Calculator: type a sum such as 120+45, then tap =', title: 'Calculator', attr: { 'data-v': i } })}</div>`}${o.rows.length > 1 ? `${button({ html: `${ic('x')}`, kind: 'plain', cls: 'iconbtn', e: 'oth-del', aria: 'Remove person', attr: { 'data-v': i } })}` : ''}</div>`).join('')}</div>
-      <div class="itemfoot">${button({ label: '+ Add another person', kind: 'link', e: 'oth-add' })}</div>`}
+      <div id="othrows">${o.rows.map((r, i) => `<div class="cnt othrow" data-i="${i}"><select class="oth-who" aria-label="Who owes you"><option value="">Choose a person</option>${ppl.filter((x) => x.id === r.who || !o.rows.some((q, j) => j !== i && q.who === x.id)).map((x) => `<option value="${x.id}" ${r.who === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}<option value="__new">+ Add a new person</option></select>${mode === 'equal' ? '' : `<div class="inamt othamt"><input class="oth-n" data-noclear="1" inputmode="decimal" placeholder="${ph}" value="${esc(r.v || '')}" aria-label="${mode === 'pct' ? 'Percent they owe, you can type a sum' : 'Amount they owe, you can type a sum like 120+45'}">${button({ label: '=', kind: 'plain', cls: 'calcin', e: 'oth-calc', aria: 'Calculator: type a sum such as 120+45, then tap =', title: 'Calculator', attr: { 'data-v': i } })}</div>`}${o.rows.length > 1 ? `${button({ html: `${ic('x')}`, kind: 'plain', cls: 'iconbtn', e: 'oth-del', aria: 'Remove person', attr: { 'data-v': i } })}` : ''}</div>`).join('')}</div>
+      <div class="itemfoot">${button({ label: '+ Add another person', kind: 'link', e: 'oth-add' })}</div>
+      ${mode === 'equal' ? `<small class="muted othcount">${nP ? `${nP + (o.me ? 1 : 0)} ways: ${o.me ? 'you and ' : ''}${nP} ${nP === 1 ? 'person' : 'people'}, the same share each` : 'Choose each person you paid for.'}</small>` : ''}
       <label class="check"><input type="checkbox" class="oth-me" ${o.me ? '' : 'checked'}> <span>I paid the bill but I am not part of it (I did not use any of it)</span></label>
       <p class="hint" id="oth-sum"></p>` });
   }
@@ -761,10 +762,10 @@ export function openEntry(opts = {}) {
   function refreshPred() {
     if (f.kind === 'transfer') return;
     const a = acctOf(f.acct);
-    f.pred = predict(modelFor(f.kind), f.name, num(f.amount) || 0, { acct: f.acct, cur: a && a.cur, hour: hourOf(f.date) });
+    f.pred = predictSmart(modelFor(f.kind), get().categories, f.name, num(f.amount) || 0, { acct: f.acct, cur: a && a.cur, hour: hourOf(f.date) }, f.kind);   // your history first, then what the words mean (semcat.js)
     if (!f.catTouched && f.name.trim()) {
       const cands = candidates(), typed = f.name.trim();
-      if (typed.length >= 3 && f.pred.cats[0] && f.pred.conf >= 0.3) { f.cat = f.pred.cats[0].id; f.guessWhy = ''; }
+      if (typed.length >= 3 && f.pred.cats[0] && f.pred.conf >= 0.3) { f.cat = f.pred.cats[0].id; f.guessWhy = f.pred.why || ''; }
       else if (cands[0]) { f.cat = cands[0].id; f.guessWhy = cands[0].why; }
       else if (f.pred.cats[0]) { f.cat = f.pred.cats[0].id; f.guessWhy = ''; }
     }
@@ -782,10 +783,10 @@ export function openEntry(opts = {}) {
       const am = accountMap(get());
       list = q ? transferHints(get()).names.filter((x) => x.name.toLowerCase().includes(q) && x.name !== f.name.trim()).sort((a, b) => b.n - a.n).slice(0, 5)
         .map((x) => ({ name: x.name, n: x.n, route: `${(am.get(x.from) || {}).name || '?'} → ${(am.get(x.to) || {}).name || '?'}` })) : [];
-    } else list = suggest(modelFor(f.kind), f.name, 5).filter((x) => x.name !== f.name.trim());   // only hide a suggestion that is exactly what is typed: "Gu" still offers "GU"
+    } else { list = suggest(modelFor(f.kind), f.name, 5).filter((x) => x.name !== f.name.trim()); if (list.length < 4) list = list.concat(nameHints(f.name, f.kind, list.map((x) => x.name).concat([f.name.trim()]), 4 - list.length)); }   // only hide a suggestion that is exactly what is typed: "Gu" still offers "GU"
     el.hidden = !list.length; const wf = $f('f-what'); if (wf) wf.setAttribute('aria-expanded', String(!!list.length));
     const an = (id) => (acctOf(id) || {}).name || '';
-    el.innerHTML = list.map((x) => button({ kind: 'plain', e: 'pick', v: x.name, html: `${esc(x.name)} <small>${x.route ? esc(x.route) + ' · ' : (an(x.acct) ? esc(an(x.acct)) + ' · ' : '')}${x.n}×</small>` })).join('');
+    el.innerHTML = list.map((x) => button({ kind: 'plain', e: 'pick', v: x.name, html: `${esc(x.name)} ${x.kn ? '' : `<small>${x.route ? esc(x.route) + ' · ' : (an(x.acct) ? esc(an(x.acct)) + ' · ' : '')}${x.n}×</small>`}` })).join('');
   }
   // while typing: guess the account you usually pay that name with (shown highlighted until you choose one yourself)
   function suggestAcct() {
@@ -973,14 +974,34 @@ export function openEntry(opts = {}) {
     if (k === 'cash') html = `${button({ label: 'Credit to cash: see the fees and interest first', kind: 'chip', e: 'smart', v: 'cash' })}`;
     else if (k === 'loan') html = `${button({ label: 'Taking a loan? Open the loan planner', kind: 'chip', e: 'smart', v: 'loan' })}`;
     else if ((k === 'cardpay' || k === 'loanpay') && !(f.kind === 'transfer' && f.debt)) html = `${button({ html: `Paying ${k === 'cardpay' ? 'your card' : 'your loan'}? Use Debt`, kind: 'chip', e: 'smart', attr: { 'data-v': k } })}`;
+    if (!html && f.kind === 'expense' && !(existing && existing.items && existing.items.length)) {
+      const b = basketOf(f.name, num(f.amount) || 0, f.kind), hasItems = f.showItems && f.items.some((x) => x.n || x.amt);
+      if (b && b.kind === 'basket' && !hasItems) html = `${button({ html: `${ic('split')} Looks like ${b.items.length} items (${esc(b.items.slice(0, 3).join(', '))}${b.items.length > 3 ? '...' : ''}). List them separately`, kind: 'chip', e: 'smart', attr: { 'data-v': 'basket' } })}`;
+      else if (b && b.kind === 'shop' && !f.showItems) html = `${button({ html: `${ic('split')} Add what you bought at ${esc(f.name.trim())} (optional)`, kind: 'chip', e: 'smart', attr: { 'data-v': 'shop' } })}`;
+    }
     el.innerHTML = html ? `<div class="chips">${html}</div>` : '';
   }
   function smartAct(v) {
+    if (v === 'basket' || v === 'shop') return basketAct(v);
     if (v === 'cash') return openLoanPlanner({ kind: 'cash' });
     if (v === 'loan') return openLoanPlanner({ kind: 'personal' });
     const accts = get().accounts.filter((a) => !a.deleted && !a.archived), t = accts.filter((a) => (v === 'cardpay' ? a.type === 'card' : a.type === 'loan' || a.loan) && a.id !== f.acct).sort((x, y) => (y.loan ? 1 : 0) - (x.loan ? 1 : 0))[0];
     form.querySelector('[data-e=kind][data-v=debt]').click();
     if (t) { f.toAcct = t.id; if (!num(f.amount) && t.loan && t.loan.monthly) { f.amount = String(t.loan.monthly); $f('f-amount').value = f.amount; } renderAccts(); renderFx(); syncCross(); }
+  }
+  // "milk, eggs, bread" becomes three item lines (each with the category it usually has); the entry is named after its category. A shop name just opens the Items window.
+  function basketAct(v) {
+    const b = basketOf(f.name, num(f.amount) || 0, f.kind); if (!b) return;
+    f.showItems = true; f.itemsOpen = true;
+    if (v === 'basket') {
+      const have = new Set(f.items.map((x) => x.n.trim().toLowerCase()));
+      const rows = b.items.filter((n) => !have.has(n.toLowerCase())).map((n) => { const g = guessItemCat(get(), n); return { n, amt: '', q: 1, cat: g ? g.cat : '', catTouched: !!g }; });
+      f.items = f.items.filter((x) => x.n || x.amt).concat(rows);
+      const top = f.pred && f.pred.cats[0] && catMap(get()).get(f.pred.cats[0].id);
+      if (top) { f.name = top.name; const w = $f('f-what'); if (w) w.value = f.name; f.catTouched = false; }
+      if (!f.items.length) f.items.push({ n: '', amt: '', q: 1, cat: '' });
+    } else if (!f.items.length) f.items.push({ n: '', amt: '', q: 1, cat: '' });
+    refreshPred(); renderItems();
   }
   function renderNameHelp() {
     let el = form.querySelector('#namehelp');
@@ -1222,8 +1243,6 @@ export function openEntry(opts = {}) {
       case 'oth-calc': { const r = f.others.rows[+v], inp = form.querySelector(`.othrow[data-i="${v}"] .oth-n`); if (!r || !inp) break; if (isExpr(r.v) && num(r.v) > 0) { r.v = tidy(num(r.v)); renderCounts(); } else { inp.inputMode = 'text'; inp.focus(); toast('Type a sum like 120+45, then tap = again.'); } break; }
       case 'oth-off': f.others = { on: false, mode: 'equal', me: true, rows: [] }; f.othOpen = false; renderCounts(); break;
       case 'oth-mode': f.others.mode = v; renderCounts(); break;
-      case 'oth-pick': { const o = f.others, k = o.rows.findIndex((r) => r.who === v); if (k >= 0) { if (o.rows.length > 1) o.rows.splice(k, 1); else o.rows[0].who = ''; } else { const e0 = o.rows.findIndex((r) => !r.who); if (e0 >= 0) o.rows[e0].who = v; else o.rows.push({ who: v, v: '' }); } renderCounts(); break; }
-      case 'oth-newp': { const o = f.others; let k = o.rows.findIndex((r) => !r.who); if (k < 0) { o.rows.push({ who: '', v: '' }); k = o.rows.length - 1; } othNew(k); break; }
       case 'oth-add': f.others.rows.push({ who: '', v: '' }); renderCounts(); break;
       case 'oth-del': f.others.rows.splice(+v, 1); renderCounts(); break;
       case 'cb-on': f.cb.on = true; f.cbOpen = true; renderCb(); break;
