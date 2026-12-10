@@ -75,13 +75,14 @@ export function invTxs(db, ids) { return db.txs.filter((t) => isInvTx(t, ids)).s
 
 // transaction list for one platform (newest first, in steps)
 // the filters of the Recent Transactions list: what to show by kind of entry
-const TXF = [['all', 'All'], ['buy', 'Buy only'], ['sell', 'Sell only'], ['trade', 'Buy and sell'], ['earn', 'Interest earn only']];
+const TXF = [['all', 'All', 'Everything on this platform'], ['buy', 'Buy', 'Buy only'], ['sell', 'Sell', 'Sell only'], ['trade', 'Buy & sell', 'Buy and sell'], ['earn', 'Earn', 'Interest earn only']];
 const txFilter = (db, f) => { if (f === 'buy' || f === 'sell') return (t) => t.trade && t.trade.side === f; if (f === 'trade') return (t) => t.trade && (t.trade.side === 'buy' || t.trade.side === 'sell'); if (f === 'earn') return earnedPred(db); return () => true; };
 export function txList(db, ids, key, step = 25) {
   const fl = String(rd('sukli-invtxf', 'all')), f = TXF.some((x) => x[0] === fl) ? fl : 'all', keep = txFilter(db, f);
   const every = invTxs(db, ids), all = every.filter(keep), n = Math.max(step, +(rd('sukli-invtx-' + key, '') || step)), accts = accountMap(db), cats = catMap(db);
   if (!every.length) return '<p class="empty">No transactions on this platform yet.</p>';
-  const bar = `<div class="txfbar">${seg({ options: TXF.map(([value, label]) => ({ value, label })), value: f, act: 'inv-txf', aria: 'Show which transactions', cls: 'txf' })}</div>`;
+  // v16.99: filter tabs with the number of entries under each, in one scrolling line (an underline marks the one shown), instead of a boxed wrapping switch
+  const bar = `<div class="txfbar" role="group" aria-label="Show which transactions">${TXF.map(([v, label, title]) => button({ html: `<span>${esc(label)}</span><small>${every.filter(txFilter(db, v)).length}</small>`, kind: 'plain', cls: `txtab${v === f ? ' on' : ''}`, pressed: v === f, act: 'inv-txf', data: 'v', v, title })).join('')}</div>`;
   if (!all.length) return `${bar}<p class="empty">Nothing of this kind on this platform yet.</p>`;
   return `${bar}<div class="rows invtx">${all.slice(0, n).map((t) => row(t, accts, cats)).join('')}</div>${all.length > n ? `<div class="btnrow left">${button({ label: `Show more (${all.length - n} left)`, kind: 'ghost', size: 'sm', act: 'inv-more', attr: { 'data-k': key, 'data-n': n + step } })}</div>` : ''}`;
 }

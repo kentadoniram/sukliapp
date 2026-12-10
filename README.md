@@ -4,7 +4,7 @@ A private money tracker that runs entirely in the browser. Your data stays on yo
 
 Plain HTML, CSS and ES modules. No build step, no framework, no dependencies to install.
 
-**Current version:** 16.98 (see `js/version.js`). Home currency is set in Settings (ledger currency PHP).
+**Current version:** 16.99 (see `js/version.js`). Home currency is set in Settings (ledger currency PHP).
 
 ## Documents
 
@@ -75,6 +75,7 @@ Needs node and python3 with Playwright (Chromium). Details are in `ARCHITECTURE.
 
 ## Latest changes
 
+- **16.99**: more coin logos (84 added) and a tidier ticker badge for coins without one; Home to Investments keeps the tab (Calendar to Calendar, Accounts to Accounts); Recent transactions filter is now a row of tabs with counts; less space under the Update price row; Trips and Events are separate cards under year headings; Nunito licence added.
 - **16.98**: fixed "Unable to Save Entry" when a shop-price split into items had a whole-bill Discount or Tax.
 - **16.97**: Entry polish: all-tags browser, full currency picker for Shop Price, Discount and Tax on one row, chip person selector for Split Equally, Count by Group window, Amount label with Hide Amount.
 - **16.96**: design audit: duplicated CSS rules merged (override layers).
@@ -85,4 +86,4 @@ Older versions: `CHANGELOG.md`.
 
 ## Licences
 
-Fonts: Schibsted Grotesk (SIL Open Font License, `LICENSE-font.txt`); `fonts/` also holds Nunito, whose licence text is not in this repo yet. Maps: Leaflet (`vendor/leaflet`). Coin icons: `vendor/coins`.
+Fonts: Schibsted Grotesk (SIL Open Font License, `LICENSE-font.txt`); Nunito (SIL Open Font License, `LICENSE-nunito.txt`). Token logos: web3icons (MIT) and cryptocurrency-icons (CC0), see `vendor/coins/README.txt`; OCR: Tesseract.js (Apache 2.0), see `vendor/ocr/NOTICE.txt`. Maps: Leaflet (`vendor/leaflet`). Coin icons: `vendor/coins`.

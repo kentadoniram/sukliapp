@@ -360,7 +360,6 @@ input:focus, select:focus, textarea:focus { outline: var(--bw-2) solid var(--lin
 
 .eye { float: right; font-size: var(--fz-13); padding: 0; }
 
-.amtlabel { display: block; }
 
 .fxline.quiet .fxbig { display: none; }
 
@@ -2147,9 +2146,30 @@ body.simple .adv-only:not(.keep) { display: none !important; }
 
 .sgrow small { display: block; opacity: .75; }
 
-.tripcard { margin-bottom: var(--sp-5); }
+.tripcard { --trip-c: var(--accent); margin-bottom: var(--sp-5); border-left: var(--bw-6) solid var(--trip-c); display: grid; gap: var(--sp-3); padding: var(--sp-4); }
+.tripcard.is-event { --trip-c: var(--goal-gold); }
+.triph { display: flex; align-items: flex-start; gap: var(--sp-3); }
+.tripico { flex: none; display: inline-grid; place-items: center; width: var(--box-40); height: var(--box-40); border-radius: var(--r-pill); background: color-mix(in srgb, var(--trip-c) 16%, var(--tint)); color: var(--trip-c); }
+.tript { flex: 1 1 0; min-width: 0; display: grid; gap: var(--sp-1); }
+.tript > b { font-size: var(--fz-16); overflow-wrap: anywhere; }
+.tript small { color: var(--ink2); }
+.tripkind { display: inline-block; padding: 0 var(--sp-2); border-radius: var(--r-pill); background: color-mix(in srgb, var(--trip-c) 16%, transparent); color: var(--trip-c); font-weight: 700; font-size: var(--fz-11); text-transform: uppercase; letter-spacing: .04em; }
+.tripamt { flex: none; text-align: right; display: grid; }
+.tripamt b { font-size: var(--fz-18); }
+.tripamt small { color: var(--ink2); }
+.tripwhy { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; margin: 0; font-size: var(--fz-12); color: var(--ink2); }
+.tripchip { padding: var(--sp-1) var(--sp-3); border-radius: var(--r-pill); background: var(--tint); }
+.tripsay.ok { color: var(--ok); font-weight: 700; }
+.tripfacts { background: var(--tint); border-radius: var(--r-m); padding: 0 var(--sp-3); }
+.tripfacts .calfacts { margin: 0; }
+.tripfacts .up { color: var(--bad); }
+.tripfacts .down { color: var(--ok); }
+.tripact { display: flex; gap: var(--sp-3); flex-wrap: wrap; justify-content: flex-end; border-top: var(--bw) solid var(--rule); padding-top: var(--sp-3); }
+.tripyear { margin-bottom: var(--sp-4); }
+.tripyear > .sect { margin: var(--sp-5) 0 var(--sp-3); }
+.tripsum { padding: var(--sp-4); margin-bottom: var(--sp-4); display: grid; gap: var(--sp-3); }
+.tripsum h2, .tripsum p { margin: 0; }
 
-.tripcard .btnrow { margin-top: var(--sp-3); display: flex; gap: var(--sp-3); flex-wrap: wrap; }
 
 .hdet { display: block; font-size: var(--fz-13); color: var(--ink2); line-height: 1.3; overflow-wrap: anywhere; }
 
@@ -2477,6 +2497,13 @@ img.coin.coinimg { display: inline-block; width: 1.3em; height: 1.3em; border-ra
 .badge img.coin.coinimg, .chip.cattile > i img.coin { width: 100%; height: 100%; margin: 0; }
 
 .coin:not(.coinimg) { background: var(--coin-grey-light); }
+/* a coin with no logo on file: its ticker (up to 3 letters) on a soft ring in the app colour, the same for every coin so none looks like a brand */
+.coin.tkr { width: var(--box-24); height: var(--box-24); background: color-mix(in srgb, var(--accent) 14%, var(--tint)); color: var(--accent); box-shadow: inset 0 0 0 var(--bw-2) color-mix(in srgb, var(--accent) 45%, transparent); font-weight: 800; font-size: var(--fz-14); letter-spacing: -.02em; margin-right: 0; vertical-align: middle; }
+.coin.tkr.t2 { font-size: var(--fz-11); }
+.coin.tkr.t3 { font-size: var(--fz-9); }
+.badge .coin.tkr { font-size: var(--fz-13); }
+.badge .coin.tkr.t2 { font-size: var(--fz-11); }
+.badge .coin.tkr.t3 { font-size: var(--fz-9); }
 
 /* 13.53: shared-bill editor rows, readable pickers */
 .sbrow2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-4); }
@@ -2942,7 +2969,7 @@ img.cimg { width: 100%; height: 100%; border-radius: inherit; object-fit: cover;
 
 .mpres .mpa{color:var(--ink2);font-size:var(--fz-12);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-.invpage .invact{display:flex;flex-wrap:wrap;gap:var(--sp-3);align-items:center;margin:var(--sp-1) 0 var(--sp-4)}
+.invpage .invact{display:flex;flex-wrap:wrap;gap:var(--sp-3);align-items:center;margin:0 0 var(--sp-4)}
 
 .invpage .invact .btn{flex:0 0 auto}
 
@@ -3851,7 +3878,12 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 
 .invtx { display: grid; gap: 0; }
 
-.txfbar .segm { flex-wrap: wrap; }
+.txfbar { display: flex; gap: var(--sp-5); overflow-x: auto; scrollbar-width: none; border-bottom: var(--bw) solid var(--rule); margin: 0 0 var(--sp-3); }
+.txfbar::-webkit-scrollbar { display: none; }
+.txfbar .txtab { background: none; border-top: 0; border-inline: 0; border-radius: 0; box-shadow: none; min-height: 0; flex: none; display: inline-flex; align-items: center; gap: var(--sp-2); padding: var(--sp-3) 0; border-bottom: var(--bw-3) solid transparent; margin-bottom: calc(var(--bw) * -1); color: var(--ink2); font-weight: 600; white-space: nowrap; }
+.txfbar .txtab small { color: var(--ink2); font-size: var(--fz-11); font-weight: 700; opacity: .8; }
+.txfbar .txtab.on { color: var(--accent); border-bottom-color: var(--accent); }
+.txfbar .txtab.on small { color: var(--accent); opacity: 1; }
 
 .spot2 { display: grid; gap: var(--sp-1); }
 .spot2 .field, .spot2 .two { margin: var(--sp-0); gap: var(--sp-2); }
@@ -4541,5 +4573,9 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 .whochip.on .pdot { background: var(--accent); color: var(--on-color); }
 .othcount { display: block; }
 .taglist { max-height: 55vh; overflow-y: auto; align-content: flex-start; }
-.shopcurbtn { width: 100%; justify-content: space-between; min-height: var(--h-42); }
-.amtlabel { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-2); }
+.shopcurbtn { width: 100%; justify-content: flex-start; gap: var(--sp-2); min-height: var(--h-42); }
+.amtlabel { display: flex; align-items: baseline; gap: var(--sp-2); }
+.amtlabel > :last-child { margin-left: auto; }
+
+/* 16.99: Investments: the Update price / currency row sits close to the Home, Crypto Loan, Add asset, Recent transactions row under it */
+.invpage > header.top { padding-bottom: var(--sp-1); row-gap: var(--sp-2); }

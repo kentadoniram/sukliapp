@@ -125,7 +125,7 @@ All run locally and are suggestions only; none changes a saved entry, category o
 
 ```
 /                         index.html, styles.css, design.css, sw.js, manifest.webmanifest, config.js,
-                          supabase.sql, run-all-tests.sh, README.md, ARCHITECTURE.md, CHANGELOG.md, LICENSE-font.txt
+                          supabase.sql, run-all-tests.sh, README.md, ARCHITECTURE.md, CHANGELOG.md, LICENSE-font.txt, LICENSE-nunito.txt
 js/                       143 ES modules (section 7)
 fonts/                    Schibsted Grotesk, Nunito (woff2)
 icons/                    PWA icons
@@ -137,7 +137,7 @@ tools/bump_version.py     raises js/version.js `change` and renames the sw.js ca
 STATUS.md, sukli-prototype-notes.md, CHANGES-v12.txt, "Sukli Plan Item Prices.md"   historical notes and plans
 ```
 
-Note: `vendor/` is in the GitHub repo; a working copy without it still runs but has no maps, OCR or coin icons.
+`vendor/` is in the GitHub repo (the sandbox copy is synced from it); without it the app still runs but has no maps, OCR or coin icons.
 
 **Styles.** `design.css` holds the tokens (`:root` colours, sizes, card tokens, light / dark through `:root[data-theme]`, Simple and Advanced paper colours); `styles.css` uses them for every component. Raw hex colours outside `:root` are ratcheted to zero. `qa/style_snapshot.py` saves and compares hashes of computed styles to prove a CSS clean-up changed nothing (same-day only, because some values depend on the date).
 

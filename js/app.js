@@ -50,6 +50,15 @@ import './trades.js';
 import './futures.js';
 import { commitQuiet } from './core.js';
 
+// the same place in the other area: Home tab -> Investments section (the way back is the Home button of each section)
+const HOME_TO_INV = { home: 'overview', calendar: 'calendar', accounts: 'accounts' }, INV_TO_HOME = { calendar: 'calendar', accounts: 'accounts' };
+let areaSwitched = false;
+document.addEventListener('click', (e) => {   // the Home / Investments switch keeps you on the same tab: Calendar to Calendar, Accounts to Accounts, Home to Overview
+  const a = e.target.closest && e.target.closest('.areasw a, #tabs a[href="#/invest"]'); if (!a) return;
+  const to = (a.getAttribute('href') || '').replace(/^#\/?/, ''), cur = location.hash.replace(/^#\/?/, '').split('?')[0];
+  if (to === 'invest' && cur !== 'invest') areaSwitched = true;
+  if (to === 'home' && cur === 'invest' && INV_TO_HOME[INV.sec]) { e.preventDefault(); location.hash = '#/' + INV_TO_HOME[INV.sec]; }
+}, true);
 const routes = { home, ledger, review, accounts, reports, settings, calendar, budget, cashflow, categories, accountset: accountSettings, outlook, bin, analytics, invest: investments, debts, owed, reimburse, savings, spend, trips, styleguide, modelguide, modelslab, rates: () => { setTimeout(() => bindRateCompare(document), 30); return rateCompare(); } };
 let lastRoute = null, pending = false, lastHtml = '', lastTabs = '';
 // remember where you were on each screen so Back returns there instead of the top
@@ -100,7 +109,9 @@ function render() {
   if (route === lastRoute && route === 'settings' && ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && document.getElementById('view').contains(ae)) return;
   document.getElementById('view').dataset.screen = route;
   document.body.dataset.area = route === 'invest' ? 'invest' : 'main';   // Theme 1 tints the Investments area so you can tell it from Home
-  if (route === 'invest' && lastRoute && lastRoute !== 'invest' && !INV.keep) setSec('overview');
+  // pressing the Home / Investments switch (or the Investments tab) from a Home tab lands on the matching section (Calendar to Calendar, Accounts to Accounts, Home to Overview); from anywhere else, Overview
+  if (route === 'invest' && lastRoute && lastRoute !== 'invest' && !INV.keep) setSec((areaSwitched && HOME_TO_INV[lastRoute]) || 'overview');
+  areaSwitched = false;
   if (route === 'invest') INV.keep = false;   // coming into Investments always lands on Overview
   // draw only what changed: when the new page is exactly the one already on screen, leave it alone (no repaint, no flash)
   const viewEl = document.getElementById('view'), tabsEl = document.getElementById('tabs'), raw = empty && route !== 'settings' ? firstRun() : fn(db), html = raw.replace(/\b(skg|sk-?g|spk)\d+\b/g, '$1#'), tabHtml = tabs(route), sameScreen = route === lastRoute && key === curKey;

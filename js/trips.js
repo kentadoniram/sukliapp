@@ -1,9 +1,9 @@
 // Trips and events (Advanced): what Sukli has learned about the times your spending left daily life (js/habits.js).
 // Everything here is a suggestion with the reason shown. Yes / No teaches Sukli: it never changes an entry, a category or a budget.
-import { button } from './components.js';
+import { button, card as uiCard, statTiles, sectionTitle } from './components.js';
 import { DAY_MS } from './time.js';
 import { get, commit, fmt, HOME, homeFx as homeFx0, nowStamp, moneyR as money } from './core.js';
-import { ACT, esc, toast, promptDialog, sheet } from './ui.js';
+import { ACT, esc, toast, promptDialog, sheet, ic } from './ui.js';
 import { hdr } from './screens.js';
 import { placesOf, farKm, distKm, locOn, here, permState } from './loc.js';
 import { analyzeHabits, habitRows, WEIGHTS } from './habits.js';
@@ -90,11 +90,14 @@ export function latestTripCard(db) {
   const t = r.trips.slice().sort((a, b) => (a.from < b.from ? 1 : -1))[0];
   if (!t) return '';
   const ntr = r.trips.length, cats = t.byCat.filter((c) => c.expected != null && c.extra >= 1).sort((a, b) => b.extra - a.extra).slice(0, 2);
-  return `<section class="card tripcard homeTrip"><div class="sgtop"><b>${esc(title(t))}</b><span>${money(t.trueCost)}</span></div>
-    <small>${niceDate(t.from)}${t.days > 1 ? ' to ' + niceDate(t.to) : ''} · ${t.days} day${t.days === 1 ? '' : 's'} · latest trip or event</small>
-    <ul class="calfacts">${t.prepaid > 0 ? `<li><span>Paid ahead</span><b>${money(t.prepaid)}</b></li>` : ''}<li><span>Spent during it</span><b>${money(t.onTrip)}</b></li>${cats.map((c) => `<li><span>${esc(c.name)} above usual</span><b>+${money(c.extra)}</b></li>`).join('')}</ul>
+  const isEvent = t.tags.length > 0;
+  return uiCard({ design: 'raised', cls: `tripcard homeTrip ${isEvent ? 'is-event' : 'is-trip'}`, body: `
+    <header class="triph"><i class="tripico" aria-hidden="true">${ic(isEvent ? 'calendar' : 'goal')}</i>
+      <div class="tript"><b>${esc(title(t))}</b><small><span class="tripkind">Latest ${isEvent ? 'event' : 'trip'}</span> ${niceDate(t.from)}${t.days > 1 ? ' to ' + niceDate(t.to) : ''} · ${t.days} day${t.days === 1 ? '' : 's'}</small></div>
+      <div class="tripamt"><b>${money(t.trueCost)}</b><small>cost</small></div></header>
+    <div class="tripfacts"><ul class="calfacts">${t.prepaid > 0 ? `<li><span>Paid ahead</span><b>${money(t.prepaid)}</b></li>` : ''}<li><span>Spent during it</span><b>${money(t.onTrip)}</b></li>${cats.map((c) => `<li><span>${esc(c.name)} above usual</span><b class="up">+${money(c.extra)}</b></li>`).join('')}</ul></div>
     <p class="hint awaynow" data-away hidden></p>
-    <div class="btnrow"><a class="btn sm ghost" href="#/trips">${ntr > 1 ? `All ${ntr} trips and events` : 'Open trip details'}</a></div></section>`;
+    <footer class="tripact"><a class="btn sm ghost" href="#/trips">${ntr > 1 ? `All ${ntr} trips and events` : 'Open trip details'}</a></footer>` });
 }
 // fills the "far from home now" line after Home is drawn; asks nothing: it stays silent unless Location is on and already allowed
 export async function awayCheck() {
@@ -107,29 +110,35 @@ export async function awayCheck() {
 }
 const title = (t) => (t.note && t.note.name) || (t.tags.length ? t.tags.join(' / ') : 'Trip or event');
 
+// v16.99: each trip or event is its own raised card: a coloured edge (trip or event), the name and dates on the left, what it really cost on the right,
+// the reasons as small tags, the figures in a tinted box and the buttons under a rule, so one card never runs into the next
 function card(t) {
   const cats = t.byCat.filter((c) => c.expected != null && Math.abs(c.extra) >= 1).slice(0, 4), reasons = [...new Set(t.why.map((w) => WHY[w]).filter(Boolean))];
-  const asked = t.note && t.note.s === 'yes';
-  return `<article class="card tripcard" data-from="${t.from}"><div class="sgtop"><b>${esc(title(t))}</b><span>${money(t.trueCost)}</span></div>
-    <small>${button({ html: `${niceDate(t.from)}${t.days > 1 ? ' to ' + niceDate(t.to) : ''}`, kind: 'link', cls: 'tripdates', act: 'trip-days', attr: { 'data-from': t.from } })} · ${t.days} day${t.days === 1 ? '' : 's'} · ${asked ? 'you confirmed this' : 'Sukli thinks: ' + esc(reasons.join(', ') || 'looks different from daily life')}</small>
-    <ul class="calfacts">
+  const asked = t.note && t.note.s === 'yes', isEvent = t.tags.length > 0;
+  return uiCard({ design: 'raised', tag: 'article', cls: `tripcard ${isEvent ? 'is-event' : 'is-trip'}`, attr: { 'data-from': t.from }, body: `
+    <header class="triph"><i class="tripico" aria-hidden="true">${ic(isEvent ? 'calendar' : 'goal')}</i>
+      <div class="tript"><b>${esc(title(t))}</b><small><span class="tripkind">${isEvent ? 'Event' : 'Trip'}</span> ${button({ html: `${niceDate(t.from)}${t.days > 1 ? ' to ' + niceDate(t.to) : ''}`, kind: 'link', cls: 'tripdates', act: 'trip-days', attr: { 'data-from': t.from } })} · ${t.days} day${t.days === 1 ? '' : 's'}</small></div>
+      <div class="tripamt"><b>${money(t.trueCost)}</b><small>cost</small></div></header>
+    <p class="tripwhy">${asked ? '<span class="tripsay ok">you confirmed this</span>' : `<span class="tripsay">Sukli thinks:</span> ${(reasons.length ? reasons : ['looks different from daily life']).map((r) => `<span class="tripchip">${esc(r)}</span>`).join('')}`}</p>
+    <div class="tripfacts"><ul class="calfacts">
       ${t.prepaid > 0 ? `<li><span>Paid ahead (flights, hotel)</span><b>${money(t.prepaid)}</b></li>` : ''}
       <li><span>Spent during it</span><b>${money(t.onTrip)}</b></li>
-      ${cats.map((c) => `<li><span>${esc(c.name)}: usual about ${money(c.expected)}</span><b>${c.extra >= 0 ? '+' : '-'}${money(Math.abs(c.extra))}</b></li>`).join('')}
-    </ul>
-    <p class="hint">Cost of the ${t.tags.length ? 'event' : 'trip'}: what you paid ahead, plus what everyday spending went above your usual, plus things you do not usually buy. What you would have eaten anyway stays in daily life.</p>
-    <div class="btnrow">${asked ? '' : `${button({ label: 'Yes, that is right', kind: 'primary', size: 'sm', act: 'trip-yes', attr: { 'data-from': t.from } })}`}${button({ label: 'Name it', kind: 'ghost', size: 'sm', act: 'trip-name', attr: { 'data-from': t.from } })}${button({ label: 'Not a trip', kind: 'ghost', size: 'sm', act: 'trip-no', attr: { 'data-from': t.from } })}</div></article>`;
+      ${cats.map((c) => `<li><span>${esc(c.name)}: usual about ${money(c.expected)}</span><b class="${c.extra >= 0 ? 'up' : 'down'}">${c.extra >= 0 ? '+' : '-'}${money(Math.abs(c.extra))}</b></li>`).join('')}
+    </ul></div>
+    <p class="hint">Cost of the ${isEvent ? 'event' : 'trip'}: what you paid ahead, plus what everyday spending went above your usual, plus things you do not usually buy. What you would have eaten anyway stays in daily life.</p>
+    <footer class="tripact">${asked ? '' : `${button({ label: 'Yes, that is right', kind: 'primary', size: 'sm', act: 'trip-yes', attr: { 'data-from': t.from } })}`}${button({ label: 'Name it', kind: 'ghost', size: 'sm', act: 'trip-name', attr: { 'data-from': t.from } })}${button({ label: 'Not a trip', kind: 'ghost', size: 'sm', act: 'trip-no', attr: { 'data-from': t.from } })}</footer>` });
 }
 
 export function trips(db) {
-  const r = tripReport(db), yr = nowStamp().slice(0, 4), thisYear = r.trips.filter((t) => t.from.startsWith(yr));
+  const r = tripReport(db);
   let body = '';
-  { const dn = dailyNeeds(db); if (dn.perDay > 0) body += `<section class="card"><h2>Daily Needs</h2><ul class="calfacts"><li><span>An ordinary day</span><b>${money(dn.perDay)}</b></li><li><span>About a month of ordinary days</span><b>${money(dn.perMonth)}</b></li></ul><p class="hint">From the last ${dn.days} days. Trips, events and fixed bills (such as rent) are left out (${money(dn.left)} in that time). The Debts plan uses this as your usual spending.</p></section>`; }
+  { const dn = dailyNeeds(db); if (dn.perDay > 0) body += uiCard({ design: 'flat', cls: 'tripsum', body: `<h2>Daily Needs</h2>${statTiles([{ label: 'An ordinary day', value: money(dn.perDay) }, { label: 'About a month of ordinary days', value: money(dn.perMonth) }])}<p class="hint">From the last ${dn.days} days. Trips, events and fixed bills (such as rent) are left out (${money(dn.left)} in that time). The Debts plan uses this as your usual spending.</p>` }); }
   if (r.learning) body += `<section class="card"><p class="hint"><b>Still learning.</b> Sukli needs about three weeks of entries to know what a usual day looks like for you. Until then, anything it shows here is a guess.</p></section>`;
   if (!r.trips.length) body += `<section class="card"><h2>How It Works</h2><p>Just add your entries as usual: the shop, the amount, the date, and a tag like <i>Vacation</i> or <i>Birthday</i> if you want. Sukli learns what a normal day costs you, then notices days that are different: another currency, a flight or hotel, lots of new places, or a tag you added.</p><p>It then shows what a trip cost and how much was <b>extra</b> compared with a usual day. Nothing is changed in your entries.</p></section>`;
   else {
-    body += `<section class="card"><p class="hint">${thisYear.length} trip${thisYear.length === 1 ? '' : 's'} or event${thisYear.length === 1 ? '' : 's'} so far this year, ${money(thisYear.reduce((s, t) => s + t.trueCost, 0))} in total.</p></section>`;
-    body += r.trips.slice().sort((a, b) => (a.from < b.from ? 1 : -1)).map(card).join('');
+    const sorted = r.trips.slice().sort((a, b) => (a.from < b.from ? 1 : -1)), years = [...new Set(sorted.map((x) => x.from.slice(0, 4)))];
+    // one heading per year, so a long list is read in blocks, each trip in its own card
+    body += years.map((y) => { const list = sorted.filter((x) => x.from.startsWith(y)); return `<section class="tripyear" aria-label="${y}">${sectionTitle(`${y} · ${list.length} trip${list.length === 1 ? '' : 's'} or event${list.length === 1 ? '' : 's'} · ${money(list.reduce((s, x) => s + x.trueCost, 0))}`)}${list.map(card).join('')}</section>`; }).join('');
   }
   if (r.planned.length) body += `<section class="card"><h2>Paid For, Trip Not Yet</h2><p class="hint">Flights, hotels and similar you have paid for. They join the trip when it happens.</p><ul class="calfacts">${r.planned.map((p) => `<li><span>${esc(p.name)} · ${niceDate(p.date)}</span><b>${money(p.amount)}</b></li>`).join('')}</ul></section>`;
   if (r.rejected) body += `<section class="card"><p class="hint">${r.rejected} suggestion${r.rejected === 1 ? '' : 's'} you said were not trips are hidden. ${button({ label: 'Show them again', kind: 'link', act: 'trip-reset' })}</p></section>`;
