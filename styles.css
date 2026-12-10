@@ -3895,6 +3895,11 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 .mvlist { display: grid; gap: var(--sp-2); margin: var(--sp-3) var(--sp-0); }
 
 .invacctpick { margin: 0 0 var(--sp-3); }
+.txdates { display: flex; align-items: center; gap: var(--sp-3); margin: 0 0 var(--sp-3); }
+.txdate { flex: 1 1 0; min-width: 0; display: grid; grid-template-columns: 1fr auto; column-gap: var(--sp-3); align-items: center; text-align: left; padding: var(--sp-3) var(--sp-5); border: var(--bw) solid var(--rule); border-radius: var(--r-ctl); background: none; color: inherit; font: inherit; min-height: var(--h-44); }
+.txdate small { grid-column: 1; color: var(--ink2); font-size: var(--fz-12); }
+.txdate b { grid-column: 1; font-size: var(--fz-14); }
+.txdate .chev { grid-column: 2; grid-row: 1 / span 2; width: var(--box-18); height: var(--box-18); color: var(--ink2); }
 .invcal > .invact { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--sp-2); }
 .invcal > .invact > .navjump, .invcal > .invact > .monthsel { flex: none; }
 
@@ -4053,7 +4058,9 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 /* one card for a platform: its total, performance, profit and loss and metrics as sections inside it (Holdings and Transactions stay lists below) */
 .platcard { gap: var(--sp-0); }
 
-.platcard .pc-sec { margin-top: var(--sp-5); padding-top: var(--sp-5); border-top: var(--bw) solid var(--rule); display: grid; gap: var(--sp-1); }
+.platcard .pc-sec { margin-top: var(--sp-3); padding-top: var(--sp-3); border-top: var(--bw) solid var(--rule); display: grid; gap: var(--sp-1); }   /* sections sit close together, folded or open (v16.102) */
+.platcard .pc-sec:has(.coll.closed) { margin-top: var(--sp-0); padding-top: var(--sp-0); padding-bottom: var(--sp-0); }   /* a folded section is just its title row: no extra air above it */
+.platcard .pc-sec .coll.closed .collhead { padding-bottom: var(--sp-0); }
 
 .platcard .pc-sec .invh { font-size: var(--fz-16); }
 

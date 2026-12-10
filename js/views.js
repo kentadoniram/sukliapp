@@ -392,7 +392,7 @@ export function categories(db) {
 ACT.catkind = (el) => { location.hash = `#/categories?k=${el.dataset.v}`; };
 ACT['cat-new'] = (el) => openCategoryForm({ kind: ui.catKind || 'expense', group: el.dataset.g || '' });
 ACT['cat-edit'] = (el) => openCategoryForm({ id: el.dataset.id, kind: ui.catKind || 'expense' });
-ACT['cal-inv'] = async (el) => { const n = await import('./invnav.js'); n.setSec('calendar'); location.hash = '#/invest'; };
+ACT['cal-inv'] = async (el) => { const n = await import('./invnav.js'); n.INV.keep = true; n.setSec('calendar'); location.hash = '#/invest'; };   // keep: the arrival rule in app.js must not send it back to Overview
 ACT['cat-move'] = async (el) => (await import('./catorg.js')).openMoveCats(el.dataset.g, ui.catKind || 'expense');
 ACT['cat-mergegrp'] = async (el) => (await import('./catorg.js')).openMergeGroup(el.dataset.g, ui.catKind || 'expense');
 ACT['cat-suggest'] = async () => (await import('./catsuggest.js')).openSuggestions(ui.catKind || 'expense');

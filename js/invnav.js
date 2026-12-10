@@ -7,6 +7,7 @@ import { get, factorFor, thisMonth, shiftMonth, daysInMonth, compact, accountMap
 import { row, ui, syncMonth, monthSelect } from './screens.js';
 import { openTransfers, openFlows } from './xferview.js';
 import { pickerList } from './picker.js';
+import { openDatePicker, prettyDate } from './datepicker.js';
 import { earnedPred } from './tokenperf.js';
 
 const rd = (k, d) => { try { return localStorage.getItem(k) || d; } catch { return d; } };
@@ -77,21 +78,41 @@ export function invTxs(db, ids) { return db.txs.filter((t) => isInvTx(t, ids)).s
 // the filters of the Recent Transactions list: what to show by kind of entry
 const TXF = [['all', 'All', 'Everything on this platform'], ['buy', 'Buy', 'Buy only'], ['sell', 'Sell', 'Sell only'], ['trade', 'Buy & sell', 'Buy and sell'], ['earn', 'Earn', 'Interest earn only']];
 const txFilter = (db, f) => { if (f === 'buy' || f === 'sell') return (t) => t.trade && t.trade.side === f; if (f === 'trade') return (t) => t.trade && (t.trade.side === 'buy' || t.trade.side === 'sell'); if (f === 'earn') return earnedPred(db); return () => true; };
+// the date range of a list (From / To, either may be empty = no limit); kept per list while the app is open
+const TXR = {};
+const inRange = (key) => { const r = TXR[key] || {}; return (t) => (!r.from || String(t.date).slice(0, 10) >= r.from) && (!r.to || String(t.date).slice(0, 10) <= r.to); };
+const dateBar = (key) => { const r = TXR[key] || {}, b = (w, label, v) => button({ html: `<small>${label}</small><b>${v ? esc(prettyDate(v + ' 00:00:00', false)) : 'Any date'}</b>${ic('down', 'chev')}`, kind: 'plain', cls: 'txdate', act: 'inv-txd', attr: { 'data-w': w, 'data-k': key }, aria: `${label} date` });
+  return `<div class="txdates">${b('from', 'From', r.from)}${b('to', 'To', r.to)}${r.from || r.to ? button({ label: 'Clear', kind: 'link', act: 'inv-txd', attr: { 'data-w': 'clear', 'data-k': key } }) : ''}</div>`; };
+// the card of a list: a platform's, or (key @cal) the investment entries of the calendar, which also has its own account choice
+const scopeIds = (db, key) => key === '@cal' ? calScope(db, invBase(db)) : new Set(db.accounts.filter((a) => !a.deleted && inInvest(a) && platOf(a) === key).map((a) => a.id));
+export const txCard = (db, key) => `${key === '@cal' ? `<div class="invacctpick">${button({ html: `<h2 class="pkval">${esc(calLabel(db))}</h2>${ic('down', 'chev')}`, kind: 'plain', cls: 'mscard acctsel', act: 'inv-cal-acct', aria: 'Choose which accounts to list' })}</div>` : ''}${txList(db, scopeIds(db, key), key)}`;
+const refreshTx = (key) => { const card = document.querySelector(`.invcard[data-key="${key}"]`); if (card && !card.closest('#plattx')) { card.innerHTML = txCard(get(), key); return true; } return false; };
 export function txList(db, ids, key, step = 25) {
   const fl = String(rd('sukli-invtxf', 'all')), f = TXF.some((x) => x[0] === fl) ? fl : 'all', keep = txFilter(db, f);
-  const every = invTxs(db, ids), all = every.filter(keep), n = Math.max(step, +(rd('sukli-invtx-' + key, '') || step)), accts = accountMap(db), cats = catMap(db);
-  if (!every.length) return '<p class="empty">No transactions on this platform yet.</p>';
+  const every = invTxs(db, ids).filter(inRange(key)), all = every.filter(keep), n = Math.max(step, +(rd('sukli-invtx-' + key, '') || step)), accts = accountMap(db), cats = catMap(db);
+  const wh = key === '@cal' ? 'for this choice' : 'on this platform';
+  if (!every.length) return `${dateBar(key)}<p class="empty">No transactions ${wh}${TXR[key] && (TXR[key].from || TXR[key].to) ? ' in these dates' : ' yet'}.</p>`;
   // v16.99: filter tabs with the number of entries under each, in one scrolling line (an underline marks the one shown), instead of a boxed wrapping switch
-  const bar = `<div class="txfbar" role="group" aria-label="Show which transactions">${TXF.map(([v, label, title]) => button({ html: `<span>${esc(label)}</span><small>${every.filter(txFilter(db, v)).length}</small>`, kind: 'plain', cls: `txtab${v === f ? ' on' : ''}`, pressed: v === f, act: 'inv-txf', data: 'v', v, title })).join('')}</div>`;
-  if (!all.length) return `${bar}<p class="empty">Nothing of this kind on this platform yet.</p>`;
+  const bar = `${dateBar(key)}<div class="txfbar" role="group" aria-label="Show which transactions">${TXF.map(([v, label, title]) => button({ html: `<span>${esc(label)}</span><small>${every.filter(txFilter(db, v)).length}</small>`, kind: 'plain', cls: `txtab${v === f ? ' on' : ''}`, pressed: v === f, act: 'inv-txf', data: 'v', v, title })).join('')}</div>`;
+  if (!all.length) return `${bar}<p class="empty">Nothing of this kind ${wh} yet.</p>`;
   return `${bar}<div class="rows invtx">${all.slice(0, n).map((t) => row(t, accts, cats)).join('')}</div>${all.length > n ? `<div class="btnrow left">${button({ label: `Show more (${all.length - n} left)`, kind: 'ghost', size: 'sm', act: 'inv-more', attr: { 'data-k': key, 'data-n': n + step } })}</div>` : ''}`;
 }
 ACT['inv-txf'] = (el) => {
   wr('sukli-invtxf', el.dataset.v);
-  const card = el.closest('.invcard');   // the card inside the Recent Transactions sheet is not redrawn by the page, so redraw it here
-  if (card && card.parentElement && !card.closest('#plattx')) { const db = get(), sel = card.dataset.key, ids = new Set(db.accounts.filter((a) => !a.deleted && inInvest(a) && platOf(a) === sel).map((a) => a.id)); card.innerHTML = txList(db, ids, sel); } else rerender();
+  const card = el.closest('.invcard');   // the card inside a sheet is not redrawn by the page, so redraw it here
+  if (card && card.parentElement && !card.closest('#plattx')) card.innerHTML = txCard(get(), card.dataset.key); else rerender();
 };
-ACT['inv-more'] = (el) => { wr('sukli-invtx-' + el.dataset.k, el.dataset.n); rerender(); };
+ACT['inv-txd'] = (el) => {
+  const k = el.dataset.k, w = el.dataset.w, r = TXR[k] || (TXR[k] = {}), done = () => { if (!refreshTx(k)) rerender(); };
+  if (w === 'clear') { delete TXR[k]; return done(); }
+  openDatePicker((r[w] || thisMonthDay()) + ' 00:00:00', (v) => { r[w] = v.slice(0, 10); if (r.from && r.to && r.to < r.from) { if (w === 'from') r.to = r.from; else r.from = r.to; } done(); }, { time: false, title: w === 'from' ? 'From Date' : 'To Date' });
+};
+const thisMonthDay = () => { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
+ACT['inv-entries'] = () => {   // Investment entries on the calendar: the same list as Recent Transactions, for the month shown, with the account choice on top
+  const db = get(), ym = ui.month; TXR['@cal'] = { from: `${ym}-01`, to: `${ym}-${String(daysInMonth(ym)).padStart(2, '0')}` };
+  sheet(`<section class="invcard" data-key="@cal">${txCard(db, '@cal')}</section>`, { title: 'Investment entries', wide: true });
+};
+ACT['inv-more'] = (el) => { wr('sukli-invtx-' + el.dataset.k, el.dataset.n); if (!refreshTx(el.dataset.k)) rerender(); };
 
 // investment-only calendar
 // which accounts the Investments calendar looks at: every investment account (default), one platform, or any single asset account
@@ -120,7 +141,7 @@ export function invCalendar(db, baseIds, money) {
   const scopeNote = (INV.calAcct || '') ? calLabel(db) : '';
   return `<div class="invcal"><div class="btnrow left invact">${button({ html: '<span aria-hidden="true">‹</span><span>Home</span>', kind: 'plain', cls: 'navjump nj-home iv-home', act: 'go-home-cal', aria: 'Back to the Home calendar' })}
     <div class="invacctpick">${button({ html: `<h1 class="pkval">${esc(calLabel(db))}</h1>${ic('down', 'chev')}`, kind: 'plain', cls: 'mscard acctsel', act: 'inv-cal-acct', aria: 'Choose which accounts the calendar shows' })}</div>${monthSelect()}</div>
-    <section class="t1-card ui-card invsum"><div><span>Investment entries</span><b>${n}</b></div>${button({ html: `<span>Inflow</span><b class="in">${esc(money(tIn))}</b>`, kind: 'plain', act: 'inv-flow', aria: 'Inflow this month', attr: { 'data-k': 'inflow', 'data-m': ym } })}${button({ html: `<span>Outflow</span><b>${esc(money(tOut))}</b>`, kind: 'plain', act: 'inv-flow', aria: 'Outflow this month', attr: { 'data-k': 'outflow', 'data-m': ym } })}${button({ html: `<span>Transfer</span><b class="cb">${esc(money(tTr))}</b>`, kind: 'plain', act: 'inv-xfer', aria: 'Transfers this month', attr: { 'data-m': ym } })}</section>
+    <section class="t1-card ui-card invsum">${button({ html: `<span>Investment entries</span><b>${n}</b>`, kind: 'plain', act: 'inv-entries', aria: 'List the investment entries of this month' })}${button({ html: `<span>Inflow</span><b class="in">${esc(money(tIn))}</b>`, kind: 'plain', act: 'inv-flow', aria: 'Inflow this month', attr: { 'data-k': 'inflow', 'data-m': ym } })}${button({ html: `<span>Outflow</span><b>${esc(money(tOut))}</b>`, kind: 'plain', act: 'inv-flow', aria: 'Outflow this month', attr: { 'data-k': 'outflow', 'data-m': ym } })}${button({ html: `<span>Transfer</span><b class="cb">${esc(money(tTr))}</b>`, kind: 'plain', act: 'inv-xfer', aria: 'Transfers this month', attr: { 'data-m': ym } })}</section>
     <p class="legend cal-l"><i class="k o"></i>Outflow <i class="k g"></i>Inflow <i class="k b"></i>Transfer</p>
     <section class="calwrap"><div class="cal-h">${['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d) => `<span>${d}</span>`).join('')}</div><div class="cal">${cells}</div></section>
     <p class="hint">${scopeNote ? `Showing ${esc(scopeNote)} only. ` : 'Entries that touch an investment account. '}Pick another platform or any asset account above. Tap a day, Inflow, Outflow or Transfer to see the entries.</p></div>`;
@@ -133,7 +154,7 @@ ACT['inv-cal-acct'] = () => {
   const plats = [...new Set(db.accounts.filter((a) => !a.deleted && inInvest(a)).map((a) => platOf(a)))].sort();
   for (const pl of plats) opts.push({ value: 'p:' + pl, label: `${pl} (whole platform)`, group: 'Investments' });
   for (const a of db.accounts.filter((x) => !x.deleted && !x.archived).sort((x, y) => (x.name < y.name ? -1 : 1))) opts.push({ value: 'a:' + a.id, label: a.name, group: inInvest(a) ? `On ${platOf(a)}` : 'Other asset accounts' });
-  pickerList(opts, { title: 'Show account', value: INV.calAcct || '', onPick: (v) => { INV.calAcct = v; rerender(); } });
+  pickerList(opts, { title: 'Show account', value: INV.calAcct || '', onPick: (v) => { INV.calAcct = v; refreshTx('@cal'); rerender(); } });
 };
 ACT['inv-day'] = (el) => {
   const db = get(), date = el.dataset.d, ids = new Set(db.accounts.filter((a) => !a.deleted && inInvest(a)).map((a) => a.id)), accts = accountMap(db), cats = catMap(db);
