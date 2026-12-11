@@ -26,7 +26,7 @@ export const fillsMarkup = () => `<div class="tr-card tr-fills" id="tr-fills" hi
     <div class="two">${textField({ label: 'Order size (optional)', spanId: 'l-osize', lid: 'f-osize', attr: { 'data-osize': true }, inputmode: 'decimal', placeholder: 'What you placed' })}
       <div class="field"><span>In</span><div class="segm" role="group" aria-label="Order size unit">${button({ html: '', kind: 'plain', cls: 'on', attr: { 'data-ounit': 'asset', type: 'button' } })}${button({ html: '', kind: 'plain', attr: { 'data-ounit': 'cash', type: 'button' } })}</div></div></div>
     <div id="tr-fillrows" class="tr-fillrows"></div>
-    ${button({ label: '+ Add a fill', kind: 'link', cls: 'tr-addfill', attr: { 'data-addfill': true, type: 'button' } })}
+    <div class="tr-fillbtns">${button({ label: '+ Add a fill', kind: 'link', cls: 'tr-addfill', attr: { 'data-addfill': true, type: 'button' } })}${button({ label: 'Fill the rest', kind: 'link', cls: 'tr-addfill', id: 'tr-fillrest', attr: { 'data-fillrest': true, type: 'button' } })}</div>
     <div id="tr-fillsum" class="tr-fillsum" aria-live="polite"></div>
     ${button({ html: 'Cancel the rest of the order', kind: 'plain', cls: 'tr-row tr-cancelrest', id: 'tr-cancelrest', attr: { type: 'button', 'aria-pressed': 'false' } })}
   </div></div>`;
@@ -35,7 +35,7 @@ export const fillsMarkup = () => `<div class="tr-card tr-fills" id="tr-fills" hi
 export function attachFills({ root, ctx, onChange, initial = null }) {
   const $ = (q) => root.querySelector(q);
   const S = { on: false, rows: [], size: '', unit: 'asset', cancelled: false };
-  const blank = () => ({ q: '', p: '', fee: '', feeTouched: false });
+  const blank = () => ({ q: '', p: S.rows.length ? S.rows[S.rows.length - 1].p : '', fee: '', feeTouched: false });   // a limit order fills at its limit price, so the next fill starts from the last price
   const auto = (r) => { const x = ctx(); if (x.feeMode !== 'pct' || !(num(x.feePct) > 0)) return 0; const q = num(r.q), p = num(r.p); return q > 0 && p > 0 ? r6(((x.feeCur === x.a ? q : q * p) * num(x.feePct)) / 100) : 0; };
   const eff = () => S.rows.map((r) => ({ q: r.q, p: r.p, fee: r.feeTouched && r.fee !== '' ? r.fee : auto(r) }));
   const stats = () => fillStats(eff(), { size: S.size, unit: S.unit, status: S.cancelled ? 'cancelled' : '' });
@@ -58,12 +58,14 @@ export function attachFills({ root, ctx, onChange, initial = null }) {
       <li><span>Average price</span><b class="kv">${esc(qtyText(+st.avg.toPrecision(8)))} ${esc(cur)}</b></li>
       <li><span>Fees</span><b class="kv">${esc(qtyText(st.fee))} ${esc(x.feeCur || cur)}</b></li>
       ${st.size > 0 ? `<li><span>Still unfilled</span><b class="kv">${st.status === 'cancelled' ? 'Cancelled' : esc(qtyText(st.remaining))} ${st.status === 'cancelled' ? '' : esc(S.unit === 'cash' ? cur : coin)}<small>${st.pct.toFixed(st.pct < 10 ? 1 : 0)}% filled · ${statusWord(st)}</small></b></li>` : ''}</ul>` : '<p class="hint">Add each fill as the exchange shows it. The totals and the average price follow.</p>';
+    $('#tr-fillrest').hidden = !(st.size > 0 && st.remaining > 0 && !S.cancelled);
     const cr = $('#tr-cancelrest'); cr.hidden = !(st.size > 0 && (st.remaining > 0 || S.cancelled)); cr.setAttribute('aria-pressed', String(S.cancelled)); cr.innerHTML = S.cancelled ? 'The rest of the order is cancelled <em>Undo</em>' : 'Cancel the rest of the order <em>Cancel</em>';
   };
   const change = () => { draw(); onChange && onChange(S.on ? stats() : null); };
   root.addEventListener('click', (e) => {
     if (e.target.closest('#tr-fillsw')) { S.on = !S.on; if (S.on && !S.rows.length) S.rows.push(blank()); $('#tr-fillrows').innerHTML = ''; change(); return; }
     const u = e.target.closest('[data-ounit]'); if (u) { S.unit = u.dataset.ounit; change(); return; }
+    if (e.target.closest('[data-fillrest]')) { const st = stats(); if (!(st.remaining > 0)) return; const r = blank(); const last = S.rows[S.rows.length - 1]; if (last && !(num(last.q) > 0)) S.rows.pop(); const price = num(r.p) || (S.rows.length ? num(S.rows[S.rows.length - 1].p) : 0); let q = st.remaining; if (S.unit === 'cash') q = price > 0 ? r6(st.remaining / price) : 0; S.rows.push({ q: q > 0 ? String(q) : '', p: r.p, fee: '', feeTouched: false }); $('#tr-fillrows').innerHTML = ''; change(); return; }
     if (e.target.closest('[data-addfill]')) { S.rows.push(blank()); $('#tr-fillrows').innerHTML = ''; change(); const l = root.querySelectorAll('.tr-fillrow'); const q = l[l.length - 1] && l[l.length - 1].querySelector('[data-fill=q]'); if (q) q.focus(); return; }
     const rm = e.target.closest('[data-rmfill]'); if (rm) { S.rows.splice(+rm.dataset.rmfill, 1); $('#tr-fillrows').innerHTML = ''; change(); return; }
     if (e.target.closest('#tr-cancelrest')) { S.cancelled = !S.cancelled; change(); }

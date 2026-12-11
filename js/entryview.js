@@ -3,6 +3,7 @@ import { get, commit, stamp, softDelete, fmt, HOME, homePer, balanceAround, subs
 import { esc, ACT, sheet, toast, confirmDialog } from './ui.js';
 import { splitOf, openSplit, deleteWithMates } from './splitbill.js';
 import { button, card as uiCard } from './components.js';
+import { parseTags, joinTags, tagCounts } from './tags.js';
 import { whatIfHtml, priceFormHtml, saveShopPrice, onPayChange } from './paycompare.js';
 
 const KIND = { expense: 'Spending', income: 'Income', transfer: 'Transfer' };
@@ -73,7 +74,7 @@ export function openEntryView(id) {
     ${g ? `<h4>Part of a Shared Bill</h4><ul class="calfacts">${billLine('Whole bill', g.total, g, hp)}${g.mine || mineAmt > 0.004 ? billLine('You', mineAmt, g, hp) : ''}${g.people.map((p) => billLine(p.who, p.amt, g, hp)).join('')}</ul>
       <p class="hint">This entry is one share of a single bill. Editing or deleting it changes the whole bill, all ${g.people.length + (g.mine ? 1 : 0)} entries together.</p>` : '<p class="hint">Read only. Tap Edit to change this entry.</p>'}
     ${payBox(db, t)}
-    <div class="btnrow">${button({ label: g ? 'Delete Whole Bill' : 'Delete', kind: 'danger-ghost', attr: { 'data-ev': 'del' } })}${button({ html: `${g ? 'Edit Whole Bill' : 'Edit'}`, kind: 'primary', attr: { 'data-ev': 'edit' } })}</div></div>`, { title: 'Entry', wide: true });
+    <div class="btnrow">${button({ label: g ? 'Delete Whole Bill' : 'Delete', kind: 'danger-ghost', attr: { 'data-ev': 'del' } })}${button({ label: parseTags(t.labels).length ? 'Tags' : 'Add Tag', kind: 'ghost', attr: { 'data-ev': 'tag' } })}${button({ html: `${g ? 'Edit Whole Bill' : 'Edit'}`, kind: 'primary', attr: { 'data-ev': 'edit' } })}</div></div>`, { title: 'Entry', wide: true });
   const unsub = subscribe(() => { const el = s.el.querySelector('#evbal'), tx = get().txs.find((x) => x.id === id); if (!el || !s.el.isConnected) { unsub(); return; } if (tx && !tx.deleted) el.innerHTML = transferBalances(get(), tx); });
   const drawPay = () => { const body = s.el.querySelector('#pc-body'), tx = get().txs.find((x) => x.id === id); if (body && tx) body.innerHTML = whatIfHtml(get(), tx) || priceFormHtml(get(), tx); };
   onPayChange(drawPay);
@@ -81,6 +82,7 @@ export function openEntryView(id) {
     const b = e.target.closest('[data-ev]'); if (!b) return;
     if (b.dataset.ev === 'pc-toggle') { const body = s.el.querySelector('#pc-body'); body.hidden = !body.hidden; b.setAttribute('aria-expanded', String(!body.hidden)); return; }
     if (b.dataset.ev === 'pc-save') { const amt = parseFloat(String((s.el.querySelector('#pc-amt') || {}).value || '').replace(/,/g, '')), cur = (s.el.querySelector('#pc-cur') || {}).value; if (saveShopPrice(id, cur, amt)) drawPay(); else toast('Enter the shop price and a different currency.'); return; }
+    if (b.dataset.ev === 'tag') { openTagSheet(id, () => { s.close(); openEntryView(id); }); return; }
     if (b.dataset.ev === 'edit') { s.close(); ACT['edit-now']({ dataset: { id } }); return; }
     if (b.dataset.ev === 'del') {
       if (!(await confirmDialog(g ? `Delete the whole shared bill (${g.people.length + (g.mine ? 1 : 0)} entries)? It moves to the recycle bin.` : 'Move this entry to the recycle bin?', 'Delete', true))) return;
@@ -88,4 +90,26 @@ export function openEntryView(id) {
     }
   });
   return true;
+}
+
+// Add or remove tags on a finished entry without opening Edit: tap a tag to switch it on or off, or type a new one. Each tap is saved at once.
+function openTagSheet(id, done) {
+  const sh = sheet(`<div class="chips tagchips" id="tg-on"></div><input type="search" id="tg-q" class="search" data-noclear="1" placeholder="Search tags or type a new one" autocomplete="off"><div id="tg-list" class="chips tagchips taglist"></div><div class="sheetfoot">${button({ label: 'Done', kind: 'primary', id: 'tg-done' })}</div>`, { title: 'Tags', onClose: () => done && done() });
+  const q = sh.el.querySelector('#tg-q'), list = sh.el.querySelector('#tg-list'), onBox = sh.el.querySelector('#tg-on');
+  const cur = () => { const t = get().txs.find((x) => x.id === id); return parseTags(t && t.labels); };
+  const save = (arr) => { commit((d) => { const t = d.txs.find((x) => x.id === id); if (t) { t.labels = joinTags(arr); stamp(t); } }); draw(); };
+  const draw = () => {
+    const on = cur(), set = new Set(on.map((x) => x.toLowerCase())), term = q.value.trim().replace(/^#+/, ''), low = term.toLowerCase();
+    onBox.innerHTML = on.length ? on.map((x) => button({ label: `#${x} ×`, kind: 'chip', on: true, pressed: true, attr: { 'data-t': x } })).join('') : '<p class="hint">No tags on this entry yet.</p>';
+    const all = tagCounts(get()).filter((x) => !set.has(x.tag.toLowerCase()) && (!low || x.tag.toLowerCase().includes(low)));
+    const fresh = term && !all.some((x) => x.tag.toLowerCase() === low) && !set.has(low) ? button({ label: `+ New tag #${term}`, kind: 'chip', attr: { 'data-new': term } }) : '';
+    list.innerHTML = all.map((x) => button({ label: `#${x.tag} · ${x.n}`, kind: 'chip', pressed: false, attr: { 'data-t': x.tag } })).join('') + fresh || '<p class="hint">No other tags yet. Type one above.</p>';
+  };
+  sh.el.addEventListener('click', (e) => {
+    const n = e.target.closest('[data-new]'); if (n) { save([...cur(), n.dataset.new]); q.value = ''; draw(); return; }
+    const b = e.target.closest('[data-t]'); if (b) { const c = cur(), i = c.findIndex((x) => x.toLowerCase() === b.dataset.t.toLowerCase()); if (i >= 0) c.splice(i, 1); else c.push(b.dataset.t); save(c); return; }
+    if (e.target.closest('#tg-done')) sh.close();
+  });
+  q.addEventListener('input', draw); q.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); const v = q.value.trim().replace(/^#+/, ''); if (v) { save([...cur(), v]); q.value = ''; draw(); } } });
+  draw();
 }

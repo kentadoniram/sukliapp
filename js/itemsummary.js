@@ -1,4 +1,4 @@
-// A short, readable summary of the items on a split entry: "Milk, Eggs ×2, Bread +3 more".
+// A short, readable summary of the items on a split entry: "Milk (2), Eggs, Bread (3) +3 more".
 // Used as the name when What was it? is left blank, as the hint under that field, and as the line under an entry in the lists.
 const clean = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
 const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
@@ -16,7 +16,7 @@ export function namedItems(items = []) {
 }
 export function itemSummary(items = [], { max = 3, limit = 60 } = {}) {
   const l = namedItems(items); if (!l.length) return '';
-  const lab = (x) => (x.q > 1 ? `${x.n} ×${x.q}` : x.n);
+  const lab = (x) => (x.q > 1 ? `${x.n} (${x.q})` : x.n);
   let shown = l.slice(0, max), s = shown.map(lab).join(', ');
   while (shown.length > 1 && s.length > limit) { shown = shown.slice(0, -1); s = shown.map(lab).join(', '); }
   const more = l.length - shown.length;

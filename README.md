@@ -4,7 +4,7 @@ A private money tracker that runs entirely in the browser. Your data stays on yo
 
 Plain HTML, CSS and ES modules. No build step, no framework, no dependencies to install.
 
-**Current version:** 16.104 (see `js/version.js`). Home currency is set in Settings (ledger currency PHP).
+**Current version:** 16.105 (see `js/version.js`). Home currency is set in Settings (ledger currency PHP).
 
 ## Documents
 
@@ -75,6 +75,7 @@ Needs node and python3 with Playwright (Chromium). Details are in `ARCHITECTURE.
 
 ## Latest changes
 
+- **16.105**: Entry view: a Tags / Add Tag button beside Delete and Edit, to tag a finished entry at once. Item summaries read "Milk (2), Cup noodles (3)". Partial fills: each new fill starts from the last price and "Fill the rest" adds what is still unfilled.
 - **16.104**: Trade: a limit order filled in parts is one entry ("Filled in parts?") with every fill's quantity, price and fee, the total, weighted average price and fees, and what is still unfilled until it is completed or cancelled. What was it? can stay blank: split items give it a short summary ("Milk, Eggs, Bread +2 more"), and entry rows show what was bought.
 - **16.103**: Trade and Transfer/Move offer Spot wallets only (no Futures, Options, Margin, Other), so there are fewer choices and no move that cannot happen. The Investment entries list on the calendar starts on the month shown and combines with the account choice and the kind tabs; Clear shows every date.
 - **16.102**: The Investment button on the Home calendar opens the Investments calendar (it went to Overview). Folded Performance and Profit and Loss on a platform sit close together. Recent Transactions has From and To date pickers. Investment entries on the Investments calendar is a button: it opens the same list as Recent Transactions (filters, dates, rows) for the month shown, with the account choice on top.

@@ -4169,6 +4169,7 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 .tr-fillno { font-size: var(--fz-12); color: var(--ink2); text-transform: uppercase; letter-spacing: .04em; }
 .tr-fillgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-3); }
 .tr-fillx { justify-self: end; }
+.tr-fillbtns { display: flex; gap: var(--sp-4); flex-wrap: wrap; }
 .tr-fillsum .tradefacts { margin: 0; }
 
 .tr-amt { display: flex; flex-direction: column; }
