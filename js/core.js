@@ -399,6 +399,8 @@ export const WALLET_INFO = {
   Other: 'Other: any other account or product on the platform.',
 };
 export const walletOf = (a) => (a && a.exchange ? a.wallet || 'Spot' : '');
+// Trade and Transfer/Move only offer Spot wallets (and ordinary accounts): coins cannot be moved between platforms from Futures, Options, Margin and the like (v16.103)
+export const isSpotAcct = (a) => !!a && (!a.exchange || walletOf(a) === 'Spot');
 // Earn is a passive product: it only receives coins by Internal Transfer and pays Interest. No trading, no hand-made entries.
 export const isEarnAcct = (a) => !!(a && a.exchange && walletOf(a) === 'Earn');
 export const EARN_BLOCK = 'An account cannot be changed to Earn. To put coins in Earn, use Internal Transfer from Spot, Margin or Other into an Earn account.';

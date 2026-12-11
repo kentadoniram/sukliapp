@@ -3,7 +3,7 @@
 import { typeNames } from './accpage.js';
 import { num } from './basics.js';
 import { COIN_COLORS, COIN_FALLBACK } from './palette.js';
-import { accLabel, assetName, isEarnAcct, get, commit, uid, stamp, nowStamp, rateFor, homeFx, walletOf, fmt, HOME, balances, findOrAddCategory, softDelete, exactAmt, qtyText, money } from './core.js';
+import { accLabel, assetName, isEarnAcct, isSpotAcct, get, commit, uid, stamp, nowStamp, rateFor, homeFx, walletOf, fmt, HOME, balances, findOrAddCategory, softDelete, exactAmt, qtyText, money } from './core.js';
 import { seg, button, textField, selectField } from './components.js';
 import { look } from './appearance.js';
 import { ACT, sheet, esc, toast, confirmDialog } from './ui.js';
@@ -16,6 +16,7 @@ import { TOP_TOKENS, ensureAsset, ensureUsdt } from './tokens.js';
 import { openDatePicker } from './datepicker.js';
 import { tradeFacts } from './tradefacts.js';
 import { pairBase, STABLES } from './tradecalc.js';
+import { fillsMarkup, attachFills, fillStats, statusWord } from './tradefills.js';
 const PEGGED = [...STABLES, 'USD'];   // a stablecoin is not priced by the rate of one trade: that trade's rate stays on that trade
 
 import { bgStyle } from './dyn.js';
@@ -36,7 +37,8 @@ export function openTrade(pre = {}) {
     const x = old.trade, kid = db.txs.find((q) => !q.deleted && q.tradeOf === old.id), feeAcct = old.fee > 0 ? (old.feeBy === 'from' ? old.acct : old.toAcct) : kid ? kid.acct : '';
     pre = { ...pre, side: x.side, asset: x.asset, asset2: x.asset2, cashAcct: x.side === 'buy' ? old.acct : x.side === 'sell' ? old.toAcct : (feeAcct || ''), edit: old.id };
   }
-  const hold = live(db.accounts).filter((a) => inInvest(a) && !isLiability(a) && !isEarnAcct(a)), cash = live(db.accounts).filter((a) => !isLiability(a) && !isEarnAcct(a));
+  const keepIds = [pre.asset, pre.asset2, pre.cashAcct, old && old.acct, old && old.toAcct].filter(Boolean), spotOk = (a) => isSpotAcct(a) || keepIds.includes(a.id);   // Spot only, except what an edited trade already uses
+  const hold = live(db.accounts).filter((a) => inInvest(a) && !isLiability(a) && !isEarnAcct(a) && spotOk(a)), cash = live(db.accounts).filter((a) => !isLiability(a) && !isEarnAcct(a) && spotOk(a));
   if (!hold.length) { toast('Add a coin or an investment first (Investments, Add).'); return; }
   const lastCash = cash.find((a) => a.id === db.settings.lastAcct && !inInvest(a)) || cash.find((a) => !inInvest(a)) || cash[0];
   const LEVELS = { Cryptocurrency: ['', 'Platform', 'Trading account'], 'Stocks and funds': ['', 'Platform'], 'Traditional accounts': ['', 'Currency', 'Category'] };
@@ -84,6 +86,7 @@ export function openTrade(pre = {}) {
     <div id="f-conv" hidden>${selectField({ label: 'Convert Into', cls: hide.trim(), name: 'asset2', aria: null, optionsHtml: opt(hold, (hold.find((a) => a.id !== (pre.asset || hold[0].id)) || hold[0]).id) })}</div>
     <div id="slot-a"><div id="f-cash">${selectField({ label: 'Paid From', spanId: 'l-cash', lid: 'lab-cash', cls: hide.trim(), name: 'cash', aria: null, optionsHtml: '' })}</div></div>
     ${t1 ? `<div class="tr-card tr-amt">${amtRows}</div>` : amtRows}
+    ${fillsMarkup()}
     ${t1 ? `<div class="tr-card tr-fee"><b class="tr-feetitle">Fee</b>${feeBlock}</div><div class="tr-rows">${button({ html: '<span class="k">When</span><b class="v"></b><em>Edit</em>', kind: 'plain', cls: 'tr-row', id: 'tr-when' })}</div>`
       : `${feeBlock.replace('<div id="slot-fee"></div>', '<div id="slot-b"></div>')}<div class="field"><span>When</span>${button({ label: ``, kind: 'plain', cls: 'whenbtn', id: 'tr-when' })}</div>`}
     <div id="tr-sum" class="hint${t1 ? ' tr-sumline' : ''}" aria-live="polite"></div><div class="btnrow">${button({ label: 'Cancel', kind: 'ghost', attr: { 'data-x': true } })}${button({ html: `${old ? 'Save Changes' : 'Record'}`, kind: 'primary', cls: 'tr-go', submit: true })}</div></form>`, { title: old ? 'Edit Trade' : t1 ? 'Trade' : 'Buy, Sell or Convert', wide: true });
@@ -112,7 +115,8 @@ export function openTrade(pre = {}) {
   let priceTouched = false, derived = '', swapBase = '', swapQuote = '';
   const typed = [];   // the amount fields you typed in, oldest first
   const sig = (n) => +Number(n).toPrecision(10);
-  const autoPrice = () => { if (priceTouched || side === 'convert') return; const a0 = acct(f.asset.value), c0 = acct(f.cash.value); if (!a0 || !c0) return; const ra = rateFor(db, a0.cur), rc = rateFor(db, c0.cur);
+  let fl = null;   // the "filled in parts" editor (js/tradefills.js)
+  const autoPrice = () => { if (priceTouched || side === 'convert' || (fl && fl.on)) return; const a0 = acct(f.asset.value), c0 = acct(f.cash.value); if (!a0 || !c0) return; const ra = rateFor(db, a0.cur), rc = rateFor(db, c0.cur);
     if (ra > 0 && rc > 0) { const v = r6(ra / rc); if (v > 0 && String(v) !== f.price.value) { f.price.value = String(v); f.price.dataset.auto = '1'; } } };
   // ---- Theme 1: platform bar, asset tiles, "I know the…" toggle, one-line Fee / When rows, sticky action footer, platform-first asset picker ----
   let feeOpen = false, respTouched = false; if (!old) f.feeMode.value = 'pct';
@@ -231,6 +235,7 @@ export function openTrade(pre = {}) {
     { const fc = s.el.querySelector('#feecalc'), pctOn = f.feeMode.value === 'pct' && fee > 0, base = fcur === (a && a.cur) ? q : (num(f.total.value) || 0);   // shows what the percentage comes to, in the fee coin
       fc.hidden = !pctOn; fc.textContent = pctOn ? `${num(f.fee.value)}% of ${exactAmt(base)} ${fcur || ''} = ${exactAmt(fee)} ${fcur || ''}` : ''; }
     if (t1) t1Refresh(from, { a, c, b2, conv, q, fee, fcur, cc });
+    if (fl) { fl.visible = !conv; fl.refresh(); const on = fl.on && !conv; { const tw = f.qty.closest('.two'); if (tw) tw.hidden = on; } $s('#f-total').hidden = conv || on; }
   };
   f.addEventListener('input', (e) => sync(e.target.name === 'fee' ? '' : e.target.name)); f.addEventListener('change', () => sync(''));
   f.addEventListener('click', (e) => { const m = e.target.closest('[data-fm]'), r = e.target.closest('[data-resp]'); if (m) { f.feeMode.value = m.dataset.fm; if (m.dataset.fm === 'none') f.fee.value = ''; sync(''); if (m.dataset.fm !== 'none') f.fee.focus(); } else if (r && r.dataset.resp === 'other') { respTouched = true; feeOther = true; fillFeeAcct(); sync(''); } else if (r && r.dataset.cur && [...f.feeIn.options].some((o) => o.value === r.dataset.cur)) { respTouched = true; feeOther = false; f.feeIn.value = r.dataset.cur; sync(''); } });
@@ -260,21 +265,27 @@ export function openTrade(pre = {}) {
   }
   let when = old ? old.date : nowStamp(); const whenBtn = s.el.querySelector('#tr-when'), showWhen = () => { const v = whenBtn.querySelector('.v'); (v || whenBtn).textContent = String(when).slice(0, 16); };
   whenBtn.onclick = () => openDatePicker(when, (v) => { when = v; showWhen(); }, { title: 'When Was It?' }); showWhen();
-  { const x = s.el.querySelector('[data-x]'); if (x) x.onclick = () => s.close(); } sync('');
+  { const x = s.el.querySelector('[data-x]'); if (x) x.onclick = () => s.close(); }
+  // a limit order filled in parts: the fills decide the quantity, the total, the average price and the fee
+  const applyFills = (st) => { if (!st) { sync(''); return; } if (st.count) { f.qty.value = String(st.qty); f.total.value = String(st.total); f.price.value = String(+st.avg.toPrecision(10)); } else { f.qty.value = ''; f.total.value = ''; f.price.value = ''; } sync(''); };
+  fl = attachFills({ root: s.el.querySelector('#tr'), initial: old && old.trade.fills ? { fills: old.trade.fills, order: old.trade.order, addBlank: !!pre.addFill } : null, onChange: applyFills,
+    ctx: () => { const a0 = acct(f.asset.value), c0 = acct(f.cash.value); return { a: a0 && a0.cur, c: c0 && c0.cur, feeCur: (feeOther && acct(f.feeAcct.value) ? acct(f.feeAcct.value).cur : f.feeIn.value) || (c0 && c0.cur), feeMode: f.feeMode.value, feePct: f.fee.value }; } });
+  sync('');
   if (old) {   // fill the form from the saved trade
     const x = old.trade; if (t1 && (x.feeAmt > 0 || x.feeOther)) feeOpen = true; f.plat.value = exchangeOf(acct(x.asset)) || ''; fillAsset(x.asset); if (x.asset2) f.asset2.value = x.asset2; if (pre.cashAcct) { fillCash(pre.cashAcct); f.cash.value = pre.cashAcct; }
     f.qty.value = String(x.qty); side = x.side; sync('');
     typed.push('qty', x.side === 'convert' ? 'qty2' : 'total');
     if (x.side === 'convert') { f.qty2.value = String(x.qty2); f.worth.value = String(r6(x.valueHome)); } else { f.total.value = String(r6(x.paidAmt)); const pm = String(old.notes || '').match(/Price ([\d.]+)/); f.price.value = pm ? pm[1] : String(r6(x.paidAmt / x.qty)); priceTouched = true; }
     if (x.feeOther && acct(x.feeOther)) { feeOther = true; fillFeeAcct(); f.feeAcct.value = x.feeOther; }
-    sync(''); if (x.feeAmt > 0) { f.feeMode.value = 'fixed'; f.fee.value = String(x.feeAmt); if ([...f.feeIn.options].some((o) => o.value === x.feeCur)) f.feeIn.value = x.feeCur; } sync('');
+    sync(''); if (fl && fl.on) applyFills(fl.stats()); if (x.feeAmt > 0) { f.feeMode.value = 'fixed'; f.fee.value = String(x.feeAmt); if ([...f.feeIn.options].some((o) => o.value === x.feeCur)) f.feeIn.value = x.feeCur; } sync('');
   }
   f.onsubmit = async (e) => {
-    e.preventDefault(); const q = num(f.qty.value), a = acct(f.asset.value), c = acct(f.cash.value); if (!(q > 0) || !a || !c) { toast('Enter the quantity.'); return; }
+    e.preventDefault(); const parts = fl && fl.on && side !== 'convert' ? fl.stats() : null; if (parts) { if (!parts.count) { toast('Add at least one fill (quantity and price).'); return; } f.qty.value = String(parts.qty); f.total.value = String(parts.total); f.price.value = String(+parts.avg.toPrecision(10)); }
+    const q = num(f.qty.value), a = acct(f.asset.value), c = acct(f.cash.value); if (!(q > 0) || !a || !c) { toast('Enter the quantity.'); return; }
     const oa = feeOther ? acct(f.feeAcct.value) : null, feeCur = oa ? oa.cur : (f.feeIn.value || c.cur), feeAcct = oa || (feeCur === c.cur ? c : (feeCur === a.cur ? a : c)), tot0 = num(f.total.value) || num(f.price.value) * q;
     let fee = f.feeMode.value === 'none' ? 0 : Math.max(0, num(f.fee.value));
     if (f.feeMode.value === 'pct') fee = side === 'convert' ? q * fee / 100 : (feeCur === a.cur ? q : tot0) * fee / 100;
-    if (side === 'convert' && feeCur === c.cur && feeAcct === c) { /* fee on the paying balance */ }
+    if (parts) fee = parts.fee;   // every fill keeps its own fee; the trade carries their sum
     let t = num(f.total.value); const tid = old ? old.id : uid();
     let rec, trade, name, asTransfer = false, fxOverride = 0;
     if (side === 'convert') {
@@ -293,7 +304,7 @@ export function openTrade(pre = {}) {
         else if (!(await confirmDialog(`Without a ${c.cur} rate this cannot be a trade, because the cost is unknown and any profit or loss would be wrong.\n\nRecord it as ${buy ? 'adding' : 'taking out'} ${q} ${a.cur} instead (a move of the asset, no profit or loss)? You can add a ${c.cur} rate later in Settings.`, 'Record as asset', false, 'Cancel'))) return;
         else asTransfer = true;
       }
-      name = asTransfer ? `${buy ? 'Add' : 'Remove'} ${q} ${a.cur}` : `${buy ? 'Buy' : 'Sell'} ${q} ${a.cur}`; trade = asTransfer ? undefined : { side, asset: a.id, qty: q, valueHome: hv, paidCur: c.cur, paidAmt: t, feeHome: fee * (homeFx(db, feeAcct.cur) || 0), feeCur: feeAcct.cur, feeAmt: fee, ...(oa ? { feeOther: oa.id } : {}) };
+      name = asTransfer ? `${buy ? 'Add' : 'Remove'} ${q} ${a.cur}` : `${buy ? 'Buy' : 'Sell'} ${q} ${a.cur}${parts && parts.count > 1 ? ` (${parts.count} fills)` : ''}`; trade = asTransfer ? undefined : { side, asset: a.id, qty: q, valueHome: hv, paidCur: c.cur, paidAmt: t, feeHome: fee * (homeFx(db, feeAcct.cur) || 0), feeCur: feeAcct.cur, feeAmt: fee, ...(oa ? { feeOther: oa.id } : {}), ...(parts ? { fills: fl.fills(), ...(parts.size > 0 ? { order: fl.order() } : {}) } : {}) };
       rec = buy ? { amount: t, cur: c.cur, fx: fxOverride || rateFor(db, c.cur) || (asTransfer ? 0 : 1), acct: c.id, toAcct: a.id, toAmount: q } : { amount: q, cur: a.cur, fx: rateFor(db, a.cur) || 1, acct: a.id, toAcct: c.id, toAmount: t };
       if (asTransfer && !buy) rec.fx = rateFor(db, a.cur) || 1;
     }
@@ -317,6 +328,15 @@ export function openTrade(pre = {}) {
 }
 ACT['trade-new'] = (el) => openTrade({ asset: el && el.dataset ? el.dataset.id : undefined });
 
+// the fills of a limit order that was filled in parts: each one with its own price and fee, the average, and what is still unfilled
+function fillsDetail(t, f) {
+  const x = t.trade, fills = x.fills || []; if (!fills.length) return '';
+  const st = fillStats(fills, x.order || {}), a = get().accounts.find((q) => q.id === x.asset), cur = x.paidCur || '', coin = a ? a.cur : '';
+  const rows = fills.map((r, i) => `<li><span>Fill ${i + 1}</span><b class="kv">${esc(qtyText(r.q))} ${esc(coin)} @ ${esc(qtyText(r.p))}<small>${r.fee > 0 ? `Fee ${esc(qtyText(r.fee))} ${esc(x.feeCur || cur)}` : 'No fee'}</small></b></li>`).join('');
+  const left = st.size > 0 ? `<li><span>Order</span><b class="kv">${esc(qtyText(st.size))} ${esc(st.unit === 'cash' ? cur : coin)}<small>${statusWord(st)}${st.status === 'open' ? ` · ${esc(qtyText(st.remaining))} ${esc(st.unit === 'cash' ? cur : coin)} still unfilled (${(100 - st.pct).toFixed(0)}%)` : st.status === 'cancelled' ? ` · ${esc(qtyText(st.remaining))} ${esc(st.unit === 'cash' ? cur : coin)} was not filled` : ''}</small></b></li>` : '';
+  return `<p class="tdname"><b>${fills.length} ${fills.length === 1 ? 'fill' : 'fills'} · average ${esc(qtyText(+st.avg.toPrecision(8)))} ${esc(cur)}</b></p><ul class="calfacts tradefacts">${rows}${left}</ul>${st.status === 'open' ? `<div class="btnrow">${button({ label: 'Add a fill', kind: 'ghost', attr: { 'data-addfill': true } })}${button({ label: 'Cancel the rest', kind: 'ghost', attr: { 'data-cancelrest': true } })}</div>` : ''}`;
+}
+
 // tapping a trade shows what it was and lets you delete it together with its fee
 function tradeDetail(t) {
   const db = get(), f = tradeFacts(db, t), fee = db.txs.find((q) => !q.deleted && q.tradeOf === t.id);
@@ -327,9 +347,12 @@ function tradeDetail(t) {
     ${li('Quantity', f.qtyText)}
     ${li('Transaction Value', f.valueText, [f.homeText, f.rateText].filter(Boolean).join(' · '))}
     ${li('Trading Fees', feeVal, f.feePct != null ? `${f.feePct.toFixed(f.feePct < 1 ? 3 : 2)}% of the transaction value` : '')}
-    ${li('Date and Time', f.date)}</ul>
+    ${li('Date and Time', f.date)}</ul>${fillsDetail(t, f)}
     <div class="btnrow">${button({ label: 'Delete', kind: 'danger-ghost', attr: { 'data-del': true } })}${button({ label: 'Edit', kind: 'ghost', attr: { 'data-edit': true } })}${button({ label: 'Close', kind: 'primary', attr: { 'data-x': true } })}</div>`, { title: 'Trade' });
   s.el.querySelector('[data-edit]').onclick = () => { s.close(); openTrade({ edit: t.id }); };
+  { const af = s.el.querySelector('[data-addfill]'), cr = s.el.querySelector('[data-cancelrest]');
+    if (af) af.onclick = () => { s.close(); openTrade({ edit: t.id, addFill: true }); };
+    if (cr) cr.onclick = () => { commit((d) => { const t0 = d.txs.find((q) => q.id === t.id); if (t0 && t0.trade && t0.trade.order) { t0.trade.order = { ...t0.trade.order, status: 'cancelled' }; stamp(t0); } }); s.close(); toast('The rest of the order is cancelled.'); }; }
   s.el.querySelector('[data-x]').onclick = () => s.close();
   s.el.querySelector('[data-del]').onclick = () => { commit((d) => { for (const q of d.txs) if (q.id === t.id || q.tradeOf === t.id) softDelete(q); }); s.close(); toast('Trade moved to the recycle bin.'); };
 }

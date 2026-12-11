@@ -1,4 +1,5 @@
 // The five screens: Home, Ledger, Review, Accounts, Reports, and Settings.
+import { itemSummary, itemCountText } from './itemsummary.js';
 import { addCfg, startKind, KIND_META, START_CHOICES } from './addset.js';
 import { sum } from './basics.js';
 import { button, textField, selectField, seg, areaSwitch, areaLabels, areaTitle, card as uiCard } from './components.js';
@@ -301,12 +302,14 @@ export function tagBits(t) {
   const tl = parseTags(t.labels); if (!tl.length) return { pill: '', line: '' };
   return { pill: `<em class="pill tagpill" title="${esc(tl.map((x) => '#' + x).join(' '))}" aria-label="${tl.length} tag${tl.length === 1 ? '' : 's'}: ${esc(tl.join(', '))}">#${tl.length > 1 ? tl.length : ''}</em>`, line: `<span class="rtags">${tl.map((x) => `#${esc(x)}`).join(' ')}</span>` };
 }
+// under an entry: what was bought, unless the title already says it
+const itemLine = (t) => { const sm = itemSummary(t.items, { max: 2, limit: 36 }); return !sm || (t.autoName && t.name === itemSummary(t.items)) || t.name === itemSummary(t.items, { max: 2, limit: 36 }) ? itemCountText(t.items) : `${sm} (${itemCountText(t.items)})`; };
 export function row(t, accts, cats, sel, trail) {
   const a = accts.get(t.acct), c = cats.get(t.cat), tr = t.kind === 'transfer';
   const group = tr ? 'Transfer' : (c ? c.group : 'Uncategorized');
   const title = t.name || (c ? c.name : 'Untitled');
-  const sub0 = tr ? `${t.trade ? 'Trade · ' : t.debtPay ? 'Pay debt · ' : t.debtBorrow ? 'Borrowed · ' : t.lent ? 'Lent · ' : t.lentBack ? 'Paid back · ' : 'Transfer · '}${esc(a ? a.name : '?')} → ${esc((accts.get(t.toAcct) || {}).name || '?')}`
-    : `${esc(c ? c.name : 'No category')}${t.merchant ? ` · ${esc(t.merchant)}${t.branch ? ' ' + esc(t.branch) : ''}` : ''} · ${esc(a ? a.name : '')}${t.items && t.items.length ? ` · ${t.items.length} items` : ''}`;
+  const sub0 = tr ? `${t.trade ? (t.trade.fills && t.trade.fills.length > 1 ? `Trade · ${t.trade.fills.length} fills · ` : 'Trade · ') : t.debtPay ? 'Pay debt · ' : t.debtBorrow ? 'Borrowed · ' : t.lent ? 'Lent · ' : t.lentBack ? 'Paid back · ' : 'Transfer · '}${esc(a ? a.name : '?')} → ${esc((accts.get(t.toAcct) || {}).name || '?')}`
+    : `${esc(c ? c.name : 'No category')}${t.merchant ? ` · ${esc(t.merchant)}${t.branch ? ' ' + esc(t.branch) : ''}` : ''} · ${esc(a ? a.name : '')}${t.items && t.items.length ? ` · ${esc(itemLine(t))}` : ''}`;
   const sub = t._sub || sub0;
   const tb = tagBits(t), tagPill = tb.pill, sub2 = tb.line ? `${sub} · ${tb.line}` : sub;
   const bb = tr ? accts.get(t.toAcct) : null, arr = tr && t.toAmount != null && bb && Math.abs(t.toAmount - t.amount) > 1e-9 && !t.trade ? `<small class="arrived">arrived ${fmt(t.toAmount, bb.cur, { cut2: true })}</small>` : '';

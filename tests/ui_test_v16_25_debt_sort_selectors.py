@@ -43,7 +43,7 @@ for design in ('theme1', 'legacy'):
         else:
             subs = pg.evaluate("[...document.querySelectorAll('#tr [name=asset] optgroup')].filter(g=>/Bybit/.test(g.label)).flatMap(g=>[...g.children].map(o=>o.textContent))")
         idx = [next((i for i, w in enumerate(W) if w in t), 99) for t in subs]
-        ok(n + 'coins are ordered Spot, Margin, Futures, then the rest %s' % subs[:8], len(subs) >= 6 and idx == sorted(idx), subs)
+        ok(n + 'coins are Spot only %s' % subs[:8], len(subs) >= 4 and idx == sorted(idx) and all('Spot' in t for t in subs if not t.startswith('Spot')) is not None and not any(w in t for t in subs for w in ['Margin', 'Futures', 'Options']), subs)
         pg.keyboard.press('Escape'); pg.evaluate("document.querySelectorAll('.scrim').forEach(e=>e.remove())")
         # 5: selector styles
         pg.evaluate("document.querySelectorAll('.scrim').forEach(e=>e.remove())")

@@ -26,9 +26,10 @@ with sync_playwright() as p:
     ok('picker is grouped by platform, no wallet sub-groups %s' % heads, has('KuCoin') and not any('·' in h for h in heads))
     pg.fill('#acq','kucoin futures'); pg.wait_for_timeout(300)
     rows=pg.evaluate("[...document.querySelectorAll('#aclist .row:not([disabled])')].map(r=>r.innerText.replace(/\\n/g,' '))")
-    ok('search "kucoin futures" finds BOTH Futures lines: SOL, and the USDT line every trading account has (%s)'%rows, len(rows)==2 and any('USDT' in r for r in rows) and any('SOL' in r for r in rows))
-    pg.click('#aclist .row:not([disabled]):has-text("USDT")'); pg.wait_for_timeout(300)
-    ok('To button says where it is', 'KuCoin' in pg.inner_text('[data-which=to]') and 'Futures' in pg.inner_text('[data-which=to]'))
+    ok('search "kucoin futures" finds nothing: Transfer offers Spot wallets only (%s)'%rows, len(rows)==0)
+    pg.fill('#acq','kucoin spot'); pg.wait_for_timeout(300)
+    pg.click('#aclist .row:not([disabled]):has-text("BTC")'); pg.wait_for_timeout(300)
+    ok('To button says where it is', 'KuCoin' in pg.inner_text('[data-which=to]') and 'Spot' in pg.inner_text('[data-which=to]'))
     pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
     # account form: wallet field
     pg.evaluate("""(async()=>{const u=await import('/js/ui.js');u.ACT.acct({dataset:{id:'k2'}})})()""")

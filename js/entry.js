@@ -8,7 +8,7 @@ import { iconGroupsFull, catIcon, ICONS, ICON_KEYS, iconKeyOf, iconSvg, guessIco
 import { GICONS, GKEYS, gsvg, pickOwnImage, merchPic } from './pictures.js';
 import {
   get, commit, undoLast, uid, stamp, nowStamp, toLocalInput, fromLocalInput, rateFor, fmt, freqNames, accountMap, catMap,
-  findOrAddCategory, groupColor, groupLetter, accLabel, accDot, BASE, HOME, homeFx, homeRate, balances, CUR, priv, softDelete, exactAmt, r9, qtyR, commitQuiet, isEarnAcct, EARN_MSG,
+  findOrAddCategory, groupColor, groupLetter, accLabel, accDot, BASE, HOME, homeFx, homeRate, balances, CUR, priv, softDelete, exactAmt, r9, qtyR, commitQuiet, isEarnAcct, isSpotAcct, EARN_MSG,
 } from './core.js';
 import { buildGraph, makeResolver, explain } from './simgraph.js';
 import { priceCurs } from './paycompare.js';
@@ -33,6 +33,7 @@ import { guessLabel, transferLabel } from './label.js';
 import { parseRoute, routeName, routeStats, suggestTrips, rankRouteNames, isTransportCat, transportWord, modeOf, tripLabel, bareMode } from './route.js';
 import { buildModel, predict, suggest, lookup, catCandidates, byAmount, recentNames } from './predict.js';
 import { predictSmart, basketOf, nameHints } from './semcat.js';
+import { itemSummary } from './itemsummary.js';
 import { evalExpr, isExpr, tidy } from './calc.js';
 import { openCalculator } from './calcwin.js';
 import { predictFee, safetyCheck, typeGroupName, typeGroupOrder, transferHints } from './finance.js';
@@ -107,13 +108,13 @@ function fromTx(t) {
 }
 
 // accounts grouped by kind (Banks, E-wallets, Crypto…), most recently used first inside each group
-function acctOptions(sel, skip, cur) {
+function acctOptions(sel, skip, cur, spotOnly = false) {
   const db = get();
   const lastUsed = new Map();
   for (const t of db.txs) { if (t.deleted) continue; for (const id of [t.acct, t.toAcct]) if (id && (lastUsed.get(id) || '') < t.date) lastUsed.set(id, t.date); }
   const groups = new Map();
   for (const a of db.accounts) {
-    if (a.deleted || a.id === skip || (a.archived && a.id !== sel) || (cur && a.cur !== cur)) continue;
+    if (a.deleted || a.id === skip || (a.archived && a.id !== sel) || (cur && a.cur !== cur) || (spotOnly && a.id !== sel && !isSpotAcct(a))) continue;
     const g = a.exchange && (a.type === 'crypto' || a.type === 'invest' || a.invtab) ? a.exchange : typeGroupName(a.type);
     if (!groups.has(g)) groups.set(g, { o: typeGroupOrder(a.type), list: [] });
     groups.get(g).list.push(a);
@@ -288,6 +289,7 @@ export function openEntry(opts = {}) {
     $f('seg').innerHTML = `<div class="segm kindseg" role="group" aria-label="Entry type">${b3}</div><div class="segm segloan stack" role="group" aria-label="Debt or lent">${big('debt', 'Debt', 'Pay or borrow', dOn)}${big('lent', 'Lent', 'Lend or get paid back', lOn)}</div>${dOn ? sub([['pay', 'I paid a debt'], ['borrow', 'I borrowed money']]) : lOn ? sub([['lend', 'I lent money'], ['back', 'They paid me back']]) : ''}${note ? `<p class="segnote">${note}</p>` : ''}`;
     $f('namelabel').textContent = f.kind === 'transfer' ? (f.debt ? 'Note (optional)' : 'Label (optional, remembers the route)') : f.kind === 'income' ? 'Where from?' : 'What was it?';
     $f('f-what').placeholder = f.kind === 'transfer' ? (f.debt ? FLOWS[f.flow].ph : 'e.g. Card payment, Top up Maya') : f.kind === 'income' ? 'e.g. Salary, Bonus, Refund, . . .' : 'e.g. Grab, Matcha, Cheesecake, . . .';
+    syncItemName();
   }
   // quick picks: tap one and the name, amount, account and category are filled in
   function renderFreq() {
@@ -358,9 +360,9 @@ export function openEntry(opts = {}) {
       el.innerHTML = `<div class="two dbtpair">${pBtn}${mBtn}</div>${q}<p class="hint">${fl.hint}</p>`;
     } else {
       if (!f.toAcct) { const o = get().accounts.find((x) => !x.deleted && !x.archived && x.id !== f.acct); f.toAcct = o ? o.id : ''; }
-      el.innerHTML = `<div class="two sw"><div class="field"><span>From</span>${button({ html: `${esc(accDot(acctOf(f.acct)) || 'Choose')} ▾${balLine(f.acct)}`, kind: 'plain', cls: 'acctbtn', e: 'acctpick', attr: { 'data-which': 'acct' } })}<select id="f-acct" hidden aria-hidden="true">${acctOptions(f.acct, f.toAcct, '')}</select></div>
+      el.innerHTML = `<div class="two sw"><div class="field"><span>From</span>${button({ html: `${esc(accDot(acctOf(f.acct)) || 'Choose')} ▾${balLine(f.acct)}`, kind: 'plain', cls: 'acctbtn', e: 'acctpick', attr: { 'data-which': 'acct' } })}<select id="f-acct" hidden aria-hidden="true">${acctOptions(f.acct, f.toAcct, '', true)}</select></div>
         <div class="swapcol field"><span aria-hidden="true">&nbsp;</span>${button({ html: `${ic('swap')}`, kind: 'plain', cls: 'swapbtn', e: 'swapacct', aria: 'Swap From and To', title: 'Swap From and To' })}</div>
-        <div class="field"><span>To</span>${button({ html: `${esc(accDot(acctOf(f.toAcct)) || 'Choose')} ▾${balLine(f.toAcct)}`, kind: 'plain', cls: 'acctbtn', e: 'acctpick', attr: { 'data-which': 'to' } })}<select id="f-to" hidden aria-hidden="true">${acctOptions(f.toAcct, f.acct)}</select></div></div>`;
+        <div class="field"><span>To</span>${button({ html: `${esc(accDot(acctOf(f.toAcct)) || 'Choose')} ▾${balLine(f.toAcct)}`, kind: 'plain', cls: 'acctbtn', e: 'acctpick', attr: { 'data-which': 'to' } })}<select id="f-to" hidden aria-hidden="true">${acctOptions(f.toAcct, f.acct, undefined, true)}</select></div></div>`;
     }
     renderConv();
     renderFee();
@@ -592,7 +594,7 @@ export function openEntry(opts = {}) {
   function taxText() { const t = taxOf(), cur = itemCur(); return t > 0 ? `Tax ${fmt(t, cur)} on ${fmt(plainBase(), cur)}` : 'Type the tax rate or the amount from the receipt.'; }
   function renderItems(reveal) { const box = $f('itemsrow'); if (box) keepScroll(box, renderItemsNow, reveal); }
   function renderItemsNow() {
-    const el = $f('itemsrow');
+    const el = $f('itemsrow'); syncItemName();
     if (f.kind !== 'expense') { el.innerHTML = ''; return; }
     if (!f.showItems) { el.innerHTML = `${button({ html: `${ic('split')} Split into items (groceries, receipts)`, kind: 'link', cls: 'split', e: 'items-on' })}`; return; }
     const nIt = f.items.filter((x) => x.n || x.amt).length || f.items.length;
@@ -632,6 +634,7 @@ export function openEntry(opts = {}) {
     const cur = sm ? f.orig.cur : a ? a.cur : HOME, okk = Math.abs(left) < 0.005;
     const msg = okk ? (sm ? 'Items add up to the shop price' : 'Items add up to the total') : (left > 0 ? `${fmt(left, cur)} not assigned yet` : `Items are ${fmt(-left, cur)} over the ${sm ? 'shop price' : 'total'}`);
     if (el) { el.className = okk ? 'ok' : 'off'; el.textContent = msg; }
+    syncItemName();
     const sl = $f('itemsumline'); if (sl) { sl.className = okk ? 'ok' : 'off'; sl.textContent = msg; }
     const sh = $f('itemshopnote'); if (sh) sh.textContent = shopNote();
     if (sm) document.querySelectorAll('#itemlist .item').forEach((row) => { const ln = row.querySelector('.iline'); const it = f.items[+row.dataset.i]; if (ln && it) ln.innerHTML = itemLine(it); });
@@ -1003,6 +1006,14 @@ export function openEntry(opts = {}) {
     } else if (!f.items.length) f.items.push({ n: '', amt: '', q: 1, cat: '' });
     refreshPred(); renderItems();
   }
+  // What was it? may stay blank: with split items it is then saved as a short list of them ("Milk, Eggs ×2, Bread +3 more"), shown here as the placeholder and a hint
+  function syncItemName() {
+    const w = $f('f-what'); if (!w || f.kind !== 'expense') { const h0 = form.querySelector('#nameitems'); if (h0) h0.hidden = true; return; }
+    const sm = f.showItems ? itemSummary(f.items) : '', base = 'e.g. Grab, Matcha, Cheesecake, . . .';
+    w.placeholder = sm || base;
+    let h = form.querySelector('#nameitems'); if (!h) { h = document.createElement('small'); h.id = 'nameitems'; h.className = 'hint'; const nf = $f('namefield'); if (!nf) return; nf.appendChild(h); }
+    h.hidden = !(sm && !f.name.trim()); h.textContent = sm ? `Left blank, this is saved as "${sm}".` : '';
+  }
   function renderNameHelp() {
     let el = form.querySelector('#namehelp');
     if (!el) { const nf = $f('notesrow'); if (!nf) return; el = document.createElement('div'); el.id = 'namehelp'; el.className = 'namehelp'; nf.after(el); }
@@ -1058,7 +1069,7 @@ export function openEntry(opts = {}) {
     else if (id === 'f-from' || id === 'f-to') { if (id === 'f-from') f.from = e.target.value; else f.to = e.target.value; tripName(); tripChips(); }
     else if (id === 'f-place') { f.place = e.target.value.trim(); if (f.loc) saveAddress(f.loc, f.place); f.locUi.msg = f.place ? 'Address saved for this place.' : ''; }
     else if (id === 'f-loc') { const q = parsePt(e.target.value); if (q) { f.loc = q; f.place = ''; fillAddr(); f.locUi.msg = 'Saved with this entry.'; if (!f.place) setTimeout(getAddr, 0); } else if (!e.target.value.trim()) { f.loc = null; f.locUi.msg = 'Location removed.'; } else f.locUi.msg = 'Type latitude and longitude, like 35.53, 139.69.'; renderLoc(); }
-    else if (id === 'f-what') { f.name = e.target.value; if (f.showItems) fillItemSugg(); renderNameHelp(); if (!document.activeElement || !document.activeElement.closest || !document.activeElement.closest('#countsrow')) renderCounts(); suggestAcct(); suggestMerchant(); refreshPred(); renderSugg(); if (f.kind !== 'transfer' && !f.qtabManual) renderFreq(); }
+    else if (id === 'f-what') { f.name = e.target.value; syncItemName(); if (f.showItems) fillItemSugg(); renderNameHelp(); if (!document.activeElement || !document.activeElement.closest || !document.activeElement.closest('#countsrow')) renderCounts(); suggestAcct(); suggestMerchant(); refreshPred(); renderSugg(); if (f.kind !== 'transfer' && !f.qtabManual) renderFreq(); }
     else if (id === 'f-fx') { f.fx = e.target.value; f.fxMode = 'rate'; updateFxVal(); }
     else if (id === 'f-peso') { f.peso = e.target.value; f.fxMode = 'peso'; updateFxVal(); }
     else if (id === 'f-crate') { f.cRate = e.target.value; syncCross('rate'); }
@@ -1069,7 +1080,7 @@ export function openEntry(opts = {}) {
     else if (e.target.closest('.item')) {
       const row = e.target.closest('.item'), i = +row.dataset.i, it = f.items[i];
       if (e.target.classList.contains('in-n')) {
-        it.n = e.target.value;
+        it.n = e.target.value; syncItemName();
         { const dl = $f('itemnames') || document.getElementById('itemnames'); if (dl) dl.innerHTML = rankItemNames(get(), it.n, f.name, f.cat, f.items.filter((_, j) => j !== i).map((x) => x.n), 12).map((n) => `<option value="${esc(n)}">`).join(''); }   // the list follows what you type: names that start with it, then contain it, then close spellings
         if (!it.amt && !it.amtTouched && it.n.trim().length > 1) { const lp = lastItemPrice(get(), it.n); if (lp) { it.amt = String(lp); const ai = row.querySelector('.in-a'); if (ai) ai.value = it.amt; updateItemLeft(); } }   // a name you have bought before brings its latest price
         if (!it.catTouched) {
@@ -1179,7 +1190,7 @@ export function openEntry(opts = {}) {
       case 'qtab': f.qtab = v; f.qtabManual = true; renderFreq(); break;
       case 'pick': if (Date.now() - sgDone > 700) applyPick(v); break;
       case 'acctpick': { const to = b.dataset.which === 'to', sel = $f(to ? 'f-to' : 'f-acct'), a = acctOf(f.acct);
-        openAccountPicker({ selected: sel.value, skip: to ? f.acct : (f.kind === 'transfer' ? f.toAcct : ''), cur: to ? '' : (a && a.cur) || '', only: f.debt ? (isPersonSide(to) ? FLOWS[f.flow].only : 'pay') : '', add: f.debt ? (isPersonSide(to) ? { label: f.flow === 'borrow' ? 'Add a new lender' : f.flow === 'pay' ? 'Add a new card or loan' : 'Add a new person', run: addPerson } : { label: 'Add a new account', run: addMine }) : null, title: f.debt ? (isPersonSide(to) ? FLOWS[f.flow].pLabel : FLOWS[f.flow].mLabel) : to ? 'To account' : f.kind === 'transfer' ? 'From account' : 'Account' }, (id) => { sel.value = id; sel.dispatchEvent(new Event('change', { bubbles: true })); }); break; }
+        openAccountPicker({ spot: f.kind === 'transfer' && !f.debt, selected: sel.value, skip: to ? f.acct : (f.kind === 'transfer' ? f.toAcct : ''), cur: to ? '' : (a && a.cur) || '', only: f.debt ? (isPersonSide(to) ? FLOWS[f.flow].only : 'pay') : '', add: f.debt ? (isPersonSide(to) ? { label: f.flow === 'borrow' ? 'Add a new lender' : f.flow === 'pay' ? 'Add a new card or loan' : 'Add a new person', run: addPerson } : { label: 'Add a new account', run: addMine }) : null, title: f.debt ? (isPersonSide(to) ? FLOWS[f.flow].pLabel : FLOWS[f.flow].mLabel) : to ? 'To account' : f.kind === 'transfer' ? 'From account' : 'Account' }, (id) => { sel.value = id; sel.dispatchEvent(new Event('change', { bubbles: true })); }); break; }
       case 'curpick': openCurrencyPicker((c) => { const sel = $f('f-cur'); if (![...sel.options].some((o) => o.value === c)) sel.add(new Option(c, c)); sel.value = c; sel.dispatchEvent(new Event('change', { bubbles: true })); }, { title: 'Currency' }); break;
       case 'route': pickRoute(b.dataset.from, b.dataset.to); break;
       case 'calc': openCalc(); break;
@@ -1398,9 +1409,11 @@ export function openEntry(opts = {}) {
     if (f.kind === 'expense' && tripCat() && label && bareMode(label)) {      // only "bus" was typed: name the trip
       const mode = modeNow(); label = tripLabel(mode, f.from.trim(), f.to.trim()); autoName = true;
     } else if (!label && f.kind === 'expense' && tripCat() && !(f.from.trim() && f.to.trim())) { label = tripLabel(modeNow(), '', ''); autoName = true; }
+    { const prev = f.id && db2.txs.find((x) => x.id === f.id); if (label && prev && prev.autoName && f.kind === 'expense' && f.showItems && f.name.trim() === prev.name && itemSummary(f.items)) label = ''; }   // a name the app made from the items follows the items when they change
     if (!label) {
       autoName = true;
-      if (f.kind === 'transfer' && f.debt) label = FLOWS[f.flow].auto(acctOf(FLOWS[f.flow].person === 'to' ? f.toAcct : f.acct));
+      if (f.kind === 'expense' && f.showItems && itemSummary(f.items)) label = itemSummary(f.items);
+      else if (f.kind === 'transfer' && f.debt) label = FLOWS[f.flow].auto(acctOf(FLOWS[f.flow].person === 'to' ? f.toAcct : f.acct));
       else if (f.kind === 'transfer') label = transferLabel(a, acctOf(f.toAcct));
       else if (f.kind === 'expense' && tripCat() && f.from.trim() && f.to.trim()) label = tripLabel(modeNow(), f.from.trim(), f.to.trim());
       else if (f.kind === 'expense' && tripCat() && (() => { const x = suggestTrips(db2, isTransportCat(db2.categories), { hour: hourOf(f.date), prevTo: prevTrip(), limit: 1 })[0]; if (x && x.p >= 0.4) { label = x.name; if (!f.from.trim() && !f.to.trim()) { f.from = x.from; f.to = x.to; } return true; } return false; })()) flag = 'review';
