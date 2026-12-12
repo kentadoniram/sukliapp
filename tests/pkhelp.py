@@ -60,6 +60,9 @@ def patch_reveal():
             if name == 'click' and isinstance(selector, str) and 'data-e' in selector and 'save' in selector:
                 try: self.evaluate("document.querySelectorAll('.popwin [data-e=items-done],.popwin [data-e=oth-done],.popwin [data-e=cb-done],.popwin [data-e=shop-done]').forEach(b=>b.click())")
                 except Exception: pass
+            if name in ('click', 'tap', 'dblclick', 'hover', 'check', 'uncheck'):
+                try: self.evaluate("document.getElementById('backupnudge')?.remove()")   # the evening backup reminder (after 20:00) must not cover what a test taps
+                except Exception: pass
             return orig(self, selector, *a, **kw)
         f._revealed = True; setattr(Page, name, f)
     for n in ('click', 'fill', 'tap', 'check', 'uncheck', 'press', 'dblclick', 'type', 'hover'): wrap(n)

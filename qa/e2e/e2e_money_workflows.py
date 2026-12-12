@@ -9,7 +9,7 @@ import pkhelp; pkhelp.patch()
 from pkhelp import choose, open_menu
 J = lambda pg, js: pg.evaluate("(async()=>{const c=await import('/js/core.js');const f=await import('/js/finance.js');const tc=await import('/js/tradecalc.js');" + js + "})()")
 with sync_playwright() as p:
-    ctx = new_ctx(p, 390, 844, touch=False); P = Page(ctx); pg = P.pg; boot_csv(P)
+    ctx = new_ctx(p, 390, 844, touch=False); P = Page(ctx); pg = P.pg; boot_csv(P); pg.evaluate("(async()=>{const c=await import('/js/core.js');c.commit(d=>{d.settings.backupRemind={mode:'off'}});document.getElementById('backupnudge')?.remove()})()")  # the evening backup reminder must not cover rows
     # ================= 1. everyday entry =================
     n0 = J(pg, "return c.get().txs.filter(t=>!t.deleted).length")
     pg.goto(URL + 'index.html#/home'); pg.wait_for_timeout(500); pg.click('.fab'); pg.wait_for_selector('#entry')
