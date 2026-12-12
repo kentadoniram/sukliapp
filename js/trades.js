@@ -16,7 +16,7 @@ import { TOP_TOKENS, ensureAsset, ensureUsdt } from './tokens.js';
 import { openDatePicker } from './datepicker.js';
 import { tradeFacts } from './tradefacts.js';
 import { pairBase, STABLES } from './tradecalc.js';
-import { fillsMarkup, attachFills, fillStats, statusWord } from './tradefills.js';
+import { fillsMarkup, attachFills, fillStats, statusWord, exactQty } from './tradefills.js';
 const PEGGED = [...STABLES, 'USD'];   // a stablecoin is not priced by the rate of one trade: that trade's rate stays on that trade
 
 import { bgStyle } from './dyn.js';
@@ -304,7 +304,7 @@ export function openTrade(pre = {}) {
         else if (!(await confirmDialog(`Without a ${c.cur} rate this cannot be a trade, because the cost is unknown and any profit or loss would be wrong.\n\nRecord it as ${buy ? 'adding' : 'taking out'} ${q} ${a.cur} instead (a move of the asset, no profit or loss)? You can add a ${c.cur} rate later in Settings.`, 'Record as asset', false, 'Cancel'))) return;
         else asTransfer = true;
       }
-      name = asTransfer ? `${buy ? 'Add' : 'Remove'} ${q} ${a.cur}` : `${buy ? 'Buy' : 'Sell'} ${q} ${a.cur}${parts && parts.count > 1 ? ` (${parts.count} fills)` : ''}`; trade = asTransfer ? undefined : { side, asset: a.id, qty: q, valueHome: hv, paidCur: c.cur, paidAmt: t, feeHome: fee * (homeFx(db, feeAcct.cur) || 0), feeCur: feeAcct.cur, feeAmt: fee, ...(oa ? { feeOther: oa.id } : {}), ...(parts ? { fills: fl.fills(), ...(parts.size > 0 ? { order: fl.order() } : {}) } : {}) };
+      name = asTransfer ? `${buy ? 'Add' : 'Remove'} ${q} ${a.cur}` : `${buy ? 'Buy' : 'Sell'} ${q} ${a.cur}${parts && parts.count > 1 ? ` (${parts.count} fills)` : ''}`; trade = asTransfer ? undefined : { side, asset: a.id, qty: q, valueHome: hv, paidCur: c.cur, paidAmt: t, feeHome: fee * (homeFx(db, feeAcct.cur) || 0), feeCur: feeAcct.cur, feeAmt: fee, ...(oa ? { feeOther: oa.id } : {}), ...(parts ? { fills: fl.fills(), order: fl.order() } : {}) };
       rec = buy ? { amount: t, cur: c.cur, fx: fxOverride || rateFor(db, c.cur) || (asTransfer ? 0 : 1), acct: c.id, toAcct: a.id, toAmount: q } : { amount: q, cur: a.cur, fx: rateFor(db, a.cur) || 1, acct: a.id, toAcct: c.id, toAmount: t };
       if (asTransfer && !buy) rec.fx = rateFor(db, a.cur) || 1;
     }
@@ -332,9 +332,10 @@ ACT['trade-new'] = (el) => openTrade({ asset: el && el.dataset ? el.dataset.id :
 function fillsDetail(t, f) {
   const x = t.trade, fills = x.fills || []; if (!fills.length) return '';
   const st = fillStats(fills, x.order || {}), a = get().accounts.find((q) => q.id === x.asset), cur = x.paidCur || '', coin = a ? a.cur : '';
-  const rows = fills.map((r, i) => `<li><span>Fill ${i + 1}</span><b class="kv">${esc(qtyText(r.q))} ${esc(coin)} @ ${esc(qtyText(r.p))}<small>${r.fee > 0 ? `Fee ${esc(qtyText(r.fee))} ${esc(x.feeCur || cur)}` : 'No fee'}</small></b></li>`).join('');
-  const left = st.size > 0 ? `<li><span>Order</span><b class="kv">${esc(qtyText(st.size))} ${esc(st.unit === 'cash' ? cur : coin)}<small>${statusWord(st)}${st.status === 'open' ? ` · ${esc(qtyText(st.remaining))} ${esc(st.unit === 'cash' ? cur : coin)} still unfilled (${(100 - st.pct).toFixed(0)}%)` : st.status === 'cancelled' ? ` · ${esc(qtyText(st.remaining))} ${esc(st.unit === 'cash' ? cur : coin)} was not filled` : ''}</small></b></li>` : '';
-  return `<p class="tdname"><b>${fills.length} ${fills.length === 1 ? 'fill' : 'fills'} · average ${esc(qtyText(+st.avg.toPrecision(8)))} ${esc(cur)}</b></p><ul class="calfacts tradefacts">${rows}${left}</ul>${st.status === 'open' ? `<div class="btnrow">${button({ label: 'Add a fill', kind: 'ghost', attr: { 'data-addfill': true } })}${button({ label: 'Cancel the rest', kind: 'ghost', attr: { 'data-cancelrest': true } })}</div>` : ''}`;
+  const rows = fills.map((r, i) => `<li><span>Fill ${i + 1}</span><b class="kv">${esc(exactQty(r.q))} ${esc(coin)} @ ${esc(qtyText(r.p))}<small>${r.fee > 0 ? `Fee ${esc(qtyText(r.fee))} ${esc(x.feeCur || cur)}` : 'No fee'}</small></b></li>`).join('');
+  const lim = x.order && x.order.limit > 0 ? `<li><span>Limit price</span><b class="kv">${esc(qtyText(x.order.limit))} ${esc(cur)}</b></li>` : '';
+  const left = st.size > 0 ? `<li><span>Order</span><b class="kv">${esc(st.unit === 'cash' ? qtyText(st.size) : exactQty(st.size))} ${esc(st.unit === 'cash' ? cur : coin)}<small>${statusWord(st)}${st.status === 'open' ? ` · ${esc(st.unit === 'cash' ? qtyText(st.remaining) : exactQty(st.remaining))} ${esc(st.unit === 'cash' ? cur : coin)} still unfilled (${(100 - st.pct).toFixed(0)}%)` : st.status === 'cancelled' ? ` · ${esc(st.unit === 'cash' ? qtyText(st.remaining) : exactQty(st.remaining))} ${esc(st.unit === 'cash' ? cur : coin)} was not filled` : ''}</small></b></li>` : '';
+  return `<p class="tdname"><b>${fills.length} ${fills.length === 1 ? 'fill' : 'fills'} · average ${esc(qtyText(+st.avg.toPrecision(8)))} ${esc(cur)}</b></p><ul class="calfacts tradefacts">${lim}${rows}${left}</ul>${st.status === 'open' ? `<div class="btnrow">${button({ label: 'Add a fill', kind: 'ghost', attr: { 'data-addfill': true } })}${button({ label: 'Cancel the rest', kind: 'ghost', attr: { 'data-cancelrest': true } })}</div>` : ''}`;
 }
 
 // tapping a trade shows what it was and lets you delete it together with its fee

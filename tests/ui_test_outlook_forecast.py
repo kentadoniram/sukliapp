@@ -14,9 +14,9 @@ with sync_playwright() as p:
     pg.set_input_files('#first-file',CSV); pg.wait_for_selector('#setup',timeout=20000); pg.click('#setup .btn'); pg.wait_for_timeout(500)
     pg.evaluate("window.sukli.ui.month='2026-09'"); pg.wait_for_timeout(5200)
     # ---- Outlook ----
-    pg.goto('http://localhost:8123/index.html#/outlook'); pg.wait_for_selector('.outhead'); pg.wait_for_timeout(300)
-    print('  ',pg.inner_text('.outhead').replace('\n',' | ')[:200])
-    ok('outlook shows forecast number', re.search(r'₱[\d,]+',pg.inner_text('.outhead')))
+    pg.goto('http://localhost:8123/index.html#/outlook'); pg.wait_for_selector('.outhero'); pg.wait_for_timeout(300)
+    print('  ',pg.inner_text('.outhero').replace('\n',' | ')[:200])
+    ok('outlook shows forecast number', re.search(r'₱[\d,]+',pg.inner_text('.outhero')))
     ok('outlook chart has 6 bars with tips', pg.locator('#app svg g[data-tip], main svg g[data-tip]').count()==6)
     ok('outlook lists warnings/tips', pg.locator('.ins li').count()>=2)
     pg.hover('main svg g[data-tip]:nth-of-type(6)'); pg.wait_for_timeout(250)
