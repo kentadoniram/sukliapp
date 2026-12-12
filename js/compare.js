@@ -49,9 +49,12 @@ export function relatedNames(db, name) {
   return out.sort((p, q) => q.w - p.w);
 }
 
-const done = (el, html) => { const c = el.closest('.nmcard'); if (c) { c.classList.add('done'); c.innerHTML = html; } };
-ACT['nm-same'] = (el) => { commitQuiet((d) => learnSame(d, el.dataset.a, el.dataset.b)); toast('Counted as one thing.', { ms: 2500 }); done(el, `<p class="cmpwhy">✓ <b>${esc(el.dataset.a)}</b> and <b>${esc(el.dataset.b)}</b> are now one thing. Change it in Settings, Names &amp; learning.</p>`); };
-ACT['nm-diff'] = (el) => { commitQuiet((d) => learnApart(d, el.dataset.a, el.dataset.b)); toast('Kept as different things.', { ms: 2500 }); done(el, `<p class="cmpwhy">✓ Kept apart. I won’t ask about these two again.</p>`); };
+const done = (el, html, note = '') => {
+  const inMap = !!el.closest('#nmcmp, #nmcmp2'), c = el.closest('.nmcard'); if (c) { c.classList.add('done'); c.innerHTML = html; }
+  if (inMap && note) setTimeout(() => window.dispatchEvent(new CustomEvent('nm-changed', { detail: { note } })), 900);   // the Name Map redraws with the new link
+};
+ACT['nm-same'] = (el) => { commitQuiet((d) => learnSame(d, el.dataset.a, el.dataset.b)); toast('Counted as one thing.', { ms: 2500 }); done(el, `<p class="cmpwhy">✓ <b>${esc(el.dataset.a)}</b> and <b>${esc(el.dataset.b)}</b> are now one thing. Change it in Settings, Names &amp; learning.</p>`, 'Counted as one thing.'); };
+ACT['nm-diff'] = (el) => { commitQuiet((d) => learnApart(d, el.dataset.a, el.dataset.b)); toast('Kept as different things.', { ms: 2500 }); done(el, `<p class="cmpwhy">✓ Kept apart. I won’t ask about these two again.</p>`, 'Kept apart.'); };
 ACT['nm-rel'] = (el) => {
   const a = el.dataset.a, b = el.dataset.b; commitQuiet((d) => learnRelated(d, a, b, 0.6));
   const at = `data-a="${esc(a)}" data-b="${esc(b)}"`;

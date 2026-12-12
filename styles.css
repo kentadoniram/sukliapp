@@ -332,7 +332,7 @@ input:focus, select:focus, textarea:focus { outline: var(--bw-2) solid var(--lin
 
 .chart .axis { font: 600 var(--fz-9) var(--f); fill: var(--ink2); }
 
-.legend { font-size: var(--fz-13); color: var(--ink2); display: flex; align-items: center; gap: var(--sp-2); }
+.legend { font-size: var(--fz-13); color: var(--ink2); display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2); }
 
 .legend .k { display: inline-block; width: var(--box-12); height: var(--box-8); border-radius: var(--r-xxs); margin-left: var(--sp-3); }
 
@@ -871,6 +871,14 @@ button.gbar { width: 100%; text-align: left; background: none; border: 0; color:
 .namemap .mapc { fill: var(--ink2); }
 
  .namemap .mapc.on { fill: var(--line); }
+
+.namemap .mapc.diff { stroke: var(--warn); stroke-width: var(--bw-3); }
+
+.namemap g[data-act] { cursor: pointer; }
+
+.nmnote { color: var(--ok); }
+
+.pill.warn { background: var(--warn); }
 
 .namemap .mapt { font-size: var(--fz-10); fill: var(--ink); text-anchor: middle; }
 

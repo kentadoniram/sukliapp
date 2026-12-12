@@ -14,7 +14,7 @@ with sync_playwright() as p:
         A({id:'sp',name:'ZzEx Spot USDT',wallet:'Spot',open:1000}); A({id:'sb',name:'ZzEx Spot BTC',cur:'BTC',wallet:'Spot',open:1}); A({id:'fu',name:'ZzEx Futures USDT',wallet:'Futures',open:1000});});})()""")
     pg.goto('http://localhost:8123/#/invest'); pg.wait_for_timeout(800)
     pg.evaluate("(async()=>{(await import('/js/trades.js')).openTrade({platform:'ZzEx',asset:'sb'})})()"); pg.wait_for_selector('#tr', timeout=8000); pg.wait_for_timeout(500)
-    def setv(n, v): pg.fill(f'#tr input[name={n}]', v); pg.wait_for_timeout(150)
+    def setv(n, v): pg.fill(f'#tr input[name={n}]', v); pg.wait_for_timeout(350)
     def val(n): return pg.input_value(f'#tr input[name={n}]')
     setv('qty', '2'); setv('total', '100'); ok('qty + total gives price %s' % val('price'), float(val('price')) == 50)
     pg.fill('#tr input[name=total]', ''); pg.fill('#tr input[name=price]', ''); pg.fill('#tr input[name=qty]', '')

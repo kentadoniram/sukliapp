@@ -10,6 +10,6 @@ for f in tests/*-test.mjs; do
   else run node "$f"; fi
 done
 (python3 -m http.server 8123 >/dev/null 2>&1 & echo $! >/tmp/srv.pid); sleep 1
-for f in tests/ui_test*.py; do PYTHONPATH=tests:. run python3 "$f"; done
+for f in tests/ui_test*.py; do PYTHONPATH=tests/ci:tests:. run python3 "$f"; done
 kill $(cat /tmp/srv.pid) 2>/dev/null; rm -f "$OUT"
 echo "SUMMARY: $pass passed, $fail failed, $skip skipped"; [ $fail -eq 0 ]

@@ -63,7 +63,7 @@ import { budgetBanner } from './budgetsetup.js';
 const budgetBlock = (db) => { const b = budgetBanner(db); return b ? coll('h-budget', 'Budget alert', b, '', true) : ''; };
 import { versionText } from './version.js';
 import { rollingSummary, rollingAvg, dailySpend, dailyAverages, today as todayStr } from './rolling.js';
-import { buildGraph, clusters, neighbourhood, matches, explain, edgeText } from './simgraph.js';
+import './namemap.js';
 
 import { bgStyle, leftStyle, pcStyle, selStyle } from './dyn.js';
 export const ui = { month: thisMonth(), tag: '', q: '', filter: 'all', acct: '', from: '', to: '', cat: '', daysOff: new Set(), limit: 120, selecting: false, sel: new Set(), by: 'group', collapsed: (() => { try { return JSON.parse(localStorage.getItem('sukli-coll') || '{}'); } catch { return {}; } })() };
@@ -1308,38 +1308,9 @@ ACT['nm-review'] = () => {
   sheet(`<p class="hint">Names that start the same way. For each pair choose Same, Related or Different.</p>${pairs.length ? pairs.map((x) => compareCard(db, x.a, x.b)).join('') : '<p class="empty">Nothing to review. All similar names are decided.</p>'}`, { title: 'Review Similar Names' });
 };
 
-// ---- name map: the similarity graph, drawn ----
-function mapSvg(g, key) {
-  const nb = neighbourhood(g, key), W = 340, H = 300, cx = W / 2, cy = H / 2, r = 108, pos = new Map();
-  nb.keys.forEach((k, i) => { if (i === 0) pos.set(k, [cx, cy]); else { const a = ((i - 1) / Math.max(1, nb.keys.length - 1)) * Math.PI * 2 - Math.PI / 2; pos.set(k, [cx + r * Math.cos(a), cy + r * Math.sin(a)]); } });
-  const col = { you: 'var(--ok)', chain: 'var(--accent)', text: 'var(--muted)', related: 'var(--warn)', reverse: 'var(--warn)' };
-  const lines = nb.edges.map((e) => { const [x1, y1] = pos.get(e.a), [x2, y2] = pos.get(e.b); return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col[e.type]}" stroke-width="${(1 + e.w * 4).toFixed(1)}" ${e.type === 'related' || e.type === 'reverse' ? 'stroke-dasharray="5 4"' : ''} stroke-opacity="${(0.35 + e.w * 0.6).toFixed(2)}"/><text x="${(x1 + x2) / 2}" y="${(y1 + y2) / 2}" class="mapw">${Math.round(e.w * 100)}</text>`; }).join('');
-  const dots = nb.keys.map((k) => { const [x, y] = pos.get(k), n = g.nodes.get(k), lab = n.name.length > 16 ? n.name.slice(0, 15) + '…' : n.name; return `<g><circle cx="${x}" cy="${y}" r="${k === key ? 9 : 6 + Math.min(4, n.n / 5)}" class="${k === key ? 'mapc on' : 'mapc'}"/><text x="${x}" y="${y + 22}" class="mapt">${esc(lab)}</text></g>`; }).join('');
-  return `<svg viewBox="0 0 ${W} ${H}" class="namemap" role="img" aria-label="Names connected to ${esc(g.nodes.get(key).name)}">${lines}${dots}</svg>
-    <p class="legend"><i class="k you"></i>you said same <i class="k chain"></i>same chain <i class="k text"></i>similar spelling <i class="k rel"></i>related (dashed) · numbers are the link strength (%)</p>`;
-}
-let mapApi = null;
-function mapSheet(key, q = '') {
-  const g = buildGraph(get()), cl = clusters(g, 0.6);
-  const hit = q ? matches(g, q, 4) : [];
-  const start = key && g.nodes.has(key) ? key : (cl[0] ? cl[0][0] : [...g.nodes.keys()][0]);
-  if (!start) { sheet('<p class="empty">No names yet.</p>', { title: 'Name Map' }); return; }
-  const put = (html) => { if (mapApi && document.body.contains(mapApi.root)) mapApi.el.innerHTML = html; else mapApi = sheet(html, { title: 'Name Map', onClose: () => { mapApi = null; } }); };
-  const nodeRows = (g.adj.get(start) || []).sort((a, b) => b.w - a.w).map((x) => `${button({ html: `${esc(g.nodes.get(x.to).name)} <small>${edgeText(x)}</small>`, kind: 'chip', act: 'nm-focus', attr: { 'data-k': x.to } })}`).join('');
-  put(`<div class="field"><span>Try a name</span><input id="nmq" type="text" value="${esc(q)}" placeholder="e.g. Mang Inasal Antipolo" autocomplete="off"></div>
-    ${q ? `<div class="nmcard"><span>${hit.length ? hit.map((m) => `<b>${esc(m.name)}</b> ${Math.round(m.score * 100)}%${m.cat ? ` · ${esc(m.cat)}` : ''}<br><small class="muted">${esc(explain(m))}</small>`).join('<br>') : 'Nothing close enough in your history (needs a path of at least 60%).'}</span></div>` : ''}
-    ${mapSvg(g, start)}
-    <p class="hint"><b>${esc(g.nodes.get(start).name)}</b>: ${g.nodes.get(start).n} entries${g.nodes.get(start).cat ? ` · usually ${esc(g.nodes.get(start).cat)}` : ''}. Tap a neighbour to move the map.</p>
-    <div class="chips">${nodeRows || '<small class="muted">No links yet.</small>'}</div>
-    <h3>Groups</h3>${cl.slice(0, 10).map((c) => `${button({ html: `${c.slice(0, 4).map((k) => esc(g.nodes.get(k).name)).join(' · ')}${c.length > 4 ? ` +${c.length - 4}` : ''}`, kind: 'chip', act: 'nm-focus', attr: { 'data-k': c[0] } })}`).join('') || '<p class="empty">No groups yet.</p>'}`);
-  const inp = document.getElementById('nmq');
-  if (inp) inp.addEventListener('change', () => mapSheet(start, inp.value.trim()));
-}
 ACT['open-styleguide'] = () => { location.hash = '#/styleguide'; };
 ACT['open-modelguide'] = () => { location.hash = '#/modelguide'; };
 ACT['open-modelslab'] = () => { location.hash = '#/modelslab'; };
-ACT['nm-map'] = () => mapSheet();
-ACT['nm-focus'] = (el) => mapSheet(el.dataset.k);
 
 // Settings, grouped by what they are for. Advanced items sit in their own folded group.
 const SET_GROUPS = [

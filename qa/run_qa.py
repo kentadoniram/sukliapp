@@ -27,7 +27,7 @@ def port_open(p):
     with socket.socket() as s: s.settimeout(0.3); return s.connect_ex(('127.0.0.1', p)) == 0
 srv = None
 if not port_open(port): srv = subprocess.Popen([sys.executable, '-m', 'http.server', str(port)], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
-ENV = {**os.environ, 'QA_URL': f'http://localhost:{port}/', 'QA_CSV': a.csv, 'PYTHONPATH': os.path.join(ROOT, 'tests')}
+ENV = {**os.environ, 'QA_URL': f'http://localhost:{port}/', 'QA_CSV': a.csv, 'PYTHONPATH': os.path.join(ROOT, 'tests', 'ci') + os.pathsep + os.path.join(ROOT, 'tests')}
 LINE = re.compile(r'^(PASS|FAIL|WARN|INFO|ok  )\s*(.*)$')
 def run_script(path, extra=(), timeout=600):
     ext = os.path.splitext(path)[1]; cmd = ['node', path, a.csv] if ext == '.mjs' else [sys.executable, path]
