@@ -22,20 +22,27 @@ function catMix(g, db, keys) {
   return { list, sum, mixed: list.length > 1 && list[0][1] / sum < 0.8 };
 }
 
+// The map: the name in focus in the middle, its closest links around it. Lines run from rim to rim (never through a name), thicker and
+// stronger in colour the closer the link is. Names sit outside the circles, on the side away from the centre, so nothing is drawn over them.
 function mapSvg(g, key) {
-  const nb = neighbourhood(g, key), W = 340, H = 300, cx = W / 2, cy = H / 2, r = 108, pos = new Map(), mid = g.nodes.get(key);
-  nb.keys.forEach((k, i) => { if (i === 0) pos.set(k, [cx, cy]); else { const a = ((i - 1) / Math.max(1, nb.keys.length - 1)) * Math.PI * 2 - Math.PI / 2; pos.set(k, [cx + r * Math.cos(a), cy + r * Math.sin(a)]); } });
+  const nb = neighbourhood(g, key), W = 420, H = 340, cx = W / 2, cy = H / 2, R = 94, mid = g.nodes.get(key), others = nb.keys.filter((k) => k !== key);
+  const rad = (k) => (k === key ? 17 : 8 + Math.min(6, Math.sqrt(g.nodes.get(k).n) * 1.5)), pos = new Map([[key, [cx, cy, -90]]]);
+  others.forEach((k, i) => { const deg = (i / Math.max(1, others.length)) * 360 - 90, a = (deg * Math.PI) / 180; pos.set(k, [cx + R * Math.cos(a), cy + R * Math.sin(a), deg]); });
+  const showW = others.length <= 8;
   const lines = nb.edges.map((e) => {
-    const [x1, y1] = pos.get(e.a), [x2, y2] = pos.get(e.b), dash = e.type === 'related' || e.type === 'reverse' ? 'stroke-dasharray="5 4"' : '';
-    return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${COL[e.type]}" stroke-width="${(1 + e.w * 4).toFixed(1)}" ${dash} stroke-opacity="${(0.35 + e.w * 0.6).toFixed(2)}"/><text x="${(x1 + x2) / 2}" y="${(y1 + y2) / 2}" class="mapw">${Math.round(e.w * 100)}</text>`;
+    const [x1, y1] = pos.get(e.a), [x2, y2] = pos.get(e.b), len = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / len, uy = (y2 - y1) / len, r1 = rad(e.a) + 2, r2 = rad(e.b) + 2;
+    const ax = x1 + ux * r1, ay = y1 + uy * r1, bx = x2 - ux * r2, by = y2 - uy * r2, t = e.a === key ? 0.55 : 0.5, lx = ax + (bx - ax) * t, ly = ay + (by - ay) * t;
+    return `<line x1="${ax.toFixed(1)}" y1="${ay.toFixed(1)}" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}" class="mapl ${e.type}" stroke-width="${(1.5 + e.w * 3.5).toFixed(1)}"/>${showW ? `<text x="${lx.toFixed(1)}" y="${(ly + 3.5).toFixed(1)}" class="mapw">${Math.round(e.w * 100)}</text>` : ''}`;
   }).join('');
   const dots = nb.keys.map((k) => {
-    const [x, y] = pos.get(k), n = g.nodes.get(k), rad = k === key ? 13 : 7 + Math.min(5, Math.sqrt(n.n)), diff = k !== key && n.cat && mid.cat && n.cat !== mid.cat;
-    return `<g data-act="nm-focus" data-k="${esc(k)}" role="button" tabindex="0" aria-label="Show ${esc(n.name)}"><circle cx="${x}" cy="${y}" r="${rad}" class="mapc${k === key ? ' on' : ''}${diff ? ' diff' : ''}"/><text x="${x}" y="${y + rad + 12}" class="mapt">${esc(short(n.name))}</text><text x="${x}" y="${y + rad + 23}" class="mapw">${n.n}×</text></g>`;
+    const [x, y, deg] = pos.get(k), n = g.nodes.get(k), r = rad(k), diff = k !== key && n.cat && mid.cat && n.cat !== mid.cat, a = (deg * Math.PI) / 180, c = Math.cos(a), sn = Math.sin(a);
+    const lx = k === key ? x : x + (r + 6) * c, ly = k === key ? y + r + 14 : y + (r + 6) * sn + (sn > 0.5 ? 9 : sn < -0.5 ? -4 : 3), an = k === key || Math.abs(c) <= 0.35 ? 'middle' : c > 0 ? 'start' : 'end';
+    return `<g data-act="nm-focus" data-k="${esc(k)}" role="button" tabindex="0" aria-label="Show ${esc(n.name)}"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" class="mapc${k === key ? ' on' : ''}${diff ? ' diff' : ''}"/>
+      <text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${an}" class="mapt${k === key ? ' c' : ''}">${esc(short(n.name, k === key ? 22 : 13))}<tspan class="mapn"> ${n.n}×</tspan></text></g>`;
   }).join('');
   return `<svg viewBox="0 0 ${W} ${H}" class="namemap" role="img" aria-label="Names connected to ${esc(mid.name)}">${lines}${dots}</svg>
-    <p class="legend"><i class="k you"></i>you said same <i class="k chain"></i>same chain <i class="k text"></i>similar spelling <i class="k rel"></i>related (dashed)</p>
-    <p class="hint">Numbers on the lines are the link strength (%). A ringed name is usually filed under a different category from the centre one.</p>`;
+    <p class="legend"><i class="k you"></i>you said same <i class="k chain"></i>same chain <i class="k text"></i>similar spelling <i class="k rel"></i>related</p>
+    <p class="hint">Numbers on the lines are the link strength (%). A name with an amber ring is usually filed under a different category from the one in the middle. Tap any name to move the map.</p>`;
 }
 
 let api = null, cur = '';
@@ -48,10 +55,10 @@ export function mapSheet(key, q = '', note = '') {
   const mid = g.nodes.get(start), hit = q ? matches(g, q, 4) : [];
   const mixed = cl.filter((c) => catMix(g, db, c).mixed).length, review = similarPairs(db).length;
   const tiles = statTiles([
-    { label: 'Names', value: g.nodes.size, sub: 'you have used' },
-    { label: 'Groups', value: cl.length, sub: 'counted as one thing' },
-    { label: 'Mixed groups', value: mixed, sub: 'more than one category', tone: mixed ? 'warn' : '' },
-    { label: 'To review', value: review, sub: 'similar, not yet decided', tone: review ? 'warn' : '' },
+    { label: 'Names', value: g.nodes.size, sub: 'in use' },
+    { label: 'Groups', value: cl.length, sub: 'linked names' },
+    { label: 'Mixed groups', value: mixed, sub: 'check these', tone: mixed ? 'warn' : '' },
+    { label: 'To review', value: review, sub: 'similar pairs', tone: review ? 'warn' : '' },
   ]);
   const tryName = `${textField({ label: 'Try a name', id: 'nmq', value: q, placeholder: 'e.g. Mang Inasal Antipolo', hint: 'See which category Sukli would give a new name, and why.' })}
     ${q ? (hit.length ? `<div class="nmcard"><span>Would be filed as <b>${esc(hit[0].cat || 'no category yet')}</b> · ${Math.round(hit[0].score * 100)}% sure<br><small class="muted">${esc(explain(hit[0]))}</small></span>

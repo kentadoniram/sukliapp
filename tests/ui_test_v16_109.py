@@ -15,7 +15,7 @@ with sync_playwright() as p:
     ok('map has several names around the centre (a hub, not a pair)', pg.locator('svg.namemap circle').count() >= 4, pg.locator('svg.namemap circle').count())
     ok('names in the map are tappable', pg.locator('svg.namemap g[data-act=nm-focus]').count() >= 4)
     first = pg.inner_text('.sblock-head h3 >> nth=0')
-    pg.locator('svg.namemap g[data-act=nm-focus]').nth(1).click(); pg.wait_for_timeout(300)
+    pg.locator('svg.namemap g[data-act=nm-focus] circle').nth(1).click(); pg.wait_for_timeout(300)
     ok('tapping a name moves the map', pg.inner_text('.sblock-head h3 >> nth=0') != first)
     ok('links list has strength and Decide', pg.locator('.lrow [data-act=nm-pick]').count() >= 1 and pg.locator('.lrow .track .fill').count() >= 1)
     pg.locator('.lrow [data-act=nm-pick]').first.click(); pg.wait_for_selector('#nmcmp2 .cmp'); ok('Decide opens Same / Related / Different', pg.locator('#nmcmp2 [data-act=nm-same]').count() == 1 and pg.locator('#nmcmp2 [data-act=nm-diff]').count() == 1)

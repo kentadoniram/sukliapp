@@ -902,11 +902,11 @@ export function review(db) {
   const cards = list.map((t) => {
     const a = accts.get(t.acct);
     const p = predict(modelFor(t.kind === 'income' ? 'income' : 'expense'), t.name, t.amount, { acct: t.acct, cur: t.cur, hour: +t.date.slice(11, 13) });
-    const opts = p.cats.slice(0, 3).filter((x) => cats.has(x.id));
+    const opts = p.cats.slice(0, 3).filter((x, i) => cats.has(x.id) && (i === 0 || x.p >= 0.01));   // a 0% guess is noise
     return `<article class="rcard"><div class="rtop"><strong>${esc(t.name || 'Untitled')}</strong><b>${money(t.kind === 'income' ? t.amount : -t.amount, t.cur)}${eq(t.amount, t.cur, t.fx) ? `<small class="eqs"> ${eq(t.amount, t.cur, t.fx)}</small>` : ''}</b></div>
       <small>${dayLabel(t.date)} · ${esc(a ? a.name : '')}${t.autoName ? ' · label was left blank and guessed, tap Edit to rename' : ''}${t.items && t.items.length ? ' · items do not add up to the total' : ''}</small>
       <div class="chips">${opts.map((x) => { const c = cats.get(x.id); return `${button({ html: `<i${bgStyle(groupColor(c.group))}>${catIcon(c)}</i><span>${esc(c.name)}</span><small>${Math.round(x.p * 100)}%</small>`, kind: 'chip', cls: 'cat cattile', act: 'confirm', attr: { 'data-id': t.id, 'data-cat': x.id } })}`; }).join('')}
-      ${button({ label: 'Edit', kind: 'chip', cls: 'more', act: 'edit-now', attr: { 'data-id': t.id } })}</div></article>`;
+      ${button({ html: '<i class="ghosti"><svg class="cico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1L19 8l-3-3L5 16z"/></svg></i><span>Edit</span>', kind: 'chip', cls: 'more cattile', act: 'edit-now', attr: { 'data-id': t.id } })}</div></article>`;
   });
   const sure = list.filter((t) => { const p = predict(modelFor(t.kind === 'income' ? 'income' : 'expense'), t.name, t.amount, { acct: t.acct, cur: t.cur, hour: +t.date.slice(11, 13) }); return p.conf >= 0.8 && !(t.items && t.items.length); }).length;
   const rh = backHdr('Review');

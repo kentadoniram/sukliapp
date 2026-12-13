@@ -955,6 +955,8 @@ input[type=checkbox], .check input, #adjf .chk input[type=checkbox], #adjf .chec
 /* category picture styles (Settings > Pictures). --c is the badge colour, copied by icstyle.js. Solid is the original look and needs no rules. */
 :is(html[data-icstyle="duotone"] [data-ic]:not([data-pv]), [data-ic][data-pv="duotone"]) { background: color-mix(in srgb, var(--c) 17%, var(--sheet)) !important; color: var(--c) !important; border-radius: 30% !important; }
 
+html[data-icstyle="duotone"] .chip.cattile > i.ghosti { border-radius: 30%; }   /* the Edit, All and Add tiles match the squarer category pictures */
+
 :is(html[data-icstyle="duotone"] [data-ic]:not([data-pv]), [data-ic][data-pv="duotone"]) > svg.cico { fill: color-mix(in srgb, var(--c) 30%, transparent); stroke-width: 1.7; }
 
 :is(html[data-icstyle="gradient"] [data-ic]:not([data-pv]), [data-ic][data-pv="gradient"]) { background: linear-gradient(145deg, color-mix(in srgb, var(--c) 70%, var(--on-color)), var(--c) 55%, color-mix(in srgb, var(--c) 75%, var(--ink))) !important; border-radius: 32% !important; position: relative; box-shadow: var(--ic-sh-gradient) !important; }

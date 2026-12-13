@@ -21,14 +21,18 @@ export function backupDue(db, now = new Date()) {
   return c.mode === 'daily' || now.getTime() - last > 7 * DAY_MS;
 }
 
+// The reminder is the first thing on the page, not a bar floating over it, so it never covers a button. It scrolls away with the page.
+let bn = null;
+const place = () => { const v = document.getElementById('view'); if (bn && v && v.firstElementChild !== bn) v.prepend(bn); };
 function nudge() {
-  const old = document.getElementById('backupnudge'); if (old) old.remove();
+  if (bn) { bn.remove(); bn = null; }
   if (!backupDue(get())) return;
-  const el = document.createElement('div');
-  el.id = 'backupnudge'; el.className = 'nudge'; el.setAttribute('role', 'status');
-  el.innerHTML = `<span><strong>Time to back up</strong><small>Download a copy of your data and keep it somewhere safe.</small></span>
-    ${button({ label: 'Download', kind: 'primary', size: 'sm', act: 'export-json' })}${button({ label: 'Later', kind: 'ghost', size: 'sm', act: 'backup-later' })}`;
-  document.body.appendChild(el);
+  bn = document.createElement('div');
+  bn.id = 'backupnudge'; bn.className = 'nudge'; bn.setAttribute('role', 'status');
+  bn.innerHTML = `<i class="nudgeic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></i>
+    <span><strong>Time to back up</strong><small>Save a copy of your data.</small></span>
+    ${button({ label: 'Download', kind: 'primary', size: 'sm', act: 'export-json' })}${button({ html: '✕', kind: 'plain', cls: 'iconbtn nudgex', act: 'backup-later', aria: 'Remind me later', title: 'Remind me later' })}`;
+  place();
 }
 export function initBackup() {
   loadFolder().then((h) => { if (h) window.dispatchEvent(new Event('sukli-render')); });   // the remembered folder (backupfolder.js)
@@ -42,6 +46,7 @@ export function initBackup() {
   });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) nudge(); });
   setInterval(nudge, 10 * 60 * 1000);   // also at the chosen time if the app stays open
+  const v = document.getElementById('view'); if (v) new MutationObserver(place).observe(v, { childList: true });   // a redraw of the page puts it back on top
   nudge();
 }
 export const backupSection = (db) => {
