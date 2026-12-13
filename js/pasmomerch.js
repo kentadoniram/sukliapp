@@ -3,6 +3,8 @@
 import { merchantKey, norm } from './merchants.js';
 import { merchantList } from './merchantpick.js';
 import { branchesOf } from './merchantset.js';
+import { predict } from './predict.js';
+import { DAY_MS } from './time.js';
 
 const live = (l) => (l || []).filter((x) => !x.deleted);
 // the groups people use a transit card for, most used first
@@ -39,6 +41,35 @@ export function bestCats(db, place, limit = 6) {
   const g = guessGroup(db, place); if (g) groupCats(db, g).forEach((c) => add(c.id));
   return out;
 }
+
+// ---- purchase prediction: every clue votes for categories, the votes are added, and the strongest clue is named as the reason ----
+// clues: what you chose for this exact place (strongest), past purchases at the same merchant (newer, a similar amount and a similar time of day count more),
+// the learned name + amount + hour model, what kind of place the chain is, and, only when nothing else is known, how small the amount is.
+export const BUY_W = { place: 6, merchant: 5, model: 2, group: 3, amount: 0.6, halfLifeDays: 120, hourGap: 3, hourFar: 0.6 };
+const hourOf = (d) => (d instanceof Date ? d.getHours() : parseInt(String(d || '').slice(11, 13), 10));
+export function rankPurchase(db, place, amount, when, model) {
+  const cats = catsOf(db), by = new Map(cats.map((c) => [c.id, c])), votes = new Map(), why = new Map();
+  const vote = (id, v, text) => { if (!by.has(id) || !(v > 0)) return; const o = votes.get(id) || { sum: 0, top: 0 }; o.sum += v; votes.set(id, o); if (v > o.top) { o.top = v; why.set(id, text); } };
+  const mem = (db.settings.walletCats || {})[place]; if (mem) vote(mem, BUY_W.place, 'you chose this for this place before');
+  const key = merchantKey(place), now = when instanceof Date ? when.getTime() : Date.now(), hr = hourOf(when), per = new Map();
+  for (const t of live(db.txs)) {
+    if (t.kind !== 'expense' || !t.cat || !key) continue;
+    if (!(/^Purchase: /.test(t.name || '') && merchantKey(t.name.replace(/^Purchase: /, '')) === key) && !(t.merchant && merchantKey(t.merchant) === key)) continue;   // by the place text, or by the merchant already on the entry
+    const age = Math.max(0, now - new Date(String(t.date).replace(' ', 'T')).getTime()) / DAY_MS, rec = Math.pow(0.5, age / BUY_W.halfLifeDays);
+    const am = amount > 0 && t.amount > 0 ? Math.exp(-Math.abs(Math.log(amount / t.amount))) : 0.7;
+    const h = hourOf(t.date), tm = Number.isFinite(hr) && Number.isFinite(h) && Math.min(Math.abs(hr - h), 24 - Math.abs(hr - h)) > BUY_W.hourGap ? BUY_W.hourFar : 1;
+    const o = per.get(t.cat) || { w: 0, n: 0 }; o.w += rec * (0.4 + 0.6 * am) * tm; o.n++; per.set(t.cat, o);
+  }
+  const tot = [...per.values()].reduce((a, o) => a + o.w, 0) || 1;
+  for (const [id, o] of per) vote(id, BUY_W.merchant * (o.w / tot) * Math.min(1, 0.5 + o.n / 4), `${o.n} past purchase${o.n > 1 ? 's' : ''} here`);
+  if (model) { const p = predict(model, `Purchase: ${place}`, amount, { hour: hr }); for (const x of (p.cats || []).slice(0, 4)) vote(x.id, BUY_W.model * x.p, 'similar entries by name, amount and time'); }
+  const g = guessGroup(db, place), gl = g ? groupCats(db, g) : [], gn = (PASMO_GROUPS.find((x) => x.id === g) || {}).label;
+  gl.slice(0, 4).forEach((c, i) => vote(c.id, BUY_W.group / (1 + i), `the place looks like ${gn}`));
+  if (!votes.size && amount > 0) { const gid = amount <= 200 ? 'vend' : amount <= 1500 ? 'food' : 'shop'; groupCats(db, gid).slice(0, 2).forEach((c, i) => vote(c.id, BUY_W.amount / (1 + i), `${amount <= 200 ? 'a small' : amount <= 1500 ? 'a typical meal' : 'a larger'} amount`)); }
+  const all = [...votes.entries()].sort((a, b) => b[1].sum - a[1].sum), z = all.reduce((a, [, o]) => a + o.sum, 0) || 1;
+  return all.map(([id, o]) => ({ c: by.get(id), score: o.sum / z, why: why.get(id) || '' }));
+}
+export const confWord = (x) => (!x ? '' : x.score >= 0.7 ? 'Likely' : x.score >= 0.4 ? 'Possible' : 'Best guess');
 
 // the pretty name of a known chain, else the name you already use for the merchant, else ''
 const PRETTY = { '7-eleven': '7-Eleven', familymart: 'FamilyMart', lawson: 'Lawson', starbucks: 'Starbucks', "mcdonald's": "McDonald's", 'mister donut': 'Mister Donut', saizeriya: 'Saizeriya', yoshinoya: 'Yoshinoya', sukiya: 'Sukiya', matsuya: 'Matsuya', gusto: 'Gusto', uniqlo: 'Uniqlo', daiso: 'Daiso' };

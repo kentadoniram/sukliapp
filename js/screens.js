@@ -524,7 +524,7 @@ function homeSection(id, c) {
       return coll('h-out', 'Where It Went', groups.length ? wentToggle() + (wentMode() === 'pie' ? wentPie([...out.by.entries()].sort((a, b) => b[1] - a[1]), out.total) : groups.map(([g, v]) => gbar(db, g, v, max, 'expense', out.total)).join('') + '<p class="hint tap">Tap a group to see what is in it.</p>') : `<p class="empty">Nothing yet.</p>`); }
     case 'came': { const inc = totals(db, ui.month, 'income'), g = [...inc.by.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
       return coll('h-in', 'Where It Came from', g.length ? g.map(([k, v]) => gbar(db, k, v, g[0][1], 'income', inc.total)).join('') : '<p class="empty">Nothing yet.</p>'); }
-    case 'six': return coll('h-6', 'Last 6 Months', `${trendChart(trend(db, ui.month, 6), ui.month, 6)}<p class="legend"><i class="k bar"></i>Cash outflow <i class="k inc"></i>Cash inflow · tap a month</p>`);
+    case 'six': return coll('h-6', 'Last 6 Months', `${trendChart(trend(db, ui.month, 6), ui.month, 6)}<p class="legend"><span class="lg"><i class="k bar"></i>Cash outflow</span><span class="lg"><i class="k inc"></i>Cash inflow</span><span class="lg"><i class="k dash"></i>Average outflow</span><span class="lg muted">Tap a month</span></p>`);
     case 'latest': { const recent = sortedTxs(db).filter((t) => t.date.startsWith(ui.month)).slice(0, 6), accts = accountMap(db), cats = catMap(db);
       return coll('h-latest', 'Latest', `<div class="rows">${recent.length ? recent.map((t) => row(t, accts, cats)).join('') : '<p class="empty">No entries yet.</p>'}</div>`, '<a href="#/ledger" class="linkbtn">All entries</a>'); }
     default: return '';
@@ -636,18 +636,22 @@ function paceCard(db) {
 }
 
 export function trendChart(list, sel, n, click = true) {
-  const W = 320, H = 120, bw = W / n;
-  const top = Math.max(1, ...list.map((x) => Math.max(x.spent, x.income)));
+  // a pair of bars per month (cash out, cash in), the amount over the out bar, a dashed line at the average, and the chosen month marked
+  const W = 320, H = 150, base = H - 16, room = base - 18, bw = W / n, both = list.some((x) => x.spent > 0) && list.some((x) => x.income > 0);
+  const top = Math.max(1, ...list.map((x) => Math.max(x.spent, x.income))), hOf = (v) => (v / top) * room;
+  const shown = list.filter((x) => x.spent > 0), avg = shown.length ? sum(shown.map((x) => x.spent)) / shown.length : 0, tiny = n > 8;
   const bars = list.map((x, i) => {
-    const hs = (x.spent / top) * (H - 22), hi = (x.income / top) * (H - 22);
-    const lab = new Date(+x.m.slice(0, 4), +x.m.slice(5) - 1, 1).toLocaleDateString('en-US', { month: 'short' });
+    const lab = new Date(+x.m.slice(0, 4), +x.m.slice(5) - 1, 1).toLocaleDateString('en-US', { month: 'short' }), on = x.m === sel;
+    const gap = bw * 0.14, inner = bw - gap * 2, each = both ? inner / 2 : inner, hs = hOf(x.spent), hi = hOf(x.income), x0 = i * bw + gap;
+    const out = x.spent > 0 ? `<rect class="tb ${on ? 'sel' : ''}" x="${x0}" y="${base - hs}" width="${each - (both ? 1 : 0)}" height="${hs}" rx="3"/>` : '';
+    const inn = x.income > 0 ? `<rect class="ti ${on ? 'sel' : ''}" x="${x0 + (both ? each : 0)}" y="${base - hi}" width="${each - (both ? 1 : 0)}" height="${hi}" rx="3"/>` : '';
+    const top1 = Math.max(hs, hi), isIn = hi > hs, val = !tiny && top1 > 0 ? `<text class="tv ${isIn ? 'in' : ''} ${on ? 'sel' : ''}" x="${i * bw + bw / 2}" y="${base - top1 - 3}" text-anchor="middle">${esc(compact(isIn ? x.income : x.spent))}</text>` : '';
     return `<g data-tip="${esc(`${monthLabel(x.m)}: out ${money(x.spent)} · in ${money(x.income)}`)}" ${click ? `data-act="mon" data-m="${x.m}" role="button" tabindex="0" aria-label="${monthLabel(x.m)} details" class="hit"` : ''}><title>${esc(`${monthLabel(x.m)}: cash outflow ${money(x.spent)}, cash inflow ${money(x.income)}`)}</title>
-      <rect x="${i * bw}" y="0" width="${bw}" height="${H}" fill="transparent"/>
-      <rect x="${i * bw + 5}" y="${H - 16 - hs}" width="${bw - 10}" height="${Math.max(hs, 0)}" rx="2" fill="${x.m === sel ? 'var(--line)' : 'var(--bar)'}"/>
-      <rect x="${i * bw + 5}" y="${H - 18 - hi}" width="${bw - 10}" height="2" fill="var(--in)"/>
-      <text x="${i * bw + bw / 2}" y="${H - 3}" text-anchor="middle" class="axis">${n > 8 ? lab.slice(0, 1) : lab}</text></g>`;
+      <rect class="th" x="${i * bw}" y="0" width="${bw}" height="${H}"/>${out}${inn}${val}
+      <text x="${i * bw + bw / 2}" y="${H - 3}" text-anchor="middle" class="axis ${on ? 'sel' : ''}">${tiny ? lab.slice(0, 1) : lab}</text></g>`;
   }).join('');
-  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Spent and came in by month"><line x1="0" x2="${W}" y1="${H - 16}" y2="${H - 16}" stroke="var(--rule)"/>${bars}</svg>`;
+  const avgLine = avg > 0 && shown.length > 1 ? `<line class="tavg" x1="0" x2="${W}" y1="${base - hOf(avg)}" y2="${base - hOf(avg)}"><title>Average cash outflow ${esc(money(avg))}</title></line>` : '';
+  return `<svg class="chart trend" viewBox="0 0 ${W} ${H}" role="img" aria-label="Spent and came in by month"><line class="tbase" x1="0" x2="${W}" y1="${base}" y2="${base}"/>${avgLine}${bars}</svg>`;
 }
 
 export const budgetOf = (db, g) => { const b = db.budgets.find((x) => !x.deleted && x.group === g); return b ? b.amount : 0; };

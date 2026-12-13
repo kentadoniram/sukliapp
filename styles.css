@@ -342,7 +342,7 @@ input:focus, select:focus, textarea:focus { outline: var(--bw-2) solid var(--lin
 
 .legend .bar { background: var(--bar); }
 
-.legend .inc { background: var(--in); height: var(--box-3); }
+.legend .inc { background: var(--in); height: var(--box-8); }
 
 .recon { margin-top: var(--sp-8); padding-top: var(--sp-6); border-top: var(--bw) solid var(--rule); }
 
@@ -479,7 +479,29 @@ input:focus, select:focus, textarea:focus { outline: var(--bw-2) solid var(--lin
 
 .chart g.hit { cursor: pointer; }
 
-.chart g.hit:hover rect:nth-of-type(2) { opacity: .85; }
+.chart .th { fill: transparent; }
+
+.chart .tb { fill: var(--bar); }
+
+.chart .tb.sel { fill: var(--line); }
+
+.chart .ti { fill: var(--in); opacity: .55; }
+
+.chart .ti.sel { opacity: 1; }
+
+.chart .tv { font: 600 var(--fz-9) var(--f); fill: var(--ink2); }
+
+.chart .tv.sel, .chart .axis.sel { fill: var(--ink); font-weight: 800; }
+
+.chart .tv.in { fill: var(--ok); }
+
+.legend .lg { white-space: nowrap; display: inline-flex; align-items: center; gap: var(--sp-2); }
+
+.chart .tbase { stroke: var(--rule); }
+
+.chart .tavg { stroke: var(--line); stroke-dasharray: 3 3; opacity: .6; }
+
+.chart g.hit:hover .tb, .chart g.hit:hover .ti { opacity: .85; }
 
 .legend .neg { background: var(--bad); height: var(--box-8); }
 
@@ -2216,6 +2238,12 @@ body.simple .adv-only:not(.keep) { display: none !important; }
  .wst { display: grid; gap: var(--sp-0); }
 
  .wscat { width: 100%; min-height: var(--h-40); }
+
+.wscwhy { display: block; }
+
+.wstwin { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); padding: var(--sp-0) var(--sp-3); }
+
+.wssum { font-weight: 600; }
 
 .row.mpr { grid-template-columns: 1fr auto; }
 

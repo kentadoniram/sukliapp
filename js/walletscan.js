@@ -15,9 +15,9 @@ import { stationKey } from './stations.js';
 import { classifyDays } from './daytrip.js';
 import { placesOf } from './loc.js';
 import { parseTags, joinTags } from './tags.js';
-import { PASMO_GROUPS, groupCats, guessGroup, bestCats, guessMerchantBranch, rememberPlace } from './pasmomerch.js';
+import { PASMO_GROUPS, groupCats, guessGroup, guessMerchantBranch, rememberPlace, rankPurchase, confWord } from './pasmomerch.js';
 import { canonMerchant } from './merchantpick.js';
-import { openEntry } from './entry.js';
+import { openEntry, modelFor } from './entry.js';
 // suggestions for the merchant and branch boxes: what you have recorded before (branches of the merchant typed in that row first)
 const knownMerchants = (db) => { const c = new Map(); for (const t of db.txs) if (!t.deleted && t.merchant) c.set(t.merchant, (c.get(t.merchant) || 0) + 1); return [...c].sort((a, b) => b[1] - a[1]).map((x) => x[0]); };
 const branchesFor = (m) => { const c = new Map(); for (const t of get().txs) if (!t.deleted && t.branch && (!m || t.merchant === m)) c.set(t.branch, (c.get(t.branch) || 0) + 1); return [...c].sort((a, b) => b[1] - a[1]).map((x) => x[0]).slice(0, 40); };
@@ -95,21 +95,29 @@ function catFor(db, r) {
   if (r.kind === 'bus') return (cats.find((c) => /^bus$/i.test(c.name)) || cats.find((c) => /^train$/i.test(c.name)) || cats.find((c) => isT(c.id)) || cats[0] || {}).id || '';
   if (r.kind === 'transit') return (cats.find((c) => /^train$/i.test(c.name)) || cats.find((c) => isT(c.id)) || cats[0] || {}).id || '';
   const mem = (db.settings.walletCats || {})[r.place]; if (mem && cats.some((c) => c.id === mem)) return mem;
-  const bc = bestCats(db, r.place, 1)[0]; if (bc) return bc.id;
+  const rk = r.rank || rankPurchase(db, r.place, r.amount, r.when, modelFor('expense')); if (rk[0]) return rk[0].c.id;
   return (cats.find((c) => /^(other|misc|shopping|uncategori)/i.test(c.name)) || cats[0] || {}).id || '';
 }
 // one purchase row: kind of purchase (groups), the quickest categories, every category, merchant and branch, and the option to split it into items
 const catOpts = (cats, sel) => { const g = new Map(); for (const c of cats) { const k = c.group || 'Other'; if (!g.has(k)) g.set(k, []); g.get(k).push(c); } return [...g.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([k, l]) => `<optgroup label="${esc(k)}">${l.sort((a, b) => a.name.localeCompare(b.name)).map((c) => `<option value="${c.id}" ${c.id === sel ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</optgroup>`).join(''); };
 function buyBox(db, r, i, cats) {
-  const quick = (r.grp ? groupCats(db, r.grp) : bestCats(db, r.place, 6)).slice(0, 8);
+  const ranked = (r.rank || []).map((x) => x.c), grpC = r.grp ? groupCats(db, r.grp) : [], quick = [...new Map((r.grpPicked ? [...grpC, ...ranked] : [...ranked, ...grpC]).map((c) => [c.id, c])).values()].slice(0, 8), top = (r.rank || [])[0];
   const chips = quick.length ? `<div class="chips wsquick" role="group" aria-label="Quick categories">${quick.map((c) => button({ label: c.name, kind: 'chip', on: c.id === r.cat, act: 'ws-cat', v: `${i}:${c.id}` })).join('')}</div>` : '';
   return `<div class="wsbuy"><div class="chips wsgroups" role="group" aria-label="Kind of purchase">${PASMO_GROUPS.map((g) => button({ label: g.label, kind: 'chip', on: r.grp === g.id, act: 'ws-grp', v: `${i}:${g.id}` })).join('')}</div>${chips}
+    ${top && top.c.id === r.cat ? `<small class="muted wscwhy"><b>${confWord(top)}: ${esc(top.c.name)}</b> (${Math.round(top.score * 100)}%) · ${esc(top.why)}</small>` : ''}
     <select class="wscat" data-i="${i}" aria-label="Category for ${esc(r.place)}">${catOpts(cats, r.cat)}</select>
     <div class="mbpair wsmb">${textField({ label: 'Merchant', value: r.merchant || '', placeholder: 'e.g. 7-Eleven', attr: { 'data-i': i, 'data-k': 'merchant', class: 'wsmer', list: 'ws-mer' } })}${textField({ label: 'Branch', value: r.branch || '', placeholder: 'e.g. Shinjuku Nishiguchi', attr: { 'data-i': i, 'data-k': 'branch', class: 'wsmer', list: `ws-br-${i}` }, after: `<datalist id="ws-br-${i}">${branchesFor(r.merchant).map((m) => `<option value="${esc(m)}">`).join('')}</datalist>` })}</div>
     ${r.mwhy ? `<small class="muted wsmwhy">Suggested: ${esc(r.mwhy)}. Change it if it is wrong; Sukli remembers what you keep.</small>` : ''}
     <div class="btnrow tight">${button({ label: r.reimb ? 'Reimbursable: On' : 'Reimbursable', kind: 'toggle', size: 'sm', on: !!r.reimb, act: 'ws-reimb', v: i })}${button({ label: r.split ? 'Split into Items: On' : 'Split into Items', kind: 'toggle', size: 'sm', on: !!r.split, act: 'ws-split', v: i })}</div>${r.split ? '<small class="muted">After you add the entries, the items screen opens for this purchase (items, a discount or tax on the whole bill).</small>' : ''}</div>`;
 }
 
+// identical rows on one day (same kind, amount and place or stations): both are kept, and the screen says so. A picture can show only one of two real taps, so a row can be doubled by hand.
+const sameKey = (r) => [r.kind, r.amount, r.from || '', r.to || '', r.place || '', dkey(r)].join('|');
+function twinInfo(rows) { const n = new Map(); for (const r of rows) n.set(sameKey(r), (n.get(sameKey(r)) || 0) + 1); const seen = new Map(); return rows.map((r) => { const k = sameKey(r), c = n.get(k), at = (seen.get(k) || 0) + 1; seen.set(k, at); return { n: c, at }; }); }
+function readSummary(rows) {
+  const c = (k) => rows.filter((r) => r.kind === k).length, bits = [[c('transit') + c('bus'), 'ride'], [c('purchase'), 'purchase'], [c('topup'), 'top-up']].filter((x) => x[0]).map((x) => `${x[0]} ${x[1]}${x[0] > 1 ? 's' : ''}`), tw = twinInfo(rows).filter((t) => t.n > 1 && t.at === 1).length, kn = rows.filter((r) => r.known).length;
+  return `Read ${rows.length} row${rows.length === 1 ? '' : 's'}: ${bits.join(', ')}${kn ? `. ${kn} already in your entries` : ''}${tw ? `. ${tw} identical pair${tw > 1 ? 's' : ''} found, every one is kept` : ''}.`;
+}
 const isRide = (r) => r.kind === 'transit' || r.kind === 'bus';       /* a train ride or a bus ride: both can be claimed back from an employer */
 const dkey = (r) => stampOf(r.when).slice(0, 10);
 const KIND = { daytrip: 'Day trip', maybe: 'Maybe a day trip', commute: 'Commute', regular: 'Regular rides' };
@@ -127,8 +135,10 @@ function render() {
   body.innerHTML = `<datalist id="ws-mer">${knownMerchants(db).slice(0, 60).map((m) => `<option value="${esc(m)}">`).join('')}</datalist><p class="hint">Read from your screenshot${S.balance != null ? `. Wallet balance: <b>${yen(S.balance)}</b>` : ''}. Rides become <b>Train</b> entries with both stations. A <b>Purchase</b> is not a ride: pick what it was for. A <b>top-up</b> is a transfer into the card from the account you choose. Entries you already have are left unticked.</p>
     ${(() => { const co = S.reimbCo != null ? S.reimbCo : lastCompany(db); return `<div class="reimbbox wsreimb">${button({ label: 'Reimbursable (all rides)', kind: 'toggle', on: !!S.rides, act: 'ws-rides' })}${rows.some((r) => r.reimb) ? `${textField({ label: 'Who pays you back?', id: 'ws-co', value: co, placeholder: 'e.g. My Company' })}` : ''}<small class="muted">Rides marked this way are kept in Reimbursement and are not counted as your spending. For a purchase (a meal, supplies) use its own switch.</small></div>`; })()}
     ${selectField({ label: 'Card account', id: 'ws-acct', aria: null, optionsHtml: accts.map((a) => `<option value="${a.id}" ${a.id === S.acct ? 'selected' : ''}>${esc(a.name)}</option>`).join('') })}
-    <ul class="wslist">${rows.map((r, i) => `${dayHead(rows, i)}<li class="wsrow ${r.known ? 'known' : ''}"><label class="wsl"><input type="checkbox" data-i="${i}" ${r.on ? 'checked' : ''}>
+    <p class="hint wssum">${esc(readSummary(rows))} If the picture shows only one of two identical taps, use <b>Add the same again</b> on that row.</p>
+    <ul class="wslist">${(() => { const tw = twinInfo(rows); S.tw = tw; return ''; })()}${rows.map((r, i) => `${dayHead(rows, i)}<li class="wsrow ${r.known ? 'known' : ''}"><label class="wsl"><input type="checkbox" data-i="${i}" ${r.on ? 'checked' : ''}>
       <span class="wst"><b>${r.kind === 'transit' ? (r.from ? `${esc(r.from)} to ${esc(r.to)}` : `Train ride to ${esc(r.to)}`) : r.kind === 'bus' ? `Bus: ${esc(r.place)}` : r.kind === 'topup' ? `Top-up of the card (a transfer, not spending)` : `Purchase: ${esc(r.place)}`}</b><small class="muted">${yen(r.amount)} · ${esc(shown(r))}${r.known ? ' · already in your entries' : ''}</small></span></label>
+      ${(() => { const t = S.tw[i]; return `<div class="wstwin">${t.n > 1 ? `<small class="muted">${t.at} of ${t.n} identical on this day (same amount and ${r.kind === 'transit' ? 'stations' : 'place'}). All ${t.n} are kept.</small>` : ''}${button({ label: r.twin ? 'Remove this copy' : 'Add the same again', kind: 'link', act: r.twin ? 'ws-untwin' : 'ws-twin', v: i })}</div>`; })()}
       ${(() => { if (r.kind !== 'transit') return ''; const n = r.from ? fareNote(S.fares, r) : null; return n ? `<p class="hint wsfare">${esc(n.text)}${n.differs ? ` ${button({ html: `Use ${yen(n.usual)}`, kind: 'link', act: 'ws-fare', attr: { 'data-i': i, 'data-v': n.usual } })}` : ''}</p>` : ''; })()}
       ${isRide(r) ? `<div class="btnrow tight wsridebtn">${button({ label: r.reimb ? 'Reimbursable: On' : 'Reimbursable', kind: 'toggle', size: 'sm', on: !!r.reimb, act: 'ws-reimb', v: i })}</div>` : ''}
       ${r.kind === 'topup' ? `<select class="wssrc" data-i="${i}" aria-label="Where the money came from">${live(db.accounts).filter((a) => !a.archived && a.id !== S.acct).map((a) => `<option value="${a.id}" ${a.id === r.src ? 'selected' : ''}>From ${esc(a.name)}</option>`).join('')}</select>` : ''}
@@ -177,7 +187,7 @@ function start() {
       const src = topupSource(db, acct);
       { const hist = live(db.txs).filter((t) => t.kind === 'expense' && t.from && t.to).map((t) => ({ from: t.from, to: t.to, when: new Date(String(t.date).replace(' ', 'T')) })), pl = placesOf(db);
         S0 = { days: classifyDays(p.rows.filter((r) => r.kind === 'transit'), pl.home, hist), homeKnown: !!pl.home, trip: {} }; for (const [d, v] of S0.days) S0.trip[d] = v.kind === 'daytrip'; }
-      for (const r of p.rows) { r.on = !r.known; r.cat = r.kind === 'topup' ? '' : catFor(db, r); r.src = src; if (r.kind === 'purchase') { r.grp = guessGroup(db, r.place); const g = r.grp && !(db.settings.walletCats || {})[r.place] ? groupCats(db, r.grp)[0] : null; if (g && !bestCats(db, r.place, 6).some((c) => c.id === r.cat)) r.cat = g.id; const mb = guessMerchantBranch(db, r.place); if (mb) { r.merchant = mb.merchant; r.branch = mb.branch; r.mwhy = mb.why; } } }
+      const mdl = modelFor('expense'); for (const r of p.rows) { r.on = !r.known; if (r.kind === 'purchase') r.rank = rankPurchase(db, r.place, r.amount, r.when, mdl); r.cat = r.kind === 'topup' ? '' : catFor(db, r); r.src = src; if (r.kind === 'purchase') { r.grp = guessGroup(db, r.place); const g = r.grp && !(db.settings.walletCats || {})[r.place] ? groupCats(db, r.grp)[0] : null; if (g && !r.rank.length) r.cat = g.id; const mb = guessMerchantBranch(db, r.place); if (mb) { r.merchant = mb.merchant; r.branch = mb.branch; r.mwhy = mb.why; } } }
       S = { ...p, ...S0, fares: fareStats(db), acct, ref: new Date(Math.max(0, ...files.map((f) => (f.lastModified && Date.now() - f.lastModified < 6 * DAY_MS && f.lastModified <= Date.now()) ? f.lastModified : 0)) || Date.now()) };
       if (!acct) { stat('Add a card account in yen first (for example "Pasmo"), then try again.'); S = null; return; }
       render();
@@ -189,7 +199,9 @@ export function openWalletScan() { cur = sheet('', { title: 'Read a Pasmo or Sui
 ACT['wallet-scan'] = () => setTimeout(openWalletScan, 90);
 ACT['ws-fare'] = (el) => { if (!S) return; const r = S.rows[+el.dataset.i]; if (r) { r.amount = +el.dataset.v; render(); } };
 ACT['ws-day'] = (el) => { if (!S) return; const d = el.dataset.d; S.trip[d] = !S.trip[d]; render(); };
-ACT['ws-grp'] = (el) => { if (!S) return; const [i, g] = el.dataset.v.split(':'), r = S.rows[+i]; if (!r) return; r.grp = r.grp === g ? '' : g; const list = r.grp ? groupCats(get(), r.grp) : []; if (list.length && !list.some((c) => c.id === r.cat)) r.cat = list[0].id; render(); };
+ACT['ws-grp'] = (el) => { if (!S) return; const [i, g] = el.dataset.v.split(':'), r = S.rows[+i]; if (!r) return; r.grp = r.grp === g ? '' : g; r.grpPicked = !!r.grp; const list = r.grp ? groupCats(get(), r.grp) : []; if (list.length && !list.some((c) => c.id === r.cat)) r.cat = list[0].id; render(); };
+ACT['ws-twin'] = (el) => { if (!S) return; const i = +el.dataset.v, r = S.rows[i]; if (!r) return; S.rows.splice(i + 1, 0, { ...r, twin: true, on: true, known: false, when: new Date(r.when) }); render(); };
+ACT['ws-untwin'] = (el) => { if (!S) return; const i = +el.dataset.v; if (S.rows[i] && S.rows[i].twin) { S.rows.splice(i, 1); render(); } };
 ACT['ws-cat'] = (el) => { if (!S) return; const k = el.dataset.v.indexOf(':'), r = S.rows[+el.dataset.v.slice(0, k)]; if (r) { r.cat = el.dataset.v.slice(k + 1); render(); } };
 const ridesAll = () => { const t = S.rows.filter(isRide); return t.length > 0 && t.every((r) => r.reimb); };
 ACT['ws-rides'] = () => { if (!S) return; const on = !ridesAll(); S.rows.forEach((r) => { if (isRide(r)) r.reimb = on; }); S.rides = on; if (on && S.reimbCo == null) S.reimbCo = lastCompany(get()); render(); };

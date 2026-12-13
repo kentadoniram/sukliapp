@@ -4,7 +4,7 @@ A private money tracker that runs entirely in the browser. Your data stays on yo
 
 Plain HTML, CSS and ES modules. No build step, no framework, no dependencies to install.
 
-**Current version:** 16.111 (see `js/version.js`). Home currency is set in Settings (ledger currency PHP).
+**Current version:** 16.112 (see `js/version.js`). Home currency is set in Settings (ledger currency PHP).
 
 ## Documents
 
@@ -79,6 +79,7 @@ Needs node and python3 with Playwright (Chromium). Details are in `ARCHITECTURE.
 - **16.108**: The phone's back swipe (from the left edge) no longer opens the menu; the floating menu button still does. The menu button is a little smaller, and the Account, When and Category rows in a new entry are slimmer.
 - **16.109**: Settings > Name Map redesigned so it is useful: four counts (names, groups, mixed groups, to review), a map that starts at the best-linked name and moves when you tap any name on it, a ringed name when it is usually filed under a different category, and "Try a name" that says which category a new name would get, how sure Sukli is and why. Each link shows its strength and a Decide button (Same, Related or Different) that redraws the map. Groups list their entries and categories and flag the ones that mix categories.
 - **16.110**: A new date and time picker: the date and time are shown at the top, the Today, Yesterday and A week ago buttons and the "hours ago" shortcuts each sit in one row, the time is a 12-hour clock with AM and PM side by side in one row, and the calendar days are shorter. In Review, the Edit button is now a tile the same size as the category pictures and lines up with them; 0% guesses are hidden. The backup reminder is a slim banner at the top of the page (it no longer floats over buttons). The Name Map is easier to read: thinner lines that stop at each circle, names outside the circles, and the link strength next to each line.
+- **16.112**: Pasmo/Suica reader: purchase categories are now predicted from several clues added together (what you chose for the place, past purchases at the same merchant with newer, similar-amount and similar-time ones counting more, the learned name/amount/hour model, the kind of place, and the amount), with a short reason and a Likely / Possible / Best guess label. Identical rows on one day are all kept, numbered ("1 of 2 identical"), counted in a read summary, and any row can be doubled with Add the same again. Home > Last 6 Months: paired outflow/inflow bars with value labels, an average line and the chosen month marked.
 - **16.111**: Investments header: the title, eye, Update price and currency now stay on one row, even on a small iPhone. On a phone, Update price shows as a refresh icon (it keeps its name for screen readers).
 - **16.106**: Pie charts: every slice of 1.2% or more is labelled, with a dot on the slice edge joined by a line to its label, labels spaced so none overlap or get clipped. Tags are lighter. Outlook: a head card with the forecast, a low-high range meter and a one-line verdict, the working folded away, and warnings/tips as tinted cards with icons.
 - **16.105**: Entry view: a Tags / Add Tag button beside Delete and Edit, to tag a finished entry at once. Item summaries read "Milk (2), Cup noodles (3)". Partial fills: each new fill starts from the last price and "Fill the rest" adds what is still unfilled.
