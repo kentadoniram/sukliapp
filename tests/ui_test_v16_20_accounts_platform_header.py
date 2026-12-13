@@ -57,5 +57,5 @@ with sync_playwright() as p:
         ok('header %d: no sideways scroll' % w, pg.evaluate('document.documentElement.scrollWidth<=innerWidth+1'))
         pg.goto(U + '#/invest'); pg.wait_for_timeout(700)
         g2 = pg.evaluate("(()=>{const r=s=>{const e=document.querySelector(s).getBoundingClientRect();return {l:e.left,c:e.top+e.height/2}};return {bu:r('.t1top .burger'),ey:r('.t1top .hbar .eyebtn, .t1top .hbar [data-act=eye]'),ch:r('.t1top .hbar .curchip')}})()")
-        ok('Investments header %d: eye and currency chip on one centre line' % w, abs(g2['ey']['c'] - g2['ch']['c']) < 1.5 and (one or abs(g2['ey']['l'] - g2['bu']['l']) < 1.5))
+        ok('Investments header %d: burger, eye and currency chip on one centre line (one row since v16.111)' % w, abs(g2['ey']['c'] - g2['ch']['c']) < 1.5 and abs(g2['ey']['c'] - g2['bu']['c']) < 1.5)
 print('%d/%d' % (sum(res), len(res))); sys.exit(0 if all(res) else 1)

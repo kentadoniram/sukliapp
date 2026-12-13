@@ -4396,6 +4396,19 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 
 .t1top.two .mscard .ml-s { display: none; }
 
+/* Investments: the title, eye, Update price and currency stay on one row at every width; on a phone Update price shrinks to its icon */
+.invpage > .t1top.two .hrow { flex: 0 1 auto; margin-left: auto; }
+
+.invpage > .t1top.two .hl { flex: 0 1 auto; }
+
+.iv-px .pxi { display: none; font-size: var(--fz-16); }
+
+@media (max-width: 430px) {
+  .iv-px .pxl { display: none; }
+  .iv-px .pxi { display: inline; }
+  .invpage .hact .iv-px { padding: var(--sp-1) var(--sp-3); }
+}
+
 @media (min-width: 400px) {
   .t1top.two .hrow { flex: 0 1 auto; margin-left: auto; }
   .t1top.two .hbar { width: auto; }
