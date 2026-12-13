@@ -1,6 +1,6 @@
 // A calendar card for picking a date (and optionally a time). Used by the entry sheet and the analytics filters.
 import { button } from './components.js';
-import { esc, sheet } from './ui.js';
+import { esc, sheet, ic } from './ui.js';
 import { nowStamp, monthLabel, shiftMonth } from './core.js';
 
 const p2 = (n) => String(n).padStart(2, '0');
@@ -30,11 +30,11 @@ export function openDatePicker(value, onPick, { time = true, title = 'Choose a d
       cells.push(button({ label: String(d), kind: 'plain', cls: `dpday ${ds === sel ? 'sel' : ''} ${ds === today ? 'today' : ''} ${marks && marks.has(ds) ? 'mark' : ''}`, aria: prettyDate(ds, false), pressed: ds === sel, disabled: !!off, attr: { 'data-d': ds } }));
     }
     const h12 = hh % 12 === 0 ? 12 : hh % 12, pm = hh >= 12;
-    root.innerHTML = `<p class="dpsum"><strong>${esc(prettyDate(sel, false))}</strong>${time ? `<span>${h12}:${p2(mm)} ${pm ? 'PM' : 'AM'}</span>` : ''}</p>
+    root.innerHTML = `<p class="dpsum"><strong>${esc(prettyDate(sel, false))}</strong>${time ? `<span>${p2(hh)}:${p2(mm)}</span>` : ''}</p>
       <div class="dpquick">${button({ label: 'Today', kind: 'chip', attr: { 'data-q': '0' } })}${button({ label: 'Yesterday', kind: 'chip', attr: { 'data-q': '-1' } })}${button({ label: 'A week ago', kind: 'chip', attr: { 'data-q': '-7' } })}</div>
       ${time ? `<div class="dptime"><select id="dp-h" aria-label="Hour">${Array.from({ length: 12 }, (_, i) => `<option ${(i + 1) === h12 ? 'selected' : ''} value="${i + 1}">${i + 1}</option>`).join('')}</select><b>:</b><select id="dp-m" aria-label="Minute">${Array.from({ length: 60 }, (_, i) => `<option ${i === mm ? 'selected' : ''} value="${i}">${p2(i)}</option>`).join('')}</select>
-        <span class="dpampm">${button({ label: 'AM', kind: 'plain', cls: `dpap ${!pm ? 'on' : ''}`, pressed: !pm, attr: { 'data-ap': 'am' } })}${button({ label: 'PM', kind: 'plain', cls: `dpap ${pm ? 'on' : ''}`, pressed: pm, attr: { 'data-ap': 'pm' } })}</span>
-        ${button({ label: '🕒', kind: 'chip', cls: `${clock ? 'on' : ''}`, pressed: clock, aria: 'Pick the time on an analog clock', title: 'Pick the time on an analog clock', attr: { 'data-clock': true } })}</div>
+        <span class="segm dpampm" role="group" aria-label="AM or PM">${button({ label: 'AM', kind: 'plain', cls: `dpap ${!pm ? 'on' : ''}`, pressed: !pm, attr: { 'data-ap': 'am' } })}${button({ label: 'PM', kind: 'plain', cls: `dpap ${pm ? 'on' : ''}`, pressed: pm, attr: { 'data-ap': 'pm' } })}</span>
+        ${button({ html: ic('clock'), kind: 'chip', cls: `dpclockbtn ${clock ? 'on' : ''}`, pressed: clock, aria: 'Pick the time on an analog clock', title: 'Pick the time on an analog clock', attr: { 'data-clock': true } })}</div>
       <div class="dpquick dpago"><span class="muted">Ago</span>${button({ label: 'Now', kind: 'chip', attr: { 'data-now': true } })}${[1, 2, 3, 6, 12].map((n) => `${button({ html: `${n} h`, kind: 'chip', attr: { 'data-ago': n } })}`).join('')}<input id="dp-ago" inputmode="numeric" placeholder="hours" aria-label="Hours ago" data-noclear="1"></div>
       ${clock ? '<div id="dp-clock" class="dpclock"></div>' : ''}` : ''}
       <div class="dphead">${button({ label: '«', kind: 'plain', cls: 'iconbtn', aria: 'Previous year', attr: { 'data-m': '-12' } })}${button({ label: '‹', kind: 'plain', cls: 'iconbtn', aria: 'Previous month', attr: { 'data-m': '-1' } })}

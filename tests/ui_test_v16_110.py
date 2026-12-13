@@ -15,9 +15,9 @@ with sync_playwright() as p:
     ok('AM and PM are side by side in one row', abs(am['y'] - pmb['y']) < 2 and pmb['x'] > am['x'])
     ok('AM, PM, hour and minute share one row', am['y'] >= mb['y'] - 1 and am['y'] + am['height'] <= mb['y'] + mb['height'] + 1)
     ok('the day list does not wrap or scroll the page sideways', pg.evaluate("document.querySelector('#dp').scrollWidth <= document.querySelector('#dp').clientWidth + 1"))
-    ok('summary shows the date and 12-hour time', '7:20 PM' in pg.inner_text('#dp .dpsum'))
-    pg.evaluate("document.querySelector('#dp [data-ap=am]').click()"); pg.wait_for_timeout(150); ok('AM switches the time', '7:20 AM' in pg.inner_text('#dp .dpsum'))
-    pg.evaluate("(()=>{const s=document.querySelector('#dp-h'); s.value='3'; s.dispatchEvent(new Event('change',{bubbles:true}))})()"); pg.wait_for_timeout(150); ok('hour list keeps AM or PM', '3:20 AM' in pg.inner_text('#dp .dpsum'))
+    ok('summary shows the date and 24-hour time', '19:20' in pg.inner_text('#dp .dpsum'))
+    pg.evaluate("document.querySelector('#dp [data-ap=am]').click()"); pg.wait_for_timeout(150); ok('AM switches the time', '07:20' in pg.inner_text('#dp .dpsum'))
+    pg.evaluate("(()=>{const s=document.querySelector('#dp-h'); s.value='3'; s.dispatchEvent(new Event('change',{bubbles:true}))})()"); pg.wait_for_timeout(150); ok('hour list keeps AM or PM', '03:20' in pg.inner_text('#dp .dpsum'))
     days = pg.locator('#dp .dpday'); ok('calendar days are compact (under 44px tall)', days.first.bounding_box()['height'] < 44)
     pg.evaluate("document.querySelector('#dp [data-no]').click()"); pg.wait_for_timeout(300)
     # 2. review tab: Edit lined up with the category icons

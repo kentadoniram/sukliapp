@@ -7,7 +7,8 @@ import { get, commit, stamp, uid, nowStamp, homeFx, balances } from './core.js';
 import { esc, ACT, sheet, toast } from './ui.js';
 import { transferLabel } from './label.js';
 import { fmt } from './core.js';
-import { parseWalletText } from './walletparse.js';
+import { parseWalletText, orderRows } from './walletparse.js';
+import { prettyDate } from './datepicker.js';
 import { isTransportCat, tripLabel } from './route.js';
 import { loadSource, releaseSource } from './receiptimg.js';
 import { engine, readCanvas, releaseEngine } from './scan.js';
@@ -121,6 +122,11 @@ function readSummary(rows) {
 const isRide = (r) => r.kind === 'transit' || r.kind === 'bus';       /* a train ride or a bus ride: both can be claimed back from an employer */
 const dkey = (r) => stampOf(r.when).slice(0, 10);
 const KIND = { daytrip: 'Day trip', maybe: 'Maybe a day trip', commute: 'Commute', regular: 'Regular rides' };
+function dateHead(rows, i) {
+  if (i > 0 && dkey(rows[i - 1]) === dkey(rows[i])) return '';
+  const d = dkey(rows[i]), n = rows.filter((x) => dkey(x) === d).length;
+  return `<li class="wsdate"><b>${esc(prettyDate(d, false))}</b><small class="muted">${n} row${n === 1 ? '' : 's'}, earliest first</small></li>`;
+}
 function dayHead(rows, i) {
   const r = rows[i]; if (r.kind !== 'transit' || !S.days || (i > 0 && rows[i - 1].kind === 'transit' && dkey(rows[i - 1]) === dkey(r))) return '';
   const d = dkey(r), v = S.days.get(d); if (!v || v.kind === 'regular') return '';
@@ -136,7 +142,7 @@ function render() {
     ${(() => { const co = S.reimbCo != null ? S.reimbCo : lastCompany(db); return `<div class="reimbbox wsreimb">${button({ label: 'Reimbursable (all rides)', kind: 'toggle', on: !!S.rides, act: 'ws-rides' })}${rows.some((r) => r.reimb) ? `${textField({ label: 'Who pays you back?', id: 'ws-co', value: co, placeholder: 'e.g. My Company' })}` : ''}<small class="muted">Rides marked this way are kept in Reimbursement and are not counted as your spending. For a purchase (a meal, supplies) use its own switch.</small></div>`; })()}
     ${selectField({ label: 'Card account', id: 'ws-acct', aria: null, optionsHtml: accts.map((a) => `<option value="${a.id}" ${a.id === S.acct ? 'selected' : ''}>${esc(a.name)}</option>`).join('') })}
     <p class="hint wssum">${esc(readSummary(rows))} If the picture shows only one of two identical taps, use <b>Add the same again</b> on that row.</p>
-    <ul class="wslist">${(() => { const tw = twinInfo(rows); S.tw = tw; return ''; })()}${rows.map((r, i) => `${dayHead(rows, i)}<li class="wsrow ${r.known ? 'known' : ''}"><label class="wsl"><input type="checkbox" data-i="${i}" ${r.on ? 'checked' : ''}>
+    <ul class="wslist">${(() => { const tw = twinInfo(rows); S.tw = tw; return ''; })()}${rows.map((r, i) => `${dateHead(rows, i)}${dayHead(rows, i)}<li class="wsrow ${r.known ? 'known' : ''}"><label class="wsl"><input type="checkbox" data-i="${i}" ${r.on ? 'checked' : ''}>
       <span class="wst"><b>${r.kind === 'transit' ? (r.from ? `${esc(r.from)} to ${esc(r.to)}` : `Train ride to ${esc(r.to)}`) : r.kind === 'bus' ? `Bus: ${esc(r.place)}` : r.kind === 'topup' ? `Top-up of the card (a transfer, not spending)` : `Purchase: ${esc(r.place)}`}</b><small class="muted">${yen(r.amount)} · ${esc(shown(r))}${r.known ? ' · already in your entries' : ''}</small></span></label>
       ${(() => { const t = S.tw[i]; return `<div class="wstwin">${t.n > 1 ? `<small class="muted">${t.at} of ${t.n} identical on this day (same amount and ${r.kind === 'transit' ? 'stations' : 'place'}). All ${t.n} are kept.</small>` : ''}${button({ label: r.twin ? 'Remove this copy' : 'Add the same again', kind: 'link', act: r.twin ? 'ws-untwin' : 'ws-twin', v: i })}</div>`; })()}
       ${(() => { if (r.kind !== 'transit') return ''; const n = r.from ? fareNote(S.fares, r) : null; return n ? `<p class="hint wsfare">${esc(n.text)}${n.differs ? ` ${button({ html: `Use ${yen(n.usual)}`, kind: 'link', act: 'ws-fare', attr: { 'data-i': i, 'data-v': n.usual } })}` : ''}</p>` : ''; })()}
@@ -179,8 +185,7 @@ function start() {
         const dup = rows.filter((x) => x.pic !== r.pic && !taken.has(x) && key(x) === key(r) && Math.abs(x.when - r.when) <= HOUR_MS * 36).sort((a, b) => Math.abs(a.when - r.when) - Math.abs(b.when - r.when))[0];
         if (!dup) rows.push(r); else { taken.add(dup); if (!dup.exactTime && r.exactTime) Object.assign(dup, r); }
       }
-      rows.sort((a, b) => b.when - a.when);
-      const p = { rows, skipped, balance }, db = get();
+      const p = { rows: orderRows(rows), skipped, balance }, db = get();
       if (!p.rows.length) { stat('No rides found. Is it the Wallet card page showing the list of transactions?'); return; }
       markKnown(db, p.rows);
       const accts = cardAccts(db), acct = (accts.find(isCard) || accts[0] || {}).id || '';

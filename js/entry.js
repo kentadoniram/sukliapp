@@ -935,7 +935,12 @@ export function openEntry(opts = {}) {
   function renderTags() {
     const el = $f('tagsrow'); if (!el) return;
     const on = parseTags(f.labels), onSet = new Set(on.map((x) => x.toLowerCase())), more = tagCounts(get()).filter((x) => !onSet.has(x.tag.toLowerCase())).slice(0, 8);
-    el.innerHTML = `<span>Tag or event (optional) ${tipBtn('tags')}</span><div class="chips tagchips">${on.map((x) => `${button({ label: `#${x} ×`, kind: 'chip', on: true, e: 'tag', pressed: true, attr: { 'data-v': x } })}`).join('')}${more.map((x) => `${button({ label: `#${x.tag}`, kind: 'chip', e: 'tag', pressed: false, attr: { 'data-v': x.tag } })}`).join('')}${button({ label: 'All tags…', kind: 'chip', e: 'alltags', title: 'Browse every tag you have used' })}${button({ label: '+ New tag', kind: 'chip', e: 'newtag' })}</div>`;
+    const chipsOn = on.map((x) => `${button({ label: `#${x} ×`, kind: 'chip', on: true, e: 'tag', pressed: true, attr: { 'data-v': x } })}`).join('');
+    // after a change the row says so and offers Done; Done folds the suggestions away so it is clear the tags are applied
+    const note = f.tagsTouched ? `<div class="tagconfirm"><span class="tagok">${ic('check')}${on.length ? `Applied to this entry: ${on.map((x) => `#${esc(x)}`).join(' ')}` : 'No tag on this entry'}</span>${button({ label: 'Done', kind: 'primary', size: 'sm', e: 'tagdone' })}</div>` : '';
+    const body = f.tagsFolded ? `${chipsOn}${button({ label: on.length ? 'Edit tags' : '+ Add tag', kind: 'chip', e: 'tagedit' })}`
+      : `${chipsOn}${more.map((x) => `${button({ label: `#${x.tag}`, kind: 'chip', e: 'tag', pressed: false, attr: { 'data-v': x.tag } })}`).join('')}${button({ label: 'All tags…', kind: 'chip', e: 'alltags', title: 'Browse every tag you have used' })}${button({ label: '+ New tag', kind: 'chip', e: 'newtag' })}`;
+    el.innerHTML = `<span>Tag or event (optional) ${tipBtn('tags')}</span><div class="chips tagchips">${body}</div>${note}`;
   }
   // every tag you ever used, newest first, searchable; tap to add or remove (the chips above show only the latest few)
   function openTagBrowser() {
@@ -944,7 +949,7 @@ export function openEntry(opts = {}) {
     const draw = (q = '') => { const all = tagCounts(get()), on = new Set(parseTags(f.labels).map((x) => x.toLowerCase())), m = all.filter((x) => !q.trim() || x.tag.toLowerCase().includes(q.trim().toLowerCase()));
       list.innerHTML = m.length ? m.map((x) => button({ label: `${on.has(x.tag.toLowerCase()) ? '✓ ' : ''}#${x.tag} · ${x.n}`, kind: 'chip', on: on.has(x.tag.toLowerCase()), pressed: on.has(x.tag.toLowerCase()), attr: { 'data-t': x.tag } })).join('') : `<p class="hint">${all.length ? 'No tag matches.' : 'No tags yet. Add one with + New tag.'}</p>`; };
     draw(); s.el.querySelector('#tagq').addEventListener('input', (e) => draw(e.target.value));
-    list.addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (!b) return; const cur = parseTags(f.labels), i = cur.findIndex((x) => x.toLowerCase() === b.dataset.t.toLowerCase()); if (i >= 0) cur.splice(i, 1); else cur.push(b.dataset.t); f.labels = joinTags(cur); renderTags(); draw(s.el.querySelector('#tagq').value); });
+    list.addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (!b) return; const cur = parseTags(f.labels), i = cur.findIndex((x) => x.toLowerCase() === b.dataset.t.toLowerCase()); if (i >= 0) cur.splice(i, 1); else cur.push(b.dataset.t); f.labels = joinTags(cur); f.tagsTouched = true; renderTags(); draw(s.el.querySelector('#tagq').value); });
     s.el.querySelector('#tagdone').addEventListener('click', () => s.close());
   }
   // Reimbursable: the company pays this back, so it is not counted as your spending while it waits (see the Reimbursement page)
@@ -1216,10 +1221,12 @@ export function openEntry(opts = {}) {
       case 'feeby': f.feeBy = v; f.feeTouched = true; f.feeSuggested = false; renderFee(); break;
       case 'reimb': f.reimbOn = !f.reimbOn; if (f.reimbOn && !f.reimbCo) f.reimbCo = lastCompanyOf(get()); renderReimb(); break;
       case 'cat': pickCat(v); renderCats(); renderTrip(); renderSafety(); break;
-      case 'tag': { const cur = parseTags(f.labels), i = cur.findIndex((x) => x.toLowerCase() === v.toLowerCase()); if (i >= 0) cur.splice(i, 1); else cur.push(v); f.labels = joinTags(cur); renderTags(); break; }
+      case 'tag': { const cur = parseTags(f.labels), i = cur.findIndex((x) => x.toLowerCase() === v.toLowerCase()); if (i >= 0) cur.splice(i, 1); else cur.push(v); f.labels = joinTags(cur); f.tagsTouched = true; renderTags(); break; }
       case 'shopcurpick': openCurrencyPicker((c) => { f.orig = Object.assign({}, f.orig, { cur: c }); renderShop(); if (f.showItems) renderItems(); }, { title: 'Shop Currency', fiatFirst: true }); break;
       case 'alltags': openTagBrowser(); break;
-      case 'newtag': { promptDialog('New tag or event', '', { okLabel: 'Add', hint: 'For example: Okinawa trip, Birthday, Moving' }).then((n) => { if (n && n.trim()) { f.labels = joinTags([...parseTags(f.labels), n.trim()]); renderTags(); } }); break; }
+      case 'tagdone': f.tagsTouched = false; f.tagsFolded = true; renderTags(); toast(parseTags(f.labels).length ? 'Tags applied.' : 'No tag added.'); break;
+      case 'tagedit': f.tagsFolded = false; renderTags(); break;
+      case 'newtag': { promptDialog('New tag or event', '', { okLabel: 'Add', hint: 'For example: Okinawa trip, Birthday, Moving' }).then((n) => { if (n && n.trim()) { f.labels = joinTags([...parseTags(f.labels), n.trim()]); f.tagsTouched = true; f.tagsFolded = false; renderTags(); } }); break; }
       case 'trip': { const x = (f._trips || [])[+v]; if (x) pickTrip(x); break; }
       case 'eye': priv.set(!priv.on); applyHide(); b.textContent = (priv.on ? 'Show' : 'Hide') + ' amounts'; updateFxVal(); updateItemLeft(); window.dispatchEvent(new Event('sukli-render')); break;
       case 'newcat': openCategoryForm({ kind: f.kind, name: f.name.trim().replace(/\b\w/g, (m) => m.toUpperCase()).slice(0, 40), keywords: f.name.trim().toLowerCase(), onDone: (c) => { pickCat(c.id); refreshPred(); renderCats(); } }); break;

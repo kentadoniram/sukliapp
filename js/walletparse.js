@@ -59,3 +59,14 @@ export function parseWalletText(text, now = new Date()) {
   }
   return out;
 }
+
+// Put rows in a believable order. A wallet picture lists newest first, but "Yesterday" and "Saturday" carry no clock time, so rows would tie or swap.
+// 1) inside one picture a row can never be newer than the one above it: it is moved one minute older than that row when the times disagree.
+// 2) days run newest first (as the wallet shows them), and inside a day the events run oldest first, so a trip reads as it happened.
+// Ties keep the order of the screenshot (picture, then position). Each row gets seq (its place on the screen).
+export function orderRows(rows) {
+  const by = new Map(); for (const r of rows) { if (!by.has(r.pic || 0)) by.set(r.pic || 0, []); by.get(r.pic || 0).push(r); }
+  for (const list of by.values()) list.forEach((r, i) => { r.seq = (r.pic || 0) * 1000 + i; if (i && r.when >= list[i - 1].when) { r.when = new Date(list[i - 1].when.getTime() - 60000); r.moved = true; } });
+  const day = (r) => `${r.when.getFullYear()}-${String(r.when.getMonth() + 1).padStart(2, '0')}-${String(r.when.getDate()).padStart(2, '0')}`;
+  return [...rows].sort((a, b) => (day(a) < day(b) ? 1 : day(a) > day(b) ? -1 : a.when - b.when || b.seq - a.seq));
+}
