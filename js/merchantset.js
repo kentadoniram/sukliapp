@@ -1,7 +1,7 @@
 // Settings > Merchants: add a merchant before you use it, rename one (everywhere), merge two spellings, or remove one from your entries.
 import { button, textField } from './components.js';
 import { get, commit, stamp } from './core.js';
-import { ACT, sheet, esc, toast, confirmDialog, promptDialog } from './ui.js';
+import { ACT, sheet, esc, ic, toast, confirmDialog, promptDialog } from './ui.js';
 import { norm } from './merchants.js';
 import { cachedAddress } from './geo.js';
 import { merchPic, picHtml, guessMerchIcon, isImg } from './pictures.js';
@@ -14,13 +14,32 @@ const clean = (s) => String(s || '').replace(/\s+/g, ' ').trim();
 const redraw = () => window.dispatchEvent(new Event('sukli-render'));
 const count = (db, name) => db.txs.filter((t) => !t.deleted && t.merchant && norm(t.merchant) === norm(name)).length;
 
+// a grid of small tiles (two per row) with a search box, the busiest first; the rest opens with "Show all", so the page stays short
+const SHOW = 8; let showAll = false;
+const tile = (db, m) => button({ html: `<i class="badge sm"${bgStyle(groupColor(m.name))}>${merchPic(db, m.name)}</i><span class="rmain"><strong>${esc(m.name)}</strong><small>${m.n ? `${m.n} ${m.n === 1 ? 'entry' : 'entries'}` : 'Not used yet'}</small></span>`, kind: 'plain', cls: 'mertile', act: 'mer-edit', attr: { 'data-m': m.name, 'data-k': norm(m.name) } });
 export function merchantsSection(db) {
-  const list = merchantList(db);
+  const list = merchantList(db), many = list.length > SHOW, shown = showAll ? list : list.slice(0, SHOW);
   return `<section id="merch-set"><h2>Merchants</h2>
-    <p class="hint">Where you bought something (Shopee, Lazada, wet market, mall). The category still says what it was. Add one here, or tap one to rename it or take it off your entries.</p>
-    ${list.length ? `<div class="rows plain">${list.map((m) => `${button({ html: `<i class="badge sm"${bgStyle(groupColor(m.name))}>${merchPic(db, m.name)}</i><span class="rmain"><strong>${esc(m.name)}</strong><small>${m.n ? `${m.n} ${m.n === 1 ? 'entry' : 'entries'}` : 'Added by you, not used yet'}</small></span>`, kind: 'plain', cls: 'row cur ln1', act: 'mer-edit', attr: { 'data-m': m.name } })}`).join('')}</div>` : '<p class="hint">No merchants yet. They appear here once you use the Merchant row on an expense.</p>'}
-    <div class="btnrow left">${button({ label: 'Add a merchant', kind: 'ghost', act: 'mer-add' })}</div></section>`;
+    <p class="hint">Where you bought something (Shopee, Lazada, wet market, mall). The category still says what it was. Tap one to rename it or take it off your entries.</p>
+    ${many ? `<div class="searchbar mersearch">${ic('search')}<input id="mersearch" type="search" placeholder="Find a merchant" aria-label="Find a merchant"></div>` : ''}
+    ${list.length ? `<div class="mergrid" id="mergrid">${shown.map((m) => tile(db, m)).join('')}</div><p class="hint" id="mernone" hidden>No merchant matches.</p>` : '<p class="hint">No merchants yet. They appear here once you use the Merchant row on an expense.</p>'}
+    <div class="btnrow left">${many ? button({ label: showAll ? 'Show fewer' : `Show all ${list.length}`, kind: 'ghost', act: 'mer-all', id: 'mer-all' }) : ''}${button({ label: 'Add a merchant', kind: 'ghost', act: 'mer-add' })}</div></section>`;
 }
+// redraws the tiles in place (the settings page only redraws when your data changes)
+function fillGrid() {
+  const g = document.getElementById('mergrid'), all = merchantList(get()); if (!g) return;
+  g.innerHTML = (showAll ? all : all.slice(0, SHOW)).map((m) => tile(get(), m)).join('');
+  const b = document.getElementById('mer-all'); if (b) b.textContent = showAll ? 'Show fewer' : `Show all ${all.length}`;
+}
+ACT['mer-all'] = () => { showAll = !showAll; const q = document.getElementById('mersearch'); if (q) q.value = ''; fillGrid(); const none = document.getElementById('mernone'); if (none) none.hidden = true; };
+// typing in the box looks through every merchant, not only the ones shown
+document.addEventListener('input', (e) => {
+  if (!e.target || e.target.id !== 'mersearch') return;
+  const q = norm(e.target.value), g = document.getElementById('mergrid'); if (!g) return;
+  if (q && !showAll) { showAll = true; fillGrid(); }
+  let n = 0; g.querySelectorAll('.mertile').forEach((t) => { const hit = !q || t.dataset.k.includes(q); t.hidden = !hit; if (hit) n++; });
+  const none = document.getElementById('mernone'); if (none) none.hidden = n > 0;
+});
 
 ACT['mer-add'] = () => {
   const s = sheet(`<form novalidate>${textField({ label: 'Merchant name', name: 'm', placeholder: 'e.g. Shopee', attr: { 'autocapitalize': 'words', 'autofocus': true } })}

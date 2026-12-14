@@ -13,6 +13,7 @@ import { goalOutlook } from './goalcheck.js';
 import { billDues, safeToSpend } from './safe.js';
 import { loansOf, termDays } from './cryptoloan.js';
 import { glanceUnread, showGlance } from './glance.js';
+import { backupDue } from './backup.js';
 
 const M = (n, cur = HOME) => fmt(n, cur, { round: cur === HOME });
 const niceDate = (s) => { const [y, m, d] = String(s).slice(0, 10).split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
@@ -20,7 +21,7 @@ const dayN = (s) => { const [y, m, d] = String(s).slice(0, 10).split('-').map(Nu
 const when = (days, overdue) => (overdue || days < 0 ? 'is overdue' : days === 0 ? 'is due today' : days === 1 ? 'is due tomorrow' : `is due in ${days} days`);
 
 // kind -> label and icon (label is always written, so colour is never the only signal)
-export const KINDS = { budget: ['Budget', 'pie'], debt: ['Debt', 'flow'], card: ['Card', 'wallet'], owed: ['Owed to you', 'swap'], goal: ['Savings goal', 'goal'], bill: ['Bill', 'calendar'], safe: ['Safe to Spend', 'calc'], review: ['Check', 'list'], loan: ['Crypto Loan finished', 'swap'] };
+export const KINDS = { budget: ['Budget', 'pie'], debt: ['Debt', 'flow'], card: ['Card', 'wallet'], owed: ['Owed to you', 'swap'], goal: ['Savings goal', 'goal'], bill: ['Bill', 'calendar'], safe: ['Safe to Spend', 'calc'], review: ['Check', 'list'], loan: ['Crypto Loan finished', 'swap'], backup: ['Backup', 'down'] };
 // urgency: 0 overdue, 1 over budget or due within a day, 2 due soon, 3 warning, 5 for your information
 export function notifications(db, today = nowStamp().slice(0, 10)) {
   const win = db.settings.remindDays || 3, out = [], add = (x) => out.push({ tone: 'info', urgency: 5, ...x });
@@ -48,6 +49,7 @@ export function notifications(db, today = nowStamp().slice(0, 10)) {
   guard(() => { for (const b of db.settings.bills || []) { const x = billDues(b, today, win)[0]; if (!x) continue; const days = dayN(x.due) - dayN(today);
     add({ id: `bill:${b.id}:${x.due}`, kind: 'bill', tone: x.overdue ? 'over' : 'due', urgency: x.overdue ? 0 : days <= 1 ? 1 : 2, title: `${b.name} ${when(days, x.overdue)}`, text: `${M(x.amount)}. Due ${niceDate(x.due)}.`, fn: 'bills-open', goLabel: 'Open bills' }); } });
   guard(() => { const s = safeToSpend(db); if (s.committed > 0.5 && s.safe < 0) add({ id: 'safe', kind: 'safe', tone: 'over', urgency: 1, title: 'Safe to Spend is below zero', text: `You hold ${M(s.money)} but ${M(s.committed)} is already owed, so ${M(-s.safe)} is missing.`, fn: 'safe-info', goLabel: 'See why' }); });
+  guard(() => { if (backupDue(db, new Date(), true)) add({ id: 'backup:' + new Date().toISOString().slice(0, 10), kind: 'backup', tone: 'warn', urgency: 3, title: 'Time to back up', text: 'Save a copy of your data.', fn: 'export-json', goLabel: 'Download backup' }); });
   guard(() => { const n = reviewCount(db); if (n) add({ id: 'review', kind: 'review', title: `${n} ${n === 1 ? 'entry needs' : 'entries need'} a quick check`, text: 'Confirm the guessed category or amount.', go: '#/review', goLabel: 'Review' }); });
   // a fixed-term Crypto Loan that ended by itself (or a liquidation you recorded): stays until you check the final numbers against the exchange
   guard(() => { for (const l of loansOf(db)) { if (l.status !== 'closed' || !l.auto || l.reviewed) continue; const p = l.paid || {}, cur = l.loanCur;

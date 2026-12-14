@@ -28,10 +28,10 @@ with sync_playwright() as p:
     ok('Edit still opens the entry', pg.locator('.rcard [data-act=edit-now]').count() >= 1)
     # 3. backup reminder sits in the page, never over it
     pg.evaluate("async()=>{const c=await import('/js/core.js');c.commit(d=>{d.settings.backupRemind={mode:'daily',time:'00:00'};d.settings.lastLocalBackup=0;d.settings.backupSnooze=0})}"); pg.evaluate("document.dispatchEvent(new Event('visibilitychange'))"); pg.wait_for_timeout(500)
-    ok('the reminder is the first thing in the page', pg.evaluate("document.getElementById('view').firstElementChild.id") == 'backupnudge')
-    ok('it is not floating (position static)', pg.evaluate("getComputedStyle(document.getElementById('backupnudge')).position") == 'static')
-    pg.evaluate("location.hash='#/ledger'"); pg.wait_for_timeout(600); ok('it follows you to the next screen', pg.evaluate("document.getElementById('view').firstElementChild.id") == 'backupnudge')
-    pg.evaluate("document.querySelector('#backupnudge [data-act=backup-later]').click()"); pg.wait_for_timeout(300); ok('the cross hides it for a while', pg.locator('#backupnudge').count() == 0)
+    ok('the reminder is a pop-up outside the page, so it moves nothing', pg.evaluate("document.getElementById('backupnudge').parentElement===document.body && !document.getElementById('view').contains(document.getElementById('backupnudge'))"))
+    ok('it is a fixed pop-up', pg.evaluate("getComputedStyle(document.getElementById('backupnudge')).position") == 'fixed')
+    pg.evaluate("location.hash='#/ledger'"); pg.wait_for_timeout(600); ok('it stays over the next screen', pg.locator('#backupnudge').count() == 1)
+    pg.evaluate("document.querySelector('#backupnudge [data-act=backup-later]').click()"); pg.wait_for_timeout(300); ok('Not now hides it for a while', pg.locator('#backupnudge').count() == 0)
     # 4. name map
     pg.evaluate("async()=>{(await import('/js/ui.js')).ACT['nm-map']()}"); pg.wait_for_selector('svg.namemap'); pg.wait_for_timeout(400)
     bad = pg.evaluate("(()=>{const s=document.querySelector('svg.namemap').getBoundingClientRect(); return [...document.querySelectorAll('svg.namemap text')].filter(t=>{const r=t.getBoundingClientRect(); return r.left < s.left - 1 || r.right > s.right + 1}).map(t=>t.textContent)})()")

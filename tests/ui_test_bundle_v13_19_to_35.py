@@ -265,8 +265,8 @@ def part5(p,b,ctx,pg,errs):
     r=pg.evaluate("(async()=>{const c=await import('/js/core.js');const d=c.get();return [d.accounts.find(x=>x.id==='pp91').archived,!!d.txs.find(x=>x.id==='lt91').deleted]})()"); ok('hide keeps the records %s'%r, r==[True,False])
     # 6-8 one-line rows
     pg.evaluate("(async()=>{const c=await import('/js/core.js');c.commit(d=>{d.settings.merchants=['Life','Seven Eleven Kawasaki Station Branch']});location.hash='#/settings'})()"); pg.wait_for_timeout(700)
-    h=pg.evaluate("(()=>{const r=document.querySelector('#merch-set .row');return r&&r.getBoundingClientRect().height})()")
-    ok('merchant row is one line (%s px)'%h, h and h<48)
+    h=pg.evaluate("(()=>{const r=document.querySelector('#merch-set .mertile');return r&&r.getBoundingClientRect().height})()")
+    ok('merchant tile is one line (%s px)'%h, h and h<64)
     pg.evaluate("location.hash='#/outlook'"); pg.wait_for_timeout(700)
     ok('no errors %s'%errs, not errs)
 

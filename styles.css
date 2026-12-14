@@ -851,15 +851,15 @@ button.gbar { width: 100%; text-align: left; background: none; border: 0; color:
 .letter { margin: var(--sp-6) 0 var(--sp-0); color: var(--ink2); font-size: var(--fz-12); letter-spacing: .08em; }
 
 #curq { position: sticky; top: 0; z-index: var(--z-over); }
-.nudge { display: flex; gap: var(--sp-3); align-items: center; margin: var(--sp-3) var(--sp-5) 0; padding: var(--sp-3) var(--sp-3) var(--sp-3) var(--sp-4); border-radius: var(--r-m); background: var(--tint); border: var(--bw) solid var(--rule); }
+.nudgebg { align-items: center; padding: var(--sp-5); box-sizing: border-box; }
 
-.nudgeic { flex: none; display: grid; place-items: center; width: var(--box-36); height: var(--h-36); border-radius: 50%; background: var(--accent); color: var(--on-color); }
+.nudge { display: grid; justify-items: center; gap: var(--sp-3); text-align: center; padding: var(--sp-6) var(--sp-5); border-radius: var(--r-xl); }
 
-.nudgeic svg { width: var(--box-20); height: var(--box-20); }
+.nudgeic { display: grid; place-items: center; width: var(--box-48); height: var(--box-48); border-radius: 50%; background: var(--accent); color: var(--on-color); }
 
-.nudgex { flex: none; width: var(--box-36); height: var(--h-36); color: var(--ink2); }
+.nudgeic svg { width: var(--box-24); height: var(--box-24); }
 
-.nudge span { flex: 1; display: grid; }
+.nudge .btnrow { width: 100%; }
 
 .nudge small { color: var(--ink2); }
 
@@ -4709,3 +4709,13 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 .wsdate { display: flex; align-items: baseline; gap: var(--sp-3); padding: var(--sp-4) var(--sp-1) var(--sp-1); border-bottom: var(--bw) solid var(--rule); list-style: none; }
 
 .wsdate small { margin-left: auto; }
+
+.mergrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); margin: var(--sp-3) 0; }
+
+.mertile { display: flex; align-items: center; gap: var(--sp-3); min-width: 0; padding: var(--sp-3); text-align: left; border: var(--bw) solid var(--rule); border-radius: var(--r-m); background: var(--sheet); }
+
+.mertile .rmain { display: grid; min-width: 0; text-align: left; }
+
+.mertile .rmain strong, .mertile .rmain small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.mersearch { margin-top: var(--sp-3); }

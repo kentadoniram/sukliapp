@@ -26,7 +26,7 @@ with sync_playwright() as p:
     # merchants
     pg.tap('[data-act=mer-add]'); pg.wait_for_selector('.sheet form'); pg.fill('input[name=m]','shopee'); pg.tap('.sheet form .btn:not(.ghost)'); pg.wait_for_timeout(500)
     ml=pg.evaluate("(async()=>{const c=await import('/js/core.js');return c.get().settings.merchants})()"); ok('added merchant is Title-Cased and saved: %s'%ml, ml==['Shopee'])
-    pg.evaluate("document.querySelectorAll('details.sgroup').forEach(d=>d.open=true)"); ok('shown in the list as not used yet', 'Added by you' in pg.inner_text('#merch-set'))
+    pg.evaluate("document.querySelectorAll('details.sgroup').forEach(d=>d.open=true)"); ok('shown in the list as not used yet', 'Not used yet' in pg.inner_text('#merch-set'))
     # use it on an entry, rename, join
     pg.evaluate("(async()=>{const c=await import('/js/core.js');c.commit(d=>{const t=d.txs.find(x=>!x.deleted);t.merchant='Shopee';c.stamp(t)})})()"); pg.wait_for_timeout(400)
     pg.evaluate("document.querySelectorAll('details.sgroup').forEach(d=>d.open=true)")

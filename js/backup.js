@@ -9,36 +9,40 @@ import { folderName, folderSupported, loadFolder } from './backupfolder.js';
 const DEF = { mode: 'daily', time: '20:00' };
 export const backupCfg = (db) => ({ ...DEF, ...(db.settings.backupRemind || {}) });
 
-export function backupDue(db, now = new Date()) {
+// due = past the chosen time with no backup since. The popup also waits out "Not now" (snooze); the Notifications list does not, so a dismissed reminder is still there.
+export function backupDue(db, now = new Date(), ignoreSnooze = false) {
   const c = backupCfg(db);
   if (c.mode === 'off') return false;
   const [h, m] = String(c.time).split(':').map(Number);
   const slot = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h || 0, m || 0);
   if (now < slot) return false;
-  if (now.getTime() < (db.settings.backupSnooze || 0)) return false;
+  if (!ignoreSnooze && now.getTime() < (db.settings.backupSnooze || 0)) return false;
   const last = db.settings.lastLocalBackup || 0;
   if (last >= slot.getTime()) return false;
   return c.mode === 'daily' || now.getTime() - last > 7 * DAY_MS;
 }
 
-// The reminder is the first thing on the page, not a bar floating over it, so it never covers a button. It scrolls away with the page.
+// The reminder is a pop-up over the page (not a bar in it), so it never pushes cards or buttons down. "Not now" or a tap outside snoozes it and it waits in Notifications.
 let bn = null;
-const place = () => { const v = document.getElementById('view'); if (bn && v && v.firstElementChild !== bn) v.prepend(bn); };
+const later = () => { commitQuiet((d) => { d.settings.backupSnooze = Date.now() + 3 * HOUR_MS; }); nudge(); window.dispatchEvent(new Event('sukli-render')); };
 function nudge() {
   if (bn) { bn.remove(); bn = null; }
   if (!backupDue(get())) return;
   bn = document.createElement('div');
-  bn.id = 'backupnudge'; bn.className = 'nudge'; bn.setAttribute('role', 'status');
-  bn.innerHTML = `<i class="nudgeic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></i>
-    <span><strong>Time to back up</strong><small>Save a copy of your data.</small></span>
-    ${button({ label: 'Download', kind: 'primary', size: 'sm', act: 'export-json' })}${button({ html: '✕', kind: 'plain', cls: 'iconbtn nudgex', act: 'backup-later', aria: 'Remind me later', title: 'Remind me later' })}`;
-  place();
+  bn.id = 'backupnudge'; bn.className = 'scrim nudgebg';
+  bn.innerHTML = `<div class="sheet nudge" role="alertdialog" aria-modal="true" aria-label="Time to back up">
+    <i class="nudgeic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></i>
+    <strong>Time to back up</strong><small>Save a copy of your data so nothing is lost.</small>
+    <div class="btnrow">${button({ label: 'Not now', kind: 'ghost', act: 'backup-later' })}${button({ label: 'Download', kind: 'primary', act: 'export-json' })}</div>
+    <small class="muted">Not now keeps it in Notifications.</small></div>`;
+  bn.addEventListener('click', (e) => { if (e.target === bn) later(); });
+  document.body.appendChild(bn);
 }
 export function initBackup() {
   loadFolder().then((h) => { if (h) window.dispatchEvent(new Event('sukli-render')); });   // the remembered folder (backupfolder.js)
   const orig = ACT['export-json'];
-  ACT['export-json'] = (...a) => { if (orig) orig(...a); commitQuiet((d) => { d.settings.lastLocalBackup = Date.now(); }); nudge(); };
-  ACT['backup-later'] = () => { commitQuiet((d) => { d.settings.backupSnooze = Date.now() + 3 * HOUR_MS; }); nudge(); };
+  ACT['export-json'] = (...a) => { if (orig) orig(...a); commitQuiet((d) => { d.settings.lastLocalBackup = Date.now(); }); nudge(); window.dispatchEvent(new Event('sukli-render')); };
+  ACT['backup-later'] = later;
   document.addEventListener('change', (e) => {
     const k = e.target.dataset && e.target.dataset.bk; if (!k) return;
     commitQuiet((d) => { d.settings.backupRemind = { ...(d.settings.backupRemind || {}), [k]: e.target.value }; d.settings.backupSnooze = 0; });
@@ -46,7 +50,6 @@ export function initBackup() {
   });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) nudge(); });
   setInterval(nudge, 10 * 60 * 1000);   // also at the chosen time if the app stays open
-  const v = document.getElementById('view'); if (v) new MutationObserver(place).observe(v, { childList: true });   // a redraw of the page puts it back on top
   nudge();
 }
 export const backupSection = (db) => {
