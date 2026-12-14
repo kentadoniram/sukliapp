@@ -53,6 +53,8 @@ export const guessGroupG = (g) => GMAP[g] || ((GRULES.find(([re]) => re.test(Str
 // ---------- accounts and merchants ----------
 export const isImg = (v) => typeof v === 'string' && v.startsWith('data:image/');
 const ACCT_RULES = [
+  [/card ?holder|card case/, 'cardholder'],
+  [/qr ?pay|scan ?pay|paypay|line ?pay|rakuten ?pay|d-?barai|au ?pay|merpay/, 'qr'], [/contactless|tap ?pay|nfc|apple ?pay|google ?pay/, 'contactless'],
   [/pasmo|suica|icoca|nimoca|toica|manaca|kitaca|sugoca|hayakaken|\bic\b|transit card|beep|octopus/, 'iccard'],
   [/gcash|maya|paymaya|paypay|line ?pay|rakuten ?pay|d-?barai|au ?pay|merpay|grab ?pay|shopee ?pay|coins\.?ph|wise|paypal|revolut|apple ?pay|google ?pay|e-?wallet|wallet app|prepaid|osaifu/, 'ewallet'],
   [/binance|bybit|okx|coinbase|bitget|kraken|kucoin|crypto|ledger|metamask|trust wallet|phantom|bitflyer|coincheck|gmo coin/, 'coins'],
@@ -60,7 +62,7 @@ const ACCT_RULES = [
   [/credit|visa|master ?card|jcb|amex|debit|\bcard\b/, 'card'],
   [/saving|ipon|emergency|sinking|time deposit/, 'piggy'], [/safe|vault|strongbox/, 'safe'],
   [/loan|debt|mortgage|borrow|utang/, 'coin'], [/owed|receivable|lent/, 'users'],
-  [/\bcash\b|pera|petty|pocket|coins? on hand/, 'cash'], [/wallet|purse|osaif/, 'wallet'],
+  [/petty|pocket|coins? on hand|coin purse|osaifu cash/, 'moneybag'], [/\bcash\b|pera/, 'cash'], [/wallet|purse|osaif/, 'wallet'],
   [/bank|bdo|bpi|metrobank|landbank|unionbank|security bank|rcbc|pnb|chinabank|eastwest|maybank|cimb|seabank|tonik|gotyme|smbc|mufg|mizuho|yucho|japan post|resona|sbi|shinsei|aeon bank|jibun|sony bank|rakuten bank|mitsui|norinchukin|savings account|checking|atm/, 'bank']
 ];
 const TYPE_ICON = { cash: 'cash', bank: 'bank', ewallet: 'ewallet', ic: 'iccard', card: 'card', crypto: 'coins', invest: 'chart', asset: 'building', owed: 'users', loan: 'coin', other: 'wallet' };

@@ -1,6 +1,7 @@
 // Category pictures: one small drawing per category, shown in a coloured circle with the name underneath.
 // The library is below (ICONS). A category uses the picture you chose (cat.icon); if you chose none, one is guessed from its name and group.
 // Every drawing is a 24 x 24 outline in the same style, so they look alike wherever a category is shown.
+import { MORE, MORE_GROUPS, MORE_RULES } from './moreicons.js';
 const S = (d) => d;
 export const ICONS = {
   bus: ['Bus', '<rect x="4" y="3" width="16" height="15" rx="3"/><path d="M4 11h16M7 18v3M17 18v3M8 15h.01M16 15h.01"/>'],
@@ -174,11 +175,13 @@ export const ICONS = {
   scooter: ['Scooter', '<circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/><path d="M6 18h12M18 18L15 4h3"/>'],
   dots: ['Other', '<circle cx="6" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="18" cy="12" r="1"/>']
 };
+Object.assign(ICONS, MORE);
 export const ICON_KEYS = Object.keys(ICONS);
 const svg = (k, cls = '') => `<svg class="cico ${cls}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${(ICONS[k] || ICONS.tag)[1]}</svg>`;
 export const iconSvg = svg;
 // word -> picture. The first rule that matches the category name (then its group) wins.
 const RULES = [
+  ...MORE_RULES,
   [/souvenir|omiyage|keepsake/, 'souvenir'], [/tricycle|trike|pedicab|e-?trike/, 'tricycle'], [/pet food|dog food|cat food|kibble|treats? for pets/, 'bone'], [/\bdogs?\b|puppy|canine/, 'dog'], [/\bcats?\b|kitten|feline/, 'cat'], [/\bbird|parrot/, 'bird'], [/water ?bottle|tumbler|flask|thermos/, 'waterbottle'], [/stroller|pram|buggy/, 'stroller'], [/sim\b|sim ?card|esim/, 'simcard'], [/batter(y|ies)|charger|power ?bank/, 'battery'], [/helmet/, 'helmet'], [/hanger|wardrobe/, 'hanger'], [/lipstick|cosmetic|make-?up/, 'lipstick'], [/sunglass|eyewear|shades/, 'sunglasses'], [/passport|visa|immigration/, 'passport'], [/\bmap\b|navigation|guide ?book/, 'map'], [/cookware|pots?\b|pans?\b|cooking/, 'pot'], [/spray|disinfect|sanitizer/, 'spray'], [/scooter|kick ?board/, 'scooter'],
   [/^(other|others|misc|miscellaneous|uncategori[sz]ed|unknown|adjust)/, 'dots'],
   [/going out|night ?out|outing|hang ?out|with friends|treat(s)? (for )?friends|party|parties|celebrat|cheers|reunion|gathering/, 'party'], [/nightlife|club|cocktail|\bbar\b|pub\b|izakaya/, 'cocktail'], [/karaoke/, 'mic'], [/casino|gambl|lotto|pachinko|bet(s|ting)?\b/, 'dice'],
@@ -230,4 +233,5 @@ export const ICON_GROUPS = [
   ['Money & Finance', ['card', 'bank', 'coin', 'coins', 'cash', 'piggy', 'wallet', 'ewallet', 'safe', 'chart', 'trenddown', 'percent', 'calculator', 'shield', 'repeat', 'swap', 'donate']],
   ['Work & School', ['briefcase', 'cap', 'book', 'pen', 'clipboard', 'cloud', 'idcard', 'gavel', 'church', 'flag', 'bell']],
 ];
+for (const [t, ks] of Object.entries(MORE_GROUPS)) { const g = ICON_GROUPS.find((x) => x[0] === t); if (g) g[1].push(...ks); else ICON_GROUPS.push([t, [...ks]]); }
 export const iconGroupsFull = () => { const seen = new Set(ICON_GROUPS.flatMap((g) => g[1])); const rest = ICON_KEYS.filter((k) => !seen.has(k)); return ICON_GROUPS.map(([t, ks]) => [t, ks.filter((k) => ICONS[k])]).concat(rest.length ? [['Other', rest]] : []); };

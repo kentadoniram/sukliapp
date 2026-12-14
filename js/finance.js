@@ -9,6 +9,7 @@ import { sum } from './basics.js';
 import { DAY_MS, addDays } from './time.js';
 import { dailyRate } from './interestmath.js';
 import { totals, baselineMonths } from './insights.js';
+import { smartNotes } from './smartnotes.js';
 import { sum as ssum, median, mad, robustZ, trend, forecastSeries, quantile } from './stats.js';
 import { merchantKey } from './merchants.js';
 import { payDest } from './earn.js';
@@ -706,7 +707,7 @@ export function behaviorNotes(db, ym = thisMonth()) {
   if (co) out.push({ tone: 'note', text: co.rho < 0 ? `Over ${co.weeks} weeks, when you spend more on ${co.a} you tend to spend less on ${co.b}, and the other way round. A pattern in your entries, not a cause.` : `Over ${co.weeks} weeks, ${co.a} and ${co.b} tend to rise and fall together. A pattern in your entries, not a cause.` });
   const rh = rhythm(db);
   if (rh.weekendRatio != null && (rh.weekendRatio >= 1.5 || rh.weekendRatio <= 0.6)) out.push({ tone: 'note', text: `A typical weekend day costs ${money(rh.weekend)} against ${money(rh.weekday)} on a weekday (median of the last 12 weeks). This is a pattern in your entries, not a verdict.` });
-  if (rh.payday && rh.payday.before > 0 && rh.payday.after / rh.payday.before >= 1.3) out.push({ tone: 'note', text: `Spending in the week after payday (around the ${rh.payday.day}th) is about ${(rh.payday.after / rh.payday.before).toFixed(1)}x the week before it. Setting savings aside first may help.` });
+  if (rh.payday && rh.payday.before > 0 && rh.payday.after / rh.payday.before >= 1.3) out.push({ tone: 'note', text: `Spending in the week after payday (around the ${rh.payday.day}${[,'st','nd','rd'][rh.payday.day % 10 > 3 || (rh.payday.day % 100 >= 11 && rh.payday.day % 100 <= 13) ? 0 : rh.payday.day % 10] || 'th'}) is about ${(rh.payday.after / rh.payday.before).toFixed(1)}x the week before it. Setting savings aside first may help.` });
   // weekend / payday style spikes
   const byDay = new Map();
   for (const p of monthParts(db, last)) if (p.kind === 'expense') { const d = +p.t.date.slice(8, 10); byDay.set(d, (byDay.get(d) || 0) + p.v); }
@@ -719,8 +720,12 @@ export function behaviorNotes(db, ym = thisMonth()) {
   // reward
   if (prev.total > 0 && cur.total > 0 && cur.total < prev.total * 0.9 && ym !== thisMonth()) out.push({ tone: 'good', text: `Nice: spending fell ${Math.round((1 - cur.total / prev.total) * 100)}% from last month. Treat yourself to something small within the forecast.` });
   const room = inc > 0 ? inc - f.total : 0;
-  if (room > 0) out.push({ tone: 'good', text: `Reward budget: if you keep to the forecast you could spend up to ${money(Math.min(room * 0.2, room))} on something you want and still stay positive.` });
-  return out.slice(0, 7);
+  if (room >= 1000) out.push({ tone: 'good', text: `Reward budget: if you keep to the forecast you could spend up to ${money(Math.min(room * 0.2, room))} on something you want and still stay positive.` });
+  // smarter notes from your own history; the same few kinds of note never repeat, and warnings come first
+  let smart = []; try { smart = smartNotes(db, ym, { f, sts: safeToSpend(db), rec: detectRecurring(db) }); } catch (e) { smart = []; }
+  const rank = { warn: 0, good: 1, note: 2 };
+  const base = out.slice(0, 7), extra = smart.filter((x) => !base.some((o) => o.text.startsWith(x.text.slice(0, 20))));
+  return [...base, ...extra].sort((a, b) => rank[a.tone] - rank[b.tone] || (a.pri || 5) - (b.pri || 5)).slice(0, 12);
 }
 
 // ---------- spending safety: warnings while you enter an expense ----------

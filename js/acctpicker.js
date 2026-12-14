@@ -23,7 +23,7 @@ export function openAccountPicker({ selected = '', skip = '', cur = '', only = '
   const plats = [...new Set(list.filter((a) => a.exchange).map((a) => a.exchange))].sort((x, y) => x.localeCompare(y)), others = list.some((a) => !a.exchange);
   const platSel = plats.length ? selectField({ id: 'platfilter', cls: 'curfilter', aria: 'Platform', optionsHtml: `<option value="">All platforms</option>${plats.map((x) => `<option value="${esc(x)}">${esc(x)}</option>`).join('')}${others ? '<option value="\u0001">Banks, cash and others</option>' : ''}` }) : '';
   const s = sheet(`<input type="search" id="acq" class="search" data-noclear="1" placeholder="Search account, type or currency" autocomplete="off" autofocus>
-    ${platSel}${curs.length > 1 ? curFilter(curs, chip) : ''}
+    ${platSel || curs.length > 1 ? `<div class="pickfilters">${platSel}${curs.length > 1 ? curFilter(curs, chip) : ''}</div>` : ''}
     ${add ? `${button({ label: `+ ${add.label}`, kind: 'ghost', cls: 'wide addnew', attr: { 'data-addnew': true } })}` : ''}<div id="aclist"></div>`, { title, cls: 'pickfix' });
   { const cf = s.el.querySelector('#curfilter'); if (cf) enhanceSelect(cf, { title: 'Currency' }); const pf = s.el.querySelector('#platfilter'); if (pf) enhanceSelect(pf, { title: 'Platform' }); }   // the app's own list, not the phone's
   const draw = () => {

@@ -1414,7 +1414,7 @@ html.kb .scrim { inset: auto; left: 0; right: 0; top: var(--vvt, 0px); height: v
 
 .sheet.pickfix .sheet-body{display:flex;flex-direction:column;min-height:0;overflow:hidden}
 
-.pickfix .search,.pickfix .curfilter,.pickfix .pk-add{flex:none}
+.pickfix .search,.pickfix .curfilter,.pickfix .pickfilters,.pickfix .pk-add{flex:none}
 
 .pickfix #aclist,.pickfix .pk-list{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 
@@ -1962,11 +1962,6 @@ img.rcpt[data-act] { cursor: zoom-in; }
 
  .dr-owed { font-size: var(--fz-18); }
 
-.debtpage .calfacts li { gap: var(--sp-4); }
-
- .debtpage .limits li { flex-direction: column; align-items: flex-start; gap: var(--sp-0); }
-
- .debtpage .limits b { font-weight: 500; }
 
 /* v13: Pay debt */
 .debtq { margin: var(--sp-0) 0 var(--sp-2); }
@@ -4719,3 +4714,23 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 .mertile .rmain strong, .mertile .rmain small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .mersearch { margin-top: var(--sp-3); }
+
+.pickfilters { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: var(--sp-3); margin: var(--sp-3) 0; }
+
+.pickfilters .curfilter { margin: 0; min-width: 0; }
+
+.limlist { display: grid; gap: var(--sp-3); margin: var(--sp-3) 0; }
+
+.limcard { display: grid; gap: var(--sp-3); padding: var(--sp-4); border: var(--bw) solid var(--rule); border-radius: var(--r-m); background: var(--sheet); }
+
+.limcard header { display: flex; align-items: center; gap: var(--sp-3); }
+
+.limcard header strong { flex: 1 1 auto; min-width: 0; }
+
+.limwho { flex: 0 0 auto; padding: var(--sp-1) var(--sp-3); border-radius: var(--r-pill); background: var(--accent); color: var(--on-color); font-size: var(--fz-12); font-weight: 700; }
+
+.limchips { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+
+.limchip { padding: var(--sp-1) var(--sp-3); border-radius: var(--r-pill); background: var(--rule); font-weight: 700; font-size: var(--fz-13); }
+
+.limcard p { margin: 0; color: var(--ink2); line-height: 1.5; }
