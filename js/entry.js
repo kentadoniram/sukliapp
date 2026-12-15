@@ -31,6 +31,7 @@ import { companies as companiesOf, lastCompany as lastCompanyOf, rememberCompany
 import { budgetAlerts, newAlertsSince } from './budgetsetup.js';
 import { guessLabel, transferLabel } from './label.js';
 import { parseRoute, routeName, routeStats, suggestTrips, rankRouteNames, isTransportCat, transportWord, modeOf, tripLabel, bareMode } from './route.js';
+import { crossSuggest } from './crosssuggest.js';
 import { buildModel, predict, suggest, lookup, catCandidates, byAmount, recentNames } from './predict.js';
 import { predictSmart, basketOf, nameHints } from './semcat.js';
 import { itemSummary } from './itemsummary.js';
@@ -278,7 +279,7 @@ export function openEntry(opts = {}) {
     s2.el.addEventListener('click', (e) => { const b = e.target.closest('[data-x]'); if (b) { s2.close(); onPick(b.dataset.x); } });
   }
   function renderSeg() {
-    const cfg = addCfg(get()), kc = cfg.banner ? ' kcol' : '';   // the Expense / Income / Transfer labels carry the type colour (red / green / blue)
+    const kc = '', sh = form.closest('.sheet'); if (sh) sh.dataset.ek = f.kind;   // the whole card carries the type colour (red / green / blue); the buttons stay the same
     setTimeout(() => { if ($f('btns')) renderBtns(); }, 0);
     const dOn = f.flow === 'pay' || f.flow === 'borrow', lOn = f.flow === 'lend' || f.flow === 'back', on3 = (v) => (v === 'transfer' ? f.kind === 'transfer' && !f.flow : f.kind === v);
     const four = /^#\/invest/.test(location.hash) || (existing && existing.internal);
@@ -787,9 +788,10 @@ export function openEntry(opts = {}) {
       list = q ? transferHints(get()).names.filter((x) => x.name.toLowerCase().includes(q) && x.name !== f.name.trim()).sort((a, b) => b.n - a.n).slice(0, 5)
         .map((x) => ({ name: x.name, n: x.n, route: `${(am.get(x.from) || {}).name || '?'} → ${(am.get(x.to) || {}).name || '?'}` })) : [];
     } else { list = suggest(modelFor(f.kind), f.name, 5).filter((x) => x.name !== f.name.trim()); if (list.length < 4) list = list.concat(nameHints(f.name, f.kind, list.map((x) => x.name).concat([f.name.trim()]), 4 - list.length)); }   // only hide a suggestion that is exactly what is typed: "Gu" still offers "GU"
-    el.hidden = !list.length; const wf = $f('f-what'); if (wf) wf.setAttribute('aria-expanded', String(!!list.length));
+    const cross = existing ? [] : crossSuggest(get(), f.name, f.kind, 3).filter((x) => !list.some((y) => y.name === x.name && !y.kn)); el._cross = cross;   // entries of the other two types that match what is typed
+    el.hidden = !list.length && !cross.length; const wf = $f('f-what'); if (wf) wf.setAttribute('aria-expanded', String(!el.hidden));
     const an = (id) => (acctOf(id) || {}).name || '';
-    el.innerHTML = list.map((x) => button({ kind: 'plain', e: 'pick', v: x.name, html: `${esc(x.name)} ${x.kn ? '' : `<small>${x.route ? esc(x.route) + ' · ' : (an(x.acct) ? esc(an(x.acct)) + ' · ' : '')}${x.n}×</small>`}` })).join('');
+    el.innerHTML = list.map((x) => button({ kind: 'plain', e: 'pick', v: x.name, html: `${esc(x.name)} ${x.kn ? '' : `<small>${x.route ? esc(x.route) + ' · ' : (an(x.acct) ? esc(an(x.acct)) + ' · ' : '')}${x.n}×</small>`}` })).join('') + cross.map((x, i) => button({ kind: 'plain', e: 'pickx', v: String(i), html: `${esc(x.name)} <small>${x.kindName} · ${x.kind === 'transfer' ? esc(an(x.acct) + ' → ' + an(x.toAcct)) : an(x.acct) ? esc(an(x.acct)) : ''} · ${x.n}×</small>` })).join('');
   }
   // while typing: guess the account you usually pay that name with (shown highlighted until you choose one yourself)
   function suggestAcct() {
@@ -1048,6 +1050,25 @@ export function openEntry(opts = {}) {
     refreshPred(); renderSugg(); updateFxVal(); updateItemLeft(); renderFreq();
     focusKeep($f(num(f.amount) ? 'f-what' : 'f-amount'));
   }
+  // a suggestion of another type: switch to that type, then fill the name, accounts, category and amount from your history
+  function applyCross(x) {
+    if (!x) return;
+    const nm = f.name;
+    form.querySelector(`#seg [data-e=kind][data-v="${x.kind}"]`)?.click();
+    f.name = x.name; $f('f-what').value = x.name;
+    const ok = (id) => id && acctOf(id) && !acctOf(id).archived;
+    if (x.kind === 'transfer') {
+      if (ok(x.acct)) { f.acct = x.acct; f.acctTouched = true; }
+      if (ok(x.toAcct)) f.toAcct = x.toAcct;
+      f.feeTouched = false;
+    } else {
+      if (!f.catTouched && x.cat) f.cat = x.cat;
+      if (ok(x.acct)) useAccount(x.acct);
+    }
+    if (!num(f.amount) && x.amount) { f.amount = String(x.amount); $f('f-amount').value = f.amount; }
+    renderAccts(); renderFx(); if (x.kind === 'transfer') syncCross(); refreshPred(); renderCats(); renderSugg(); updateFxVal(); renderFreq();
+    focusKeep($f(num(f.amount) ? 'f-what' : 'f-amount'));
+  }
   function pickRoute(from, to) {
     const h = transferHints(get()).routes.find((r) => r.from === from && r.to === to);
     f.acct = from; f.toAcct = to; f.acctTouched = true; f.feeTouched = false;
@@ -1163,10 +1184,10 @@ export function openEntry(opts = {}) {
   form.addEventListener('mousedown', (e) => { if (e.target.closest('#sugg')) e.preventDefault(); });
   // Touch: choose on lift-off instead of waiting for the synthesized click, which the installed iPhone app can swallow or deliver to the wrong row
   let sgDown = null, sgDone = 0;
-  form.addEventListener('pointerdown', (e) => { const b = e.pointerType !== 'mouse' && e.target.closest('#sugg [data-e=pick]'); sgDown = b ? { b, x: e.clientX, y: e.clientY } : null; });
+  form.addEventListener('pointerdown', (e) => { const b = e.pointerType !== 'mouse' && e.target.closest('#sugg [data-e=pick], #sugg [data-e=pickx]'); sgDown = b ? { b, x: e.clientX, y: e.clientY } : null; });
   form.addEventListener('pointercancel', () => { sgDown = null; });
-  form.addEventListener('pointerup', (e) => { const d = sgDown; sgDown = null; if (!d) return; const b = e.target.closest('#sugg [data-e=pick]');
-    if (b !== d.b || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 10) return; sgDone = Date.now(); applyPick(b.dataset.v); });
+  form.addEventListener('pointerup', (e) => { const d = sgDown; sgDown = null; if (!d) return; const b = e.target.closest('#sugg [data-e=pick], #sugg [data-e=pickx]');
+    if (b !== d.b || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 10) return; sgDone = Date.now(); if (b.dataset.e === 'pickx') applyCross(($f('sugg')._cross || [])[+b.dataset.v]); else applyPick(b.dataset.v); });
   form.addEventListener('focusout', () => setTimeout(() => { const el = $f('sugg'); if (el && !el.contains(document.activeElement) && document.activeElement !== $f('f-what')) el.hidden = true; }, 150));
   form.addEventListener('submit', (e) => { e.preventDefault(); save(false); });
   // Escape closes an open Items / Paid for Others window first, not the whole entry
@@ -1194,6 +1215,7 @@ export function openEntry(opts = {}) {
       case 'smart': smartAct(v); break;
       case 'qtab': f.qtab = v; f.qtabManual = true; renderFreq(); break;
       case 'pick': if (Date.now() - sgDone > 700) applyPick(v); break;
+      case 'pickx': if (Date.now() - sgDone > 700) applyCross(($f('sugg')._cross || [])[+v]); break;
       case 'acctpick': { const to = b.dataset.which === 'to', sel = $f(to ? 'f-to' : 'f-acct'), a = acctOf(f.acct);
         openAccountPicker({ spot: f.kind === 'transfer' && !f.debt, selected: sel.value, skip: to ? f.acct : (f.kind === 'transfer' ? f.toAcct : ''), cur: to ? '' : (a && a.cur) || '', only: f.debt ? (isPersonSide(to) ? FLOWS[f.flow].only : 'pay') : '', add: f.debt ? (isPersonSide(to) ? { label: f.flow === 'borrow' ? 'Add a new lender' : f.flow === 'pay' ? 'Add a new card or loan' : 'Add a new person', run: addPerson } : { label: 'Add a new account', run: addMine }) : null, title: f.debt ? (isPersonSide(to) ? FLOWS[f.flow].pLabel : FLOWS[f.flow].mLabel) : to ? 'To account' : f.kind === 'transfer' ? 'From account' : 'Account' }, (id) => { sel.value = id; sel.dispatchEvent(new Event('change', { bubbles: true })); }); break; }
       case 'curpick': openCurrencyPicker((c) => { const sel = $f('f-cur'); if (![...sel.options].some((o) => o.value === c)) sel.add(new Option(c, c)); sel.value = c; sel.dispatchEvent(new Event('change', { bubbles: true })); }, { title: 'Currency' }); break;

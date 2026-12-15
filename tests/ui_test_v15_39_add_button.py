@@ -13,7 +13,7 @@ with sync_playwright() as p:
     pg.goto('http://localhost:8123/#/ledger'); pg.wait_for_timeout(800)
     # default: opens expense with a bar
     pg.click('.fab'); pg.wait_for_selector('#entry'); pg.wait_for_timeout(300)
-    ok('labels have different colours', pg.evaluate("getComputedStyle(document.querySelector('#seg [data-v=income]')).color")!=pg.evaluate("getComputedStyle(document.querySelector('#seg [data-v=transfer]')).color")); ok('default opens Expense', pg.evaluate("document.querySelector('#seg [data-v=expense]').classList.contains('on')"))
+    ok('the card carries the type colour, labels stay the same', pg.evaluate("document.querySelector('#entry').closest('.sheet').dataset.ek")=='expense' and pg.evaluate("getComputedStyle(document.querySelector('#seg [data-v=income]')).color")==pg.evaluate("getComputedStyle(document.querySelector('#seg [data-v=transfer]')).color")); ok('default opens Expense', pg.evaluate("document.querySelector('#seg [data-v=expense]').classList.contains('on')"))
     ok('save button names type', pg.locator('#btns [data-e=save]', has_text='Save expense').count()==1)
     pg.click('[data-e=kind][data-v=income]'); pg.wait_for_timeout(300)
     ok('bar switches to Income', pg.evaluate("document.querySelector('#seg [data-v=income]').classList.contains('on')") and pg.locator('#btns [data-e=save]', has_text='Save income').count()==1)

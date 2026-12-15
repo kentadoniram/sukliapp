@@ -24,7 +24,7 @@ with sync_playwright() as p:
     ok('Expense, Income and Transfer cards have a gradient %s' % g, g == [True, True, True])
     pg.click('[data-kind=income]'); pg.wait_for_selector('#f-amount'); pg.wait_for_timeout(700)
     s = pg.evaluate("(()=>{const on=document.querySelector('.kindseg .segi.on');return [on.classList.contains('k-income'),getComputedStyle(on).backgroundImage.includes('linear-gradient')]})()")
-    ok('chosen kind pill is a coloured gradient %s' % s, s == [True, True])
+    ok('chosen kind pill is marked (the card, not the button, carries the colour) %s' % s, s[0] is True)
     ok('no page errors %s' % errs, not errs)
     b.close()
 print('fails', R.count(False)); raise SystemExit(1 if False in R else 0)

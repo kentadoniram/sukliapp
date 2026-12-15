@@ -859,7 +859,8 @@ button.gbar { width: 100%; text-align: left; background: none; border: 0; color:
 
 .nudgeic svg { width: var(--box-24); height: var(--box-24); }
 
-.nudge .btnrow { width: 100%; display: grid; grid-template-columns: 1fr; justify-items: stretch; }
+.nudge .btnrow { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); align-items: center; justify-items: stretch; margin: var(--sp-2) 0; }
+.nudge .btnrow .btn { width: 100%; justify-content: center; text-align: center; }
 
 .nudge small { color: var(--ink2); }
 
@@ -3060,11 +3061,10 @@ img.cimg { width: 100%; height: 100%; border-radius: inherit; object-fit: cover;
 
 .tabs .fab.fabk small{font-size:var(--fz-10);font-weight:800;line-height:1;letter-spacing:var(--ls-1);margin-top:var(--sp-0)}
 
-.segm > button.kcol { font-weight: 700; }
-
-.segm > button.kcol.k-expense, .segm > button.kcol.k-income, .segm > button.kcol.k-transfer { color: var(--kc); }
-
-.segm > button.kcol.on.k-expense, .segm > button.kcol.on.k-income, .segm > button.kcol.on.k-transfer { background: linear-gradient(135deg, color-mix(in srgb, var(--kc) 68%, var(--k-ink)) 0%, var(--kc) 60%, color-mix(in srgb, var(--kc) 82%, var(--ink)) 100%); color: var(--k-ink); }
+.sheet[data-ek] { background: color-mix(in srgb, var(--kc) 9%, var(--paper)); transition: background var(--t-base); }
+.sheet[data-ek="expense"] { --kc: var(--k-expense); }
+.sheet[data-ek="income"] { --kc: var(--k-income); }
+.sheet[data-ek="transfer"] { --kc: var(--k-transfer); }
 
 .askkind{display:grid;gap:var(--sp-3)}
 
