@@ -17,6 +17,7 @@ import { forecastNext, behaviorNotes, detectRecurring, nextLog, accuracy, safeTo
 import { reminderBanner } from './accpage.js';
 import { alertPct, budgetAlerts, budgetStatus, classCard, isOver, raiseAdvice } from './budgetsetup.js';
 import { needsCard } from './dailyneeds.js';
+import { manageCard, suggestCard } from './budgetcards.js';
 import { ACT, sheet, ic, esc, confirmDialog, promptDialog, pushOverlay, toast } from './ui.js';
 
 import { bgStyle, leftStyle, wStyle } from './dyn.js';
@@ -283,10 +284,6 @@ function budgetInner(db) {
   const p = pace(db, ym);
   const budgets = db.budgets.filter((b) => !b.deleted && b.amount > 0 && b.group);   // group budgets; category budgets are checked by Budget setup
   const lim = alertPct(db) / 100;
-  const catB = budgetStatus(db, ym).filter((x) => x.kind === 'cat' && !budgets.some((b) => b.group === x.group));   // category budgets count too, unless their whole group has a budget
-  const budgeted = sum(budgets.map((b) => b.amount)) + sum(catB.map((x) => x.budget));
-  const spentIn = sum(budgets.map((b) => out.by.get(b.group) || 0)) + sum(catB.map((x) => x.spent));
-  const left = budgeted - spentIn;
   // warnings
   const warns = [];
   for (const b of budgets) {
@@ -347,14 +344,10 @@ function budgetInner(db) {
     }
     return `<details class="pierow" data-k="${esc(x.key)}" ${open}><summary><i class="dot2"${bgStyle(groupColor(x.color))}></i><span class="pl">${esc(x.label)}</span>${chip}<span class="pp">${pct}%</span><b>${money(x.v)}</b>${ic('down', 'chev')}</summary><div class="pbody">${inner}</div></details>`;
   };
-  const sumBlock = (budgets.length || catB.length)
-    ? `<div class="facts three"><div><span>Budgeted</span><b>${R(budgeted)}</b></div><div><span>Spent in them</span><b>${R(spentIn)}</b></div><div><span>${left >= 0 ? 'Left' : 'Over by'}</span><b class="${left < 0 ? 'neg' : 'in'}">${R(Math.abs(left))}</b></div></div>
-       <div class="track tall"><div class="fill ${spentIn > budgeted ? 'over' : spentIn / budgeted >= 0.8 ? 'warn' : ''}"${wStyle(Math.min(100, spentIn / budgeted * 100))}></div></div>
-       <p class="hint">${Math.round(spentIn / budgeted * 100)}% of the total budget used${p.live && p.dim - p.day > 0 && left > 0 ? `, about ${R(left / (p.dim - p.day))} a day for the ${p.dim - p.day} days left` : ''}.</p>`
-    : '<p class="hint">No budgets yet. Open a group below and press “Set a monthly budget”.</p>';
   return `${monthNav()}<!--scope-->
     ${warns.length ? `<section class="bwarn">${warns.map((w) => `${button({ html: `${ic('check')}<span>${esc(w.text)}</span>`, kind: 'plain', cls: `warnrow ${w.tone}`, act: 'slice', attr: { 'data-k': w.g } })}`).join('')}</section>` : ''}
-    ${coll('b-sum', 'Budget Summary', sumBlock, '' + button({ label: 'Budget setup', kind: 'ghost', size: 'sm', act: 'budget-setup' }) + '')}
+    ${manageCard(db, ym)}
+    ${suggestCard(db, ym)}
     ${needsCard(db, ym) ? coll('b-needs', 'Daily Needs Outlook', needsCard(db, ym)) : ''}
     ${coll('b-class', 'Needs, Wants and Luxury', classCard(db, ym) || '<p class="hint">Nothing spent in this month yet.</p>')}
     <div id="bpie"><section class="seg-wrap"><div class="segm" role="group" aria-label="Split by">${[['group', 'By group'], ['category', 'By category']].map(([v, l]) => `${button({ html: `${l}`, kind: 'plain', cls: `${by === v ? 'on' : ''}`, act: 'pieby', pressed: by === v, attr: { 'data-v': v } })}`).join('')}</div>

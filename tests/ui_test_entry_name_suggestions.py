@@ -88,7 +88,7 @@ with sync_playwright() as p:
     pg.evaluate("window.sukli.ui.month='2026-08'")
     pg.goto('http://localhost:8123/index.html#/budget'); pg.wait_for_selector('.donut')
     pg.wait_for_timeout(700); ok('donut drawn with slices', pg.locator('.donut circle.slice').count()>=3)
-    first=pg.locator('.pierow').first.inner_text()
+    first=pg.locator('#bpie .pierow').first.inner_text()
     ok('rows show percentage', '%' in first)
     pg.locator('.donut circle.slice').first.dispatch_event('click'); pg.wait_for_timeout(200)
     ok('slice click selects and expands row', pg.locator('.pierow[open]').count()==1 and '%' in pg.text_content('.donut'))

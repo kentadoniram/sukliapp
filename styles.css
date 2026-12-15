@@ -859,7 +859,7 @@ button.gbar { width: 100%; text-align: left; background: none; border: 0; color:
 
 .nudgeic svg { width: var(--box-24); height: var(--box-24); }
 
-.nudge .btnrow { width: 100%; }
+.nudge .btnrow { width: 100%; display: grid; grid-template-columns: 1fr; justify-items: stretch; }
 
 .nudge small { color: var(--ink2); }
 
@@ -4734,3 +4734,17 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 .limchip { padding: var(--sp-1) var(--sp-3); border-radius: var(--r-pill); background: var(--rule); font-weight: 700; font-size: var(--fz-13); }
 
 .limcard p { margin: 0; color: var(--ink2); line-height: 1.5; }
+
+.mgcat { display: grid; grid-template-columns: 1fr auto; gap: var(--sp-1) var(--sp-3); align-items: center; padding: var(--sp-3) 0; border-top: var(--bw) solid var(--rule); }
+.mgcat small { grid-column: 1; color: var(--ink2); }
+.mgbtn { grid-column: 1 / -1; display: flex; gap: var(--sp-2); }
+.mgn { font-weight: 600; }
+.mgrp .pl { flex: 1; }
+.sugcard { padding: var(--sp-4) 0; border-top: var(--bw) solid var(--rule); display: grid; gap: var(--sp-2); }
+.sugtop, .sugfoot { display: flex; align-items: center; gap: var(--sp-3); }
+.sugtop > :first-child, .sugfoot > :first-child { flex: 1; }
+.sugamt { margin: 0; }
+.sugwhy { margin: 0; padding-left: var(--sp-6); color: var(--ink2); font-size: var(--fz-13); }
+.bsgbud { padding: var(--sp-3) 0; display: grid; gap: var(--sp-1); }
+.bsgbud label { display: grid; gap: var(--sp-1); font-weight: 600; }
+.bssub { float: right; }

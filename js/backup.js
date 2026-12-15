@@ -33,7 +33,7 @@ function nudge() {
   bn.innerHTML = `<div class="sheet nudge" role="alertdialog" aria-modal="true" aria-label="Time to back up">
     <i class="nudgeic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></i>
     <strong>Time to back up</strong><small>Save a copy of your data so nothing is lost.</small>
-    <div class="btnrow">${button({ label: 'Not now', kind: 'ghost', act: 'backup-later' })}${button({ label: 'Download', kind: 'primary', act: 'export-json' })}</div>
+    <div class="btnrow">${button({ label: 'Download', kind: 'primary', act: 'export-json' })}${button({ label: 'Not now', kind: 'ghost', act: 'backup-later' })}</div>
     <small class="muted">Not now keeps it in Notifications.</small></div>`;
   bn.addEventListener('click', (e) => { if (e.target === bn) later(); });
   document.body.appendChild(bn);

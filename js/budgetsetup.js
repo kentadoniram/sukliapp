@@ -4,6 +4,7 @@ import { get, commit, uid, stamp, softDelete, monthParts, catMap, fmt, HOME, thi
 import { ACT, sheet, esc, toast } from './ui.js';
 import { button, textField } from './components.js';
 import { needsAlert } from './dailyneeds.js';
+import { predictions } from './budgetpredict.js';
 
 export const CLASSES = { need: 'Need', want: 'Want', luxury: 'Luxury' };
 const NEED = /grocer|food at home|household|utilit|rent|mortgage|electric|water|gas bill|internet|phone|mobile|transport|commute|fare|train|bus|fuel|health|medic|doctor|pharmac|insur|tax|education|school|tuition|loan|debt|child|bills?\b|fees?\b|supplies/i;
@@ -81,10 +82,12 @@ export function usualByCat(db) {
   return out;
 }
 export function openBudgetSetup() {
-  const db = get(), cats = expenseCats(db), spent = new Map(), usual = usualByCat(db), recent = new Map();
+  const db = get(), cats = expenseCats(db), spent = new Map(), usual = usualByCat(db), recent = new Map(), pred = predictions(db, thisMonth());
+  for (const [c, p] of pred) usual.set(c, { usual: usual.get(c)?.usual || p.suggest, suggest: p.suggest });   // behavior-based amounts replace the plain average
   for (const p of monthParts(db, thisMonth())) if (p.kind === 'expense') spent.set(p.cat, (spent.get(p.cat) || 0) + p.v);
   for (const [c, u] of usual) recent.set(c, u.usual);
   for (const [c, v] of spent) recent.set(c, Math.max(recent.get(c) || 0, v));   // recent spending: this month or the usual month, whichever is higher
+  const gbud = new Map(db.budgets.filter((b) => !b.deleted && b.group && b.amount > 0).map((b) => [b.group, b.amount])), openG = (() => { try { return new Set(JSON.parse(localStorage.getItem('sukli-bs-open') || 'null')); } catch { return null; } })();
   const cb = new Map(db.budgets.filter((b) => !b.deleted && b.cat).map((b) => [b.cat, b]));
   const groups = new Map(); for (const c of cats) { if (!groups.has(c.group)) groups.set(c.group, []); groups.get(c.group).push(c); }
   const rowOf = (c) => { const b = cb.get(c.id), on = !!b && !b.off, cls = classOf(c);
@@ -95,8 +98,9 @@ export function openBudgetSetup() {
       <p class="hint">You will see an alert on Home and the Budget tab, and a message when an entry pushes you past this line. Needs get a gentler message.</p></div>
     <p class="hint">Tick the categories to budget, choose Need / Want / Luxury (a first guess is made from the name), and type the monthly amount. The grey “try” number is a round figure just above what you usually spend.</p>
     <div class="bssum" id="bssum" aria-live="polite"></div>
+    <div class="btnrow left">${button({ label: 'Expand or collapse all', kind: 'ghost', size: 'sm', attr: { 'data-allgrp': true } })}</div>
     ${usual.size ? `<div class="btnrow left">${button({ label: 'Suggest budgets from my spending', kind: 'ghost', size: 'sm', attr: { 'data-suggest': true } })}</div>` : ''}
-    ${[...groups.entries()].sort((a, b) => (b[1].reduce((q, c) => q + (recent.get(c.id) || 0), 0) - a[1].reduce((q, c) => q + (recent.get(c.id) || 0), 0)) || a[0].localeCompare(b[0])).map(([g, l]) => { l.sort((a, b2) => (recent.get(b2.id) || 0) - (recent.get(a.id) || 0) || a.name.localeCompare(b2.name)); const n = l.filter((c) => cb.get(c.id) && !cb.get(c.id).off).length, open = n || l.some((c) => recent.get(c.id) > 0); return `<details class="bsgrp" ${open ? 'open' : ''}><summary><b>${esc(g)}</b> <small class="muted">${n ? n + ' budgeted' : l.length + (l.length === 1 ? ' category' : ' categories')}</small></summary>${l.sort((a, b) => a.name.localeCompare(b.name)).map(rowOf).join('')}</details>`; }).join('')}
+    ${[...groups.entries()].sort((a, b) => (b[1].reduce((q, c) => q + (recent.get(c.id) || 0), 0) - a[1].reduce((q, c) => q + (recent.get(c.id) || 0), 0)) || a[0].localeCompare(b[0])).map(([g, l]) => { l.sort((a, b2) => (recent.get(b2.id) || 0) - (recent.get(a.id) || 0) || a.name.localeCompare(b2.name)); const n = l.filter((c) => cb.get(c.id) && !cb.get(c.id).off).length, open = n || l.some((c) => recent.get(c.id) > 0); return `<details class="bsgrp" data-g="${esc(g)}" ${(openG && openG.size ? openG.has(g) : open) ? 'open' : ''}><summary><b>${esc(g)}</b> <small class="muted bscount">${n ? n + ' budgeted' : l.length + (l.length === 1 ? ' category' : ' categories')}</small><small class="bssub"></small></summary><div class="bsgbud"><label>Whole group, a month<input data-gamt inputmode="decimal" placeholder="Optional ${HOME}" value="${gbud.get(g) || ''}" aria-label="Monthly budget for the whole ${esc(g)} group"></label><small class="hint bsalloc"></small></div>${l.sort((a, b) => a.name.localeCompare(b.name)).map(rowOf).join('')}</details>`; }).join('')}
     <div class="btnrow">${button({ label: 'Cancel', kind: 'ghost', attr: { 'data-x': true } })}${button({ label: 'Save budget', kind: 'primary', submit: true })}</div></form>`;
   const s = sheet(html, { title: 'Budget Setup', wide: true });
   const f = s.el.querySelector('#bs');
@@ -106,7 +110,13 @@ export function openBudgetSetup() {
   // running total of what is ticked, next to what you usually spend in all
   const usualAll = [...usual.values()].reduce((q, x) => q + x.usual, 0);
   const sumUp = () => { let n = 0, t = 0; f.querySelectorAll('.bsrow').forEach((r) => { if (r.querySelector('[data-on]').checked) { n++; t += parseFloat(String(r.querySelector('[data-amt]').value).replace(/,/g, '')) || 0; } });
+    f.querySelectorAll('details.bsgrp').forEach((d) => { let k = 0, gt = 0; d.querySelectorAll('.bsrow').forEach((r) => { if (r.querySelector('[data-on]').checked) { k++; gt += parseFloat(String(r.querySelector('[data-amt]').value).replace(/,/g, '')) || 0; } });
+      const ga = parseFloat(String(d.querySelector('[data-gamt]').value).replace(/,/g, '')) || 0, al = d.querySelector('.bsalloc');
+      d.querySelector('.bscount').textContent = k ? k + ' budgeted' : d.querySelectorAll('.bsrow').length + ' categories'; d.querySelector('.bssub').textContent = k || ga ? money(ga || gt) : '';
+      al.textContent = ga ? `Allocated ${money(gt)} of ${money(ga)} · ${gt > ga ? money(gt - ga) + ' more than the group budget' : 'unassigned ' + money(ga - gt)}` : gt ? 'No group budget: the category budgets add up to ' + money(gt) + '.' : ''; al.classList.toggle('warnline', gt > ga && ga > 0); });
     f.querySelector('#bssum').innerHTML = n ? `<b>${n}</b> ${n === 1 ? 'category' : 'categories'} budgeted, <b>${money(t)}</b> a month${usualAll ? ` <small class="muted">(you usually spend about ${money(usualAll)} a month in all)</small>` : ''}` : '<small class="muted">Nothing ticked yet.</small>'; };
+  f.addEventListener('toggle', () => { try { localStorage.setItem('sukli-bs-open', JSON.stringify([...f.querySelectorAll('details.bsgrp[open]')].map((d) => d.dataset.g))); } catch { /* not remembered */ } }, true);
+  f.querySelector('[data-allgrp]').onclick = () => { const all = [...f.querySelectorAll('details.bsgrp')], any = all.some((d) => d.open); all.forEach((d) => { d.open = !any; }); };
   f.addEventListener('input', sumUp); f.addEventListener('change', sumUp); sumUp();
   const sg = f.querySelector('[data-suggest]');
   if (sg) sg.onclick = () => { let n = 0; f.querySelectorAll('.bsrow').forEach((r) => { const a = r.querySelector('[data-amt]'), on = r.querySelector('[data-on]'); if (!a.dataset.sug || (on.checked && a.value)) return; on.checked = true; a.disabled = false; a.value = a.dataset.sug; n++; });
@@ -114,8 +124,10 @@ export function openBudgetSetup() {
   f.onsubmit = (e) => { e.preventDefault();
     const pct = Math.round(Number(String(f.alert.value).replace(/[^\d.]/g, '')) || 80);
     const rows = [...f.querySelectorAll('.bsrow')].map((r) => ({ id: r.dataset.cat, on: r.querySelector('[data-on]').checked, amt: parseFloat(String(r.querySelector('[data-amt]').value).replace(/,/g, '')) || 0, cls: (r.querySelector('[data-cls].on') || {}).dataset?.cls }));
+    const gr = [...f.querySelectorAll('details.bsgrp')].map((d) => ({ g: d.dataset.g, amt: parseFloat(String(d.querySelector('[data-gamt]').value).replace(/,/g, '')) || 0 }));
     let n = 0;
-    commit((d) => { d.settings.budgetAlertPct = Math.min(150, Math.max(1, pct));
+    commit((d) => { for (const x of gr) { const gb = d.budgets.find((b) => !b.deleted && b.group === x.g); if (x.amt > 0) { if (gb) { gb.amount = x.amt; stamp(gb); } else d.budgets.push(stamp({ id: uid(), group: x.g, amount: x.amt })); } else if (gb) softDelete(gb); }
+      d.settings.budgetAlertPct = Math.min(150, Math.max(1, pct));
       for (const r of rows) { const c = d.categories.find((x) => x.id === r.id); if (c && r.cls && c.need !== r.cls && !(r.cls === guessClass(c) && !c.need)) { c.need = r.cls; stamp(c); }
         const b = d.budgets.find((x) => !x.deleted && x.cat === r.id);
         if (r.on && r.amt > 0) { n++; if (b) { b.amount = r.amt; delete b.off; stamp(b); } else d.budgets.push(stamp({ id: uid(), cat: r.id, amount: r.amt })); }
