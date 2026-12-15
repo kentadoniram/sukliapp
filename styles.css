@@ -4748,3 +4748,5 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 .bsgbud { padding: var(--sp-3) 0; display: grid; gap: var(--sp-1); }
 .bsgbud label { display: grid; gap: var(--sp-1); font-weight: 600; }
 .bssub { float: right; }
+.mixpart { display: grid; gap: var(--sp-3); margin: var(--sp-3) 0; }
+.mixleft { margin: var(--sp-3) 0; display: flex; gap: var(--sp-2); align-items: baseline; }

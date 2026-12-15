@@ -32,6 +32,8 @@ import { picturesSection } from './picsettings.js';
 import { undoSection } from './undoui.js';
 import { locSection } from './loc.js';
 import { splitGroups, splitExtra, openSplit, deleteWithMates, withMates } from './splitbill.js';
+import { mixGroups } from './mixgroups.js';
+import { mixExtra, openMixed } from './mixeddeposit.js';
 import { openEntryView } from './entryview.js';
 import { tradeLine } from './tradefacts.js';
 import { latestTripCard, usualCard, awayCheck } from './trips.js';
@@ -323,7 +325,7 @@ export function row(t, accts, cats, sel, trail) {
     <span class="ramt ${t.kind}"><b>${t.kind === 'income' ? '+' : ''}${signed}</b>${base}${arr}</span>` })}`;
 }
 // a tapped entry opens to read only; Edit and Delete are separate buttons inside it
-ACT['edit-now'] = (el) => { const t = get().txs.find((x) => x.id === el.dataset.id); if (t && t.splitId && openSplit(t.id)) return; openEntry({ id: el.dataset.id }); };
+ACT['edit-now'] = (el) => { const t = get().txs.find((x) => x.id === el.dataset.id); if (t && mixGroups(get()).size && openMixed({ id: t.id })) return; if (t && t.splitId && openSplit(t.id)) return; openEntry({ id: el.dataset.id }); };
 ACT.edit = (el) => { const t = get().txs.find((x) => x.id === el.dataset.id); if (t && t.auto && t.kind === 'income' && openInterestDetail(t)) return; if (!openEntryView(el.dataset.id)) ACT['edit-now'](el); };
 ACT.add = async () => {
   // on the Investments tab the + button asks which account and what kind of entry
@@ -751,6 +753,9 @@ function ledgerRows(db) {
   // a shared bill shows once: its other parts are tucked under it (not when searching a part's own name or filtering to transfers)
   const sg = splitGroups(db), sgHead = new Map(), sgHide = new Set();
   if (ui.filter !== 'transfer') for (const g of sg.values()) { if (!g.head || !list.some((t) => t.id === g.head.id)) continue; sgHead.set(g.head.id, g); for (const id of g.byId) if (id !== g.head.id) sgHide.add(id); }
+  // a split payment (one deposit, several purposes) shows once too, as the bank shows it
+  const mg = mixGroups(db), mgHead = new Map();
+  if (ui.filter !== 'transfer' && ui.filter !== 'income') for (const g of mg.values()) { if (!list.some((t) => t.id === g.head.id)) continue; mgHead.set(g.head.id, g); for (const id of g.byId) if (id !== g.head.id) sgHide.add(id); }
   if (sgHide.size) list = list.filter((t) => !sgHide.has(t.id));
   { const ids = new Set(list.map((t) => t.id)), cbh = new Set(list.filter((t) => t.cashbackOf && ids.has(t.cashbackOf)).map((t) => t.id)); if (cbh.size && !q) list = list.filter((t) => !cbh.has(t.id)); }
   const total = list.length, trail = balanceTrail(db);
@@ -765,8 +770,10 @@ function ledgerRows(db) {
   for (const t of list) {
     const d = t.date.slice(0, 10);
     if (d !== day) { flush(); day = d; }
-    { const g = sgHead.get(t.id);
-      if (g) { const syn = { ...t, name: g.name, amount: g.total, kind: 'expense', lent: false, paidFor: null, _eff: `Whole bill ${fmt(g.total, g.cur)}${t.paidFor ? `, your part ${fmt(t.amount, g.cur)}` : ', you paid for others'}: not all of it is your spending`, _sub: g.people.map((p) => esc(p.who)).join(', ') };
+    { const g = sgHead.get(t.id), m = mgHead.get(t.id);
+      if (m) { const syn = { ...t, name: m.name, amount: m.total, kind: 'income', acct: m.bank, toAcct: '', cat: '', lentBack: false, _eff: `Split payment: ${m.list.map((p) => `${p.kind === 'income' ? 'income' : p.kind === 'debt' ? 'debt repaid' : 'shared bill'} ${fmt(p.amt, m.cur)}`).join(', ')}`, _sub: `Split payment · ${esc((accts.get(m.bank) || {}).name || '')}` };
+        buf += row(syn, accts, cats, ui.selecting, null) + mixExtra(m); }
+      else if (g) { const syn = { ...t, name: g.name, amount: g.total, kind: 'expense', lent: false, paidFor: null, _eff: `Whole bill ${fmt(g.total, g.cur)}${t.paidFor ? `, your part ${fmt(t.amount, g.cur)}` : ', you paid for others'}: not all of it is your spending`, _sub: g.people.map((p) => esc(p.who)).join(', ') };
         buf += row(syn, accts, cats, ui.selecting, trail) + splitExtra(g); }
       else buf += row(t, accts, cats, ui.selecting, trail); }
     shown.push(t.id); n++;

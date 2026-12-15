@@ -96,7 +96,7 @@ export function historyOf(db, id) {
   for (const t of db.txs) {
     if (t.deleted || (t.acct !== id && t.toAcct !== id)) continue;
     let delta = 0, kind = '', other = '';
-    if (t.kind === 'transfer' && t.toAcct === id) { delta = t.toAmount != null ? t.toAmount : t.amount; kind = t.lentBack ? 'Paid back' : 'Lent'; other = nameOf(t.acct); }
+    if (t.kind === 'transfer' && t.toAcct === id) { delta = t.toAmount != null ? t.toAmount : t.amount; kind = t.lentBack ? (t.mixKind === 'share' ? 'Paid back (shared bill)' : t.mixKind === 'debt' ? 'Paid back (debt)' : 'Paid back') : 'Lent'; other = nameOf(t.acct); }
     else if (t.kind === 'transfer' && t.acct === id) { delta = -t.amount; kind = t.lent ? 'Lent (reversed)' : 'Paid back'; other = nameOf(t.toAcct); }
     else if (t.kind === 'expense' && t.acct === id) { delta = -t.amount; kind = 'Written off'; }
     else if (t.kind === 'income' && t.acct === id) { delta = t.amount; kind = 'Added'; }

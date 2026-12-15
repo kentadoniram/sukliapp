@@ -32,6 +32,8 @@ import { budgetAlerts, newAlertsSince } from './budgetsetup.js';
 import { guessLabel, transferLabel } from './label.js';
 import { parseRoute, routeName, routeStats, suggestTrips, rankRouteNames, isTransportCat, transportWord, modeOf, tripLabel, bareMode } from './route.js';
 import { crossSuggest } from './crosssuggest.js';
+import { openMixed } from './mixeddeposit.js';
+import { mixOf } from './mixgroups.js';
 import { buildModel, predict, suggest, lookup, catCandidates, byAmount, recentNames } from './predict.js';
 import { predictSmart, basketOf, nameHints } from './semcat.js';
 import { itemSummary } from './itemsummary.js';
@@ -179,6 +181,7 @@ function debtFix(f) {
 
 export function openEntry(opts = {}) {
   const db = get();
+  if (opts.id && !opts.preset && mixOf(db, opts.id) && openMixed({ id: opts.id })) return;   // a part of a split payment is managed as the whole payment
   if (opts.id && !opts.preset && splitOf(db, opts.id) && openSplit(opts.id)) return;      // a part of a shared bill is always managed as the whole bill
   const existing = opts.id ? db.txs.find((t) => t.id === opts.id) : null;
   const f = existing ? fromTx(existing) : { ...blank(), ...(opts.preset || {}) };
@@ -984,6 +987,7 @@ export function openEntry(opts = {}) {
     if (k === 'cash') html = `${button({ label: 'Credit to cash: see the fees and interest first', kind: 'chip', e: 'smart', v: 'cash' })}`;
     else if (k === 'loan') html = `${button({ label: 'Taking a loan? Open the loan planner', kind: 'chip', e: 'smart', v: 'loan' })}`;
     else if ((k === 'cardpay' || k === 'loanpay') && !(f.kind === 'transfer' && f.debt)) html = `${button({ html: `Paying ${k === 'cardpay' ? 'your card' : 'your loan'}? Use Debt`, kind: 'chip', e: 'smart', attr: { 'data-v': k } })}`;
+    if (!html && !existing && (f.kind === 'income' || (f.kind === 'transfer' && f.flow === 'back'))) html = `${button({ html: `${ic('split')} One payment, several purposes? Split it`, kind: 'chip', e: 'smart', attr: { 'data-v': 'mix' } })}`;
     if (!html && f.kind === 'expense' && !(existing && existing.items && existing.items.length)) {
       const b = basketOf(f.name, num(f.amount) || 0, f.kind), hasItems = f.showItems && f.items.some((x) => x.n || x.amt);
       if (b && b.kind === 'basket' && !hasItems) html = `${button({ html: `${ic('split')} Looks like ${b.items.length} items (${esc(b.items.slice(0, 3).join(', '))}${b.items.length > 3 ? '...' : ''}). List them separately`, kind: 'chip', e: 'smart', attr: { 'data-v': 'basket' } })}`;
@@ -992,6 +996,7 @@ export function openEntry(opts = {}) {
     el.innerHTML = html ? `<div class="chips">${html}</div>` : '';
   }
   function smartAct(v) {
+    if (v === 'mix') { const bk = f.kind === 'transfer' ? f.toAcct : f.acct, pe = f.kind === 'transfer' ? f.acct : ''; s.close(); openMixed({ acct: bk, who: acctOf(pe) && isOwed(acctOf(pe)) ? pe : '', amount: num(f.amount) || '' }); return; }
     if (v === 'basket' || v === 'shop') return basketAct(v);
     if (v === 'cash') return openLoanPlanner({ kind: 'cash' });
     if (v === 'loan') return openLoanPlanner({ kind: 'personal' });
@@ -1207,7 +1212,7 @@ export function openEntry(opts = {}) {
         if (!f.catTouched || f.kind === 'transfer') { f.cat = ''; f.catTouched = false; }
         else { const c = catMap(get()).get(f.cat); if (c && !(c.kind === f.kind || c.kind === 'both')) { f.cat = ''; f.catTouched = false; } }
         arrange(); renderSeg(); renderMerch(); renderBranch(); renderCb(); renderShop(); renderGoal(); renderFreq(); renderAccts(); renderFx(); refreshPred(); renderCats(); renderItems(); renderCounts(); renderSugg(); renderSafety(); break;
-      case 'flow': { setFlow(f, v); debtFix(f); f.feeTouched = true; f.fee = ''; f.convert = false; f.fx = ''; f.fxMode = 'rate'; f.peso = ''; renderSeg(); renderFreq(); renderAccts(); renderFx(); renderSugg(); renderSafety(); break; }
+      case 'flow': { setFlow(f, v); debtFix(f); renderSmart(); f.feeTouched = true; f.fee = ''; f.convert = false; f.fx = ''; f.fxMode = 'rate'; f.peso = ''; renderSeg(); renderFreq(); renderAccts(); renderFx(); renderSugg(); renderSafety(); break; }
       case 'addperson': addPerson(); break;
       case 'debtamt': { f.amount = String(+(+v).toFixed(6)); const fa = $f('f-amount'); fa.value = commasOn() ? withCommas(f.amount) : f.amount; fa.dispatchEvent(new Event('input', { bubbles: true })); break; }
       case 'merchpick': openMerchantPicker({ selected: f.merchant }, (v) => { if (v !== f.merchant) { f.branch = ''; f.branchTouched = false; f.branchSuggested = ''; } f.merchant = v; f.merchTouched = true; f.merchSuggested = false; renderMerch(); renderBranch(); autoBranch(); }); break;

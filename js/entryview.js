@@ -2,6 +2,8 @@
 import { get, commit, stamp, softDelete, fmt, HOME, homePer, balanceAround, subscribe } from './core.js';
 import { esc, ACT, sheet, toast, confirmDialog } from './ui.js';
 import { splitOf, openSplit, deleteWithMates } from './splitbill.js';
+import { openMixed } from './mixeddeposit.js';
+import { mixOf } from './mixgroups.js';
 import { button, card as uiCard } from './components.js';
 import { parseTags, joinTags, tagCounts } from './tags.js';
 import { whatIfHtml, priceFormHtml, saveShopPrice, onPayChange } from './paycompare.js';
@@ -63,6 +65,7 @@ export function transferBalances(db, t) {
   return `<h4>Balances</h4><ul class="calfacts">${side('From', t.acct)}${side('To', t.toAcct)}</ul><p class="hint">Before and after this transfer. They update by themselves when an earlier entry changes.</p>`;
 }
 export function openEntryView(id) {
+  if (mixOf(get(), id)) return openMixed({ id });   // a part of a split payment opens as the whole payment
   
   const db = get(), t = db.txs.find((x) => x.id === id); if (!t) return false;
   const g = splitOf(db, id), hp = homePer(db, t), f = entryFacts(db, t), mineAmt = g ? Math.max(0, Math.round((g.total - g.people.reduce((q, x) => q + x.amt, 0)) * 100) / 100) : 0, big = `${t.kind === 'income' ? '+' : t.kind === 'expense' ? '−' : ''}${fmt(t.amount, t.cur)}`;
