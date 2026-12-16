@@ -606,7 +606,7 @@ export function openEntry(opts = {}) {
     if (!f.showItems) { el.innerHTML = `${button({ html: `${ic('split')} Split into items (groceries, receipts)`, kind: 'link', cls: 'split', e: 'items-on' })}`; return; }
     const nIt = f.items.filter((x) => x.n || x.amt).length || f.items.length;
     const sumRow = `<div class="itemsum">${button({ kind: 'plain', cls: 'itemsumbtn', e: 'items-open', html: `${ic('split')}<span class="sumtx"><b>${nIt} item${nIt === 1 ? '' : 's'} on this receipt</b><small id="itemsumline"></small></span><em>Edit</em>` })}</div>`;
-    if (!f.itemsOpen) { el.innerHTML = sumRow; updateItemLeft(); return; }
+    if (!f.itemsOpen) { el.innerHTML = sumRow + itemDetails(); updateItemLeft(); const dt = el.querySelector('.itemdet'); if (dt) dt.addEventListener('toggle', () => { f.itemDetOpen = dt.open; }); return; }
     el.innerHTML = sumRow + popBox({ fresh: !el.querySelector('#itembox'), title: 'Items on This Receipt', hint: 'Price of one, then tap + for more of the same.', done: { e: 'items-done' }, remove: { label: 'Remove items', e: 'items-off' }, cls: 'items itembox', id: 'itembox', body: `${shopMode() || (f.orig && num(f.orig.amt) > 0) ? `<div class="taxhead shopitems"><span class="feelab">Prices as on the shop receipt (${esc(f.orig.cur)})</span>${toggle({ label: 'Shop prices', on: shopMode(), e: 'items-shop' })}</div><small class="muted" id="itemshopnote">${esc(shopNote())}</small>` : ''}
       <div class="chips itemsugg" id="itemsugg" aria-label="Items you often add"></div><datalist id="itemnames">${rankItemNames(get(), '', f.name, f.cat, f.items.map((x) => x.n), 40).map((n) => `<option value="${esc(n)}">`).join('')}</datalist>
       <div id="itemlist">${f.items.map((it, i) => `<div class="item" data-i="${i}">
@@ -645,6 +645,18 @@ export function openEntry(opts = {}) {
     const sl = $f('itemsumline'); if (sl) { sl.className = okk ? 'ok' : 'off'; sl.textContent = msg; }
     const sh = $f('itemshopnote'); if (sh) sh.textContent = shopNote();
     if (sm) document.querySelectorAll('#itemlist .item').forEach((row) => { const ln = row.querySelector('.iline'); const it = f.items[+row.dataset.i]; if (ln && it) ln.innerHTML = itemLine(it); });
+  }
+  // read-only breakdown of the items: name, price of one, quantity, the shop currency and the amount in the account's currency (collapsed until opened)
+  function itemDetails() {
+    const rows = f.items.map((it, ix) => [it, ix]).filter(([it]) => it.n.trim() || num(it.amt));
+    if (!rows.length) return '';
+    const sm = shopMode(), a = acctOf(f.acct), cur = itemCur(), acur = a ? a.cur : HOME;
+    const body = rows.map(([it, ix]) => {
+      const own = sm ? rowOwn(ix) : null, shown = own != null ? own : lineOf(it) + ownTax(it);
+      return `<div class="idrow"><span class="idn">${esc(it.n.trim() || 'Item')}</span><span class="idp">${fmt(num(it.amt) || 0, cur)}</span><span class="idq">× ${it.q > 0 ? it.q : 1}</span><span class="idc">${esc(cur)}</span><b class="idv">${fmt(shown, acur)}</b></div>`;
+    }).join('');
+    const head = `<div class="idrow idhead"><span class="idn">Item</span><span class="idp">Price</span><span class="idq">Qty</span><span class="idc">Cur.</span><span class="idv">${sm ? `In ${esc(acur)}` : 'Amount'}</span></div>`;
+    return `<details class="itemdet" ${f.itemDetOpen ? 'open' : ''}><summary>Item details</summary><div class="idlist">${head}${body}</div></details>`;
   }
   function shopNote() {
     if (!shopMode()) return '';

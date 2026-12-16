@@ -13,6 +13,7 @@ import {
 import { pace, totals, trend, baselineMonths } from './insights.js';
 import { tabIds, ui, hdr, backHdr, monthNav, strip, money, row, gbar, coll, trendChart, budgetOf, pieLabels } from './screens.js';
 import { openEntry, openCategoryForm } from './entry.js';
+import { cfMode, cfPicker, cfBody } from './cashperiod.js';
 import { forecastNext, behaviorNotes, detectRecurring, nextLog, accuracy, safeToSpend, monthlySeries } from './finance.js';
 import { reminderBanner } from './accpage.js';
 import { alertPct, budgetAlerts, budgetStatus, classCard, isOver, raiseAdvice } from './budgetsetup.js';
@@ -155,7 +156,8 @@ export function cashflow(db) {
   const acc = new Map(), am = accountMap(db);
   for (const q of monthParts(db, ym)) { const x = acc.get(q.t.acct) || { i: 0, o: 0 }; if (q.kind === 'income') x.i += q.v; else x.o += q.v; acc.set(q.t.acct, x); }
   const accRows = [...acc.entries()].map(([id, x]) => ({ id, name: (am.get(id) || { name: '?' }).name, ...x })).sort((a, b) => (b.i + b.o) - (a.i + a.o));
-  return `${monthNav()}${strip({ income: st.income, spent: st.spent })}
+  if (cfMode() !== 'month') return `${monthNav('Cash Flow')}${cfPicker()}${cfBody(db)}`;   // quarter, year or custom range
+  return `${monthNav()}${cfPicker()}${strip({ income: st.income, spent: st.spent })}
     <section><div class="facts four2">
       <div><span>Kept</span><b>${rate === null ? '—' : rate + '%'}</b></div>
       <div><span>Net per day</span><b>${R(net / (p.day || 1))}</b></div>

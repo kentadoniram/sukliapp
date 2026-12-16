@@ -1242,3 +1242,25 @@ li.ohr > b { flex: none; text-align: right; }
 .lrow--bad { border-left: var(--bw-2) solid var(--bad); padding-inline-start: var(--sp-3); }
 .sblock { display: flex; flex-direction: column; gap: var(--sp-2); min-width: 0; margin-bottom: var(--sp-4); }
 .sblock-head h3 { margin: var(--sp-0); font-size: var(--fz-14); }
+
+/* Item details: a read-only breakdown under the receipt summary, closed until opened */
+.itemdet { margin: var(--sp-3) 0 0; border: var(--bw) solid var(--rule); border-radius: var(--r-m); background: var(--sheet); }
+.itemdet > summary { cursor: pointer; padding: var(--sp-3) var(--sp-4); font-weight: 600; color: var(--ink2); }
+.idlist { display: grid; padding: 0 var(--sp-4) var(--sp-3); }
+.idrow { display: grid; grid-template-columns: minmax(0, 1fr) 5.2rem 2.4rem 3rem 5.2rem; gap: var(--sp-3); align-items: baseline; padding: var(--sp-2) 0; border-top: var(--bw) solid var(--rule); font-size: var(--fz-13); }
+.idhead { border-top: 0; color: var(--ink2); font-size: var(--fz-11); text-transform: uppercase; letter-spacing: var(--ls-3); }
+.idn { overflow-wrap: anywhere; }
+.idp, .idq, .idc, .idv { text-align: right; white-space: nowrap; }
+
+/* Cash Flow period chooser */
+.cfpick { display: grid; gap: var(--sp-4); margin: 0 0 var(--sp-6); }
+.cfnav { display: flex; align-items: center; justify-content: center; gap: var(--sp-6); }
+.cfdates { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-4); }
+.cfdate { display: grid; gap: var(--sp-1); text-align: left; padding: var(--sp-3) var(--sp-4); border: var(--bw) solid var(--rule); border-radius: var(--r-m); background: var(--sheet); }
+.cfdate span { color: var(--ink2); font-size: var(--fz-12); }
+
+/* Spendable this month: the two scenarios side by side */
+.ms-cols { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-4); margin: 0 0 var(--sp-6); }
+.ms-col { display: grid; gap: var(--sp-1); padding: var(--sp-4); border: var(--bw) solid var(--rule); border-radius: var(--r-m); background: var(--sheet); }
+.ms-col b { font-size: var(--fz-20); }
+.ms-k { color: var(--ink2); font-size: var(--fz-12); text-transform: uppercase; letter-spacing: var(--ls-3); }

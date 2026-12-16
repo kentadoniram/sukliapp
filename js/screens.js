@@ -64,6 +64,7 @@ import { budgetBanner } from './budgetsetup.js';
 // the regular budget notice folds away like Quick Glance, so it can be hidden when it is not wanted; the bell still lists every open alert
 const budgetBlock = (db) => { const b = budgetBanner(db); return b ? coll('h-budget', 'Budget alert', b, '', true) : ''; };
 import { versionText } from './version.js';
+import { monthSpendButton } from './monthspend.js';
 import { rollingSummary, rollingAvg, dailySpend, dailyAverages, today as todayStr } from './rolling.js';
 import './namemap.js';
 
@@ -518,7 +519,7 @@ function homeSection(id, c) {
       if (look().design !== 'legacy') return `<section class="t1-card spcard ${safeOn ? 'two' : ''}" aria-label="Spendable and safe to spend">
         <div class="sp-a"><span class="sp-k">Spendable Now</span><b>${money(sp.total)}</b><small>All the money in your accounts marked Spendable, before anything you owe.</small></div>
         ${safeOn ? button({ html: `<span class="sp-k">Safe to Spend</span><b>${money(sf.safe)}</b><small>What is left after ${money(sf.committed)} already owed (cards, loans and bills due soon). Tap for details.</small>`, kind: 'plain', cls: 'sp-b', act: 'safe-info' }) : ''}
-        <div class="curs">${chips || '<span class="muted">No balances yet</span>'}</div>${miss}</section>`;
+        <div class="curs">${chips || '<span class="muted">No balances yet</span>'}</div>${miss}${appMode() === 'simple' ? '' : monthSpendButton()}</section>`;
       return `<section class="spendable"><div><span>Spendable now</span><b>${money(sp.total)}</b></div><div class="curs">${chips || '<span class="muted">No balances yet</span>'}</div>
       ${miss}${(() => { if (appMode() === 'simple') return ''; return safeOn ? `${button({ html: `<span>Safe to spend<small> after ${money(sf.committed)} already owed</small></span><b>${money(sf.safe)}</b>`, kind: 'plain', cls: 'safeto', act: 'safe-info' })}` : ''; })()}</section>`; }
     case 'alerts': { const n = reviewCount(db); return `${reminderBanner(db)}${goalBanner(db)}${budgetBlock(db)}${n ? `<a class="banner" href="#/review"><strong>${n} ${n === 1 ? 'entry needs' : 'entries need'} a quick check</strong><span>Confirm the guessed categories</span>${ic('right')}</a>` : ''}`; }
