@@ -282,7 +282,7 @@ export function openEntry(opts = {}) {
     s2.el.addEventListener('click', (e) => { const b = e.target.closest('[data-x]'); if (b) { s2.close(); onPick(b.dataset.x); } });
   }
   function renderSeg() {
-    const kc = '', sh = form.closest('.sheet'); if (sh) sh.dataset.ek = f.kind;   // the whole card carries the type colour (red / green / blue); the buttons stay the same
+    const kc = '', sh = form.closest('.sheet'); if (sh) sh.dataset.ek = f.flow === 'pay' || f.flow === 'borrow' ? 'debt' : f.flow === 'lend' || f.flow === 'back' ? 'lent' : f.kind;   // the whole card carries the type colour (red / green / blue); the buttons stay the same
     setTimeout(() => { if ($f('btns')) renderBtns(); }, 0);
     const dOn = f.flow === 'pay' || f.flow === 'borrow', lOn = f.flow === 'lend' || f.flow === 'back', on3 = (v) => (v === 'transfer' ? f.kind === 'transfer' && !f.flow : f.kind === v);
     const four = /^#\/invest/.test(location.hash) || (existing && existing.internal);
@@ -323,7 +323,7 @@ export function openEntry(opts = {}) {
       hint = 'Tap one to fill in the name, amount, account and category.';
     }
     el.innerHTML = `<div class="qptabs" role="tablist" aria-label="Quick picks">${tabs.map(([v, l]) => `${button({ html: `${l}`, kind: 'plain', cls: `qtab ${f.qtab === v ? 'on' : ''}`, e: 'qtab', attr: { 'role': 'tab', 'aria-selected': f.qtab === v, 'data-v': v } })}`).join('')}</div>
-      <div class="chips ${f.kind === 'transfer' ? 'qpone' : ''}">${chips || ''}</div><span class="qphint">${hint || '&nbsp;'}</span>`;
+      <div class="chips ${f.kind === 'transfer' ? 'qpone' : ''}">${chips || ''}</div><span class="qphint">${hint}</span>`;
   }
   function currencies() {
     const cnt = new Set(favCurs());

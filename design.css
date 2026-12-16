@@ -70,11 +70,11 @@
 
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body:not(.simple) { --paper: #070B10; --sheet: #10171E; --rule: #1F2A34; }}
 
-:root{--k-expense:#B5412F;--k-income:#16774E;--k-transfer:#2F6FD0;--k-ink:#FFFFFF}
+:root{--k-expense:#B5412F;--k-income:#16774E;--k-transfer:#2F6FD0;--k-debt:#A35F0A;--k-lent:#0B7A75;--k-ink:#FFFFFF}
 
-:root[data-theme="dark"]{--k-expense:#F2877F;--k-income:#4CC38A;--k-transfer:#7AB0EE;--k-ink:#0E141A}
+:root[data-theme="dark"]{--k-expense:#F2877F;--k-income:#4CC38A;--k-transfer:#7AB0EE;--k-debt:#F0B25E;--k-lent:#5CCFC6;--k-ink:#0E141A}
 
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--k-expense:#F2877F;--k-income:#4CC38A;--k-transfer:#7AB0EE;--k-ink:#0E141A}}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--k-expense:#F2877F;--k-income:#4CC38A;--k-transfer:#7AB0EE;--k-debt:#F0B25E;--k-lent:#5CCFC6;--k-ink:#0E141A}}
 
 .k-expense{--kc:var(--k-expense)}
 
