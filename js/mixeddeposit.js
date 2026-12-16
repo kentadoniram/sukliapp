@@ -20,6 +20,7 @@ ACT['mix-open'] = (el) => openMixed({ id: el.dataset.id });
 
 const incomeCats = (db) => db.categories.filter((c) => !c.deleted && (c.kind === 'income' || c.kind === 'both'));
 // what the person still owes you, and which shared bills they were lent a share of
+const advanceOf = (id) => Math.max(0, -(balances(get()).get(id) || 0));   // what you hold for them (an advance is a temporary loan)
 const owedBy = (id) => Math.max(0, balances(get()).get(id) || 0);
 const billsOf = (db, personId) => [...splitGroups(db).values()].map((g) => ({ g, l: g.lents.find((x) => x.toAcct === personId) })).filter((x) => x.l).sort((a, b) => (a.l.date < b.l.date ? 1 : -1));
 
@@ -42,10 +43,10 @@ export function openMixed(opts = {}) {
       <div class="sbrow2">${selectField({ label: `Part ${i + 1}`, aria: null, attr: { 'data-mx': 'type', 'data-k': p.k }, optionsHtml: Object.entries(MIX_LABEL).map(([k, l]) => `<option value="${k}" ${p.type === k ? 'selected' : ''}>${l}</option>`).join('') })}
         ${textField({ label: `Amount (${cur()})`, value: p.amt, inputmode: 'decimal', attr: { 'data-mx': 'amt', 'data-k': p.k } })}</div>
       ${p.type === 'income' ? selectField({ label: 'Category', aria: null, attr: { 'data-mx': 'cat', 'data-k': p.k }, optionsHtml: `<option value="">None</option>${cats.map((c) => `<option value="${c.id}" ${c.id === p.cat ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}` })
-        : `${selectField({ label: 'Who paid', aria: null, attr: { 'data-mx': 'who', 'data-k': p.k }, optionsHtml: `<option value="">Choose a person</option>${ppl.map((a) => `<option value="${a.id}" ${a.id === p.who ? 'selected' : ''}>${esc(a.name)} · owes ${fmt(owedBy(a.id), a.cur)}</option>`).join('')}` })}
+        : `${selectField({ label: p.type === 'advance' ? 'Who paid in advance' : 'Who paid', aria: null, attr: { 'data-mx': 'who', 'data-k': p.k }, optionsHtml: `<option value="">Choose a person</option>${ppl.map((a) => `<option value="${a.id}" ${a.id === p.who ? 'selected' : ''}>${esc(a.name)} · ${p.type === 'advance' ? 'you hold ' + fmt(advanceOf(a.id), a.cur) : 'owes ' + fmt(owedBy(a.id), a.cur)}</option>`).join('')}` })}
           ${p.type === 'share' && p.who ? selectField({ label: 'Which shared bill', aria: null, attr: { 'data-mx': 'bill', 'data-k': p.k }, optionsHtml: `<option value="">Any shared bill</option>${billsOf(get(), p.who).map((x) => `<option value="${x.g.id}" ${x.g.id === p.bill ? 'selected' : ''}>${esc(x.g.name)} · ${esc(String(x.l.date).slice(0, 10))} · their share ${fmt(x.l.amount, x.l.cur)}</option>`).join('')}` }) : ''}`}
       ${st.parts.length > 1 ? `<div class="btnrow left">${button({ label: 'Remove this part', kind: 'ghost', size: 'sm', attr: { 'data-mx': 'del', 'data-k': p.k } })}</div>` : ''}` });
-    root.innerHTML = `<p class="hint">One real deposit in your bank, covering more than one thing. The bank shows a single deposit. Each part goes where it belongs: money paid back lowers what the person owes you, other income counts as income. Nothing is counted twice.</p>
+    root.innerHTML = `<p class="hint">One real deposit in your bank, covering more than one thing. The bank shows a single deposit. Each part goes where it belongs: money paid back lowers what the person owes you, an advance is a temporary loan you owe back, other income counts as income. Nothing is counted twice.</p>
       ${textField({ label: 'What Is It?', placeholder: 'Optional, e.g. Payment from Ana', value: st.name, attr: { 'data-mx': 'name' } })}
       <div class="sbrow2">${selectField({ label: 'Received Into', aria: null, attr: { 'data-mx': 'acct' }, optionsHtml: mine.map((a) => `<option value="${a.id}" ${a.id === st.acct ? 'selected' : ''}>${esc(a.name)} · ${esc(a.cur)}</option>`).join('') })}
         ${textField({ label: `Total in Your Bank (${cur()})`, value: st.total, inputmode: 'decimal', attr: { 'data-mx': 'total' } })}</div>
@@ -78,8 +79,8 @@ export function openMixed(opts = {}) {
     else if (Math.abs(left()) > 0.004) st.msg = left() > 0 ? `${fmt(left(), cur())} is not assigned yet. The parts must add up to the deposit.` : `The parts are ${fmt(-left(), cur())} more than the deposit.`;
     else if (st.parts.some((p) => p.type !== 'income' && !p.who)) st.msg = 'Choose who paid for each paid-back part.';
     else {
-      const per = new Map(); for (const p of st.parts) if (p.type !== 'income') per.set(p.who, (per.get(p.who) || 0) + num(p.amt));
-      const oldBack = new Map(); if (old) for (const t of old.parts) if (t.kind === 'transfer') oldBack.set(t.acct, (oldBack.get(t.acct) || 0) + t.amount);
+      const per = new Map(); for (const p of st.parts) if (p.type !== 'income' && p.type !== 'advance') per.set(p.who, (per.get(p.who) || 0) + num(p.amt));
+      const oldBack = new Map(); if (old) for (const t of old.parts) if (t.kind === 'transfer' && !t.advance) oldBack.set(t.acct, (oldBack.get(t.acct) || 0) + t.amount);
       for (const [id, v] of per) { const owes = owedBy(id) + (oldBack.get(id) || 0); if (v > owes + 0.005) { const nm = (get().accounts.find((x) => x.id === id) || {}).name; st.msg = `${nm} owes you only ${fmt(owes, cur())}. Put the extra under Other income.`; break; } }
     }
     if (st.msg) return draw();
@@ -94,7 +95,7 @@ export function openMixed(opts = {}) {
         const v = r2(num(p.amt));
         if (p.type === 'income') d.txs.push(stamp({ id: uid(), ...base, kind: 'income', amount: v, name: mixName, cat: p.cat || '', acct: a.id, mixKind: 'income' }));
         else { const bill = p.type === 'share' && p.bill ? [...splitGroups(d).values()].find((g) => g.id === p.bill) : null;
-          d.txs.push(stamp({ id: uid(), ...base, kind: 'transfer', amount: v, toAmount: v, name: p.type === 'share' ? `Paid back by ${who(p.who)}${bill ? ': ' + bill.name : ' (shared bill)'}` : `Paid back by ${who(p.who)}`, cat: '', acct: p.who, toAcct: a.id, lentBack: true, mixKind: p.type, ...(bill ? { shareOf: bill.id } : {}) })); }
+          d.txs.push(stamp({ id: uid(), ...base, kind: 'transfer', amount: v, toAmount: v, name: p.type === 'advance' ? `Advance from ${who(p.who)}` : p.type === 'share' ? `Paid back by ${who(p.who)}${bill ? ': ' + bill.name : ' (shared bill)'}` : `Paid back by ${who(p.who)}`, cat: '', acct: p.who, toAcct: a.id, ...(p.type === 'advance' ? { advance: true } : { lentBack: true }), mixKind: p.type, ...(bill ? { shareOf: bill.id } : {}) })); }
       }
     });
     toast('Payment saved as one deposit'); s.close();

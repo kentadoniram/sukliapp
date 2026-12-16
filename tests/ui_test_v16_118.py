@@ -24,7 +24,7 @@ with sync_playwright() as p:
     ok('Ana owes 1,500 before', abs(b0[1]-1500)<0.01)
     pg.goto('http://localhost:8123/#/ledger'); pg.wait_for_timeout(700)
     pg.click('.fab'); pg.wait_for_selector('#entry'); pg.click('#seg [data-e=kind][data-v=income]'); pg.wait_for_timeout(400)
-    chip=pg.locator('#smarthint [data-v=mix]'); ok('Income form offers "Split it"', chip.count()==1)
+    chip=pg.locator('#mixhint [data-v=mix]'); ok('Income form offers "Split it"', chip.count()==1)
     chip.click(); pg.wait_for_selector('#mx',timeout=5000); pg.wait_for_timeout(300)
     ok('two parts start ready', pg.locator('.mixpart').count()==2)
     sel(pg,'#mx [data-mx=acct]',bank)

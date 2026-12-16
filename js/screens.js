@@ -280,6 +280,8 @@ export function effectLine(t, accts) {
   if (t.debtBorrow) return 'Borrowed money: adds to what you owe, not counted as income';
   if (t.lent) return 'Money you lent: not counted as spending';
   if (t.lentBack) return 'Paid back to you: not counted as income';
+  if (t.advance) return 'Advance paid for you: a temporary loan, not income';
+  if (t.advSettle) return 'Advance settled: not counted as spending';
   if (t.kind === 'transfer' && t.internal) return 'Moved inside the platform, free, not counted as spending';
   if (t.kind === 'transfer') return `Moved between accounts, not counted as spending${feeTxt}`;
   if (t.earnDay) return t.earnOpen ? `⏳ Still adding up for ${t.earnDay} (platform clock): grows every hour. Tap for the hours` : `Earned hour by hour on ${t.earnDay} (platform clock). Tap for the hours`;
@@ -310,7 +312,7 @@ export function row(t, accts, cats, sel, trail) {
   const a = accts.get(t.acct), c = cats.get(t.cat), tr = t.kind === 'transfer';
   const group = tr ? 'Transfer' : (c ? c.group : 'Uncategorized');
   const title = t.name || (c ? c.name : 'Untitled');
-  const sub0 = tr ? `${t.trade ? (t.trade.fills && t.trade.fills.length > 1 ? `Trade · ${t.trade.fills.length} fills · ` : 'Trade · ') : t.debtPay ? 'Pay debt · ' : t.debtBorrow ? 'Borrowed · ' : t.lent ? 'Lent · ' : t.lentBack ? 'Paid back · ' : 'Transfer · '}${esc(a ? a.name : '?')} → ${esc((accts.get(t.toAcct) || {}).name || '?')}`
+  const sub0 = tr ? `${t.trade ? (t.trade.fills && t.trade.fills.length > 1 ? `Trade · ${t.trade.fills.length} fills · ` : 'Trade · ') : t.debtPay ? 'Pay debt · ' : t.debtBorrow ? 'Borrowed · ' : t.lent ? 'Lent · ' : t.lentBack ? 'Paid back · ' : t.advance ? 'Advance · ' : t.advSettle ? 'Advance settled · ' : 'Transfer · '}${esc(a ? a.name : '?')} → ${esc((accts.get(t.toAcct) || {}).name || '?')}`
     : `${esc(c ? c.name : 'No category')}${t.merchant ? ` · ${esc(t.merchant)}${t.branch ? ' ' + esc(t.branch) : ''}` : ''} · ${esc(a ? a.name : '')}${t.items && t.items.length ? ` · ${esc(itemLine(t))}` : ''}`;
   const sub = t._sub || sub0;
   const tb = tagBits(t), tagPill = tb.pill, sub2 = tb.line ? `${sub} · ${tb.line}` : sub;
@@ -489,12 +491,19 @@ export function homeLayout(db) {
   return { order, hidden: (L.hidden || []).filter((x) => ids.includes(x)) };
 }
 // Home's heavier cards are drawn in the same frame as the page itself, so the screen appears once, complete, instead of cards popping in one after another
+// the heavy cards are drawn one at a time after the screen has painted, so opening Home never freezes
 export function fillDeferred(db, done) {
   const ctxOf = () => { const st = monthStats(db, ui.month); return { db, st, accts: accountMap(db), cats: catMap(db) }; };
   const els = [...document.querySelectorAll('[data-defer]')];
-  if (els.length) { const cx = ctxOf(); for (const el of els) { try { if (!el.isConnected) continue; el.outerHTML = homeTitles(homeSection(el.dataset.defer, cx)); } catch (e) { el.remove(); } } }
-  setTimeout(() => { awayCheck().catch(() => {}); }, 50);
-  if (done) done();
+  let cx = null;
+  const step = () => {
+    const el = els.shift();
+    if (!el) { setTimeout(() => { awayCheck().catch(() => {}); }, 50); return; }
+    try { if (el.isConnected) { cx = cx || ctxOf(); el.outerHTML = homeTitles(homeSection(el.dataset.defer, cx)); } } catch (e) { el.remove(); }
+    if (done) done();
+    setTimeout(step, 0);
+  };
+  if (els.length) requestAnimationFrame(() => setTimeout(step, 0)); else step();
 }
 function homeSection(id, c) {
   const { db } = c;
@@ -771,7 +780,7 @@ function ledgerRows(db) {
     const d = t.date.slice(0, 10);
     if (d !== day) { flush(); day = d; }
     { const g = sgHead.get(t.id), m = mgHead.get(t.id);
-      if (m) { const syn = { ...t, name: m.name, amount: m.total, kind: 'income', acct: m.bank, toAcct: '', cat: '', lentBack: false, _eff: `Split payment: ${m.list.map((p) => `${p.kind === 'income' ? 'income' : p.kind === 'debt' ? 'debt repaid' : 'shared bill'} ${fmt(p.amt, m.cur)}`).join(', ')}`, _sub: `Split payment · ${esc((accts.get(m.bank) || {}).name || '')}` };
+      if (m) { const syn = { ...t, name: m.name, amount: m.total, kind: 'income', acct: m.bank, toAcct: '', cat: '', lentBack: false, _eff: `Split payment: ${m.list.map((p) => `${p.kind === 'income' ? 'income' : p.kind === 'debt' ? 'debt repaid' : p.kind === 'advance' ? 'advance' : 'shared bill'} ${fmt(p.amt, m.cur)}`).join(', ')}`, _sub: `Split payment · ${esc((accts.get(m.bank) || {}).name || '')}` };
         buf += row(syn, accts, cats, ui.selecting, null) + mixExtra(m); }
       else if (g) { const syn = { ...t, name: g.name, amount: g.total, kind: 'expense', lent: false, paidFor: null, _eff: `Whole bill ${fmt(g.total, g.cur)}${t.paidFor ? `, your part ${fmt(t.amount, g.cur)}` : ', you paid for others'}: not all of it is your spending`, _sub: g.people.map((p) => esc(p.who)).join(', ') };
         buf += row(syn, accts, cats, ui.selecting, trail) + splitExtra(g); }

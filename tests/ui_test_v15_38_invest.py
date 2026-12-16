@@ -29,7 +29,7 @@ with sync_playwright() as p:
     pg.evaluate("(async()=>{(await import('/js/trades.js')).openTrade({platform:'Binance'})})()"); pg.wait_for_selector('#tr'); pg.wait_for_timeout(400)
     ok('Paid from defaults USDT', 'USDT' in pg.evaluate("document.querySelector('#tr select[name=cash]').selectedOptions[0].textContent") or pg.evaluate("document.querySelector('#tr select[name=cash]').selectedOptions[0].textContent.includes('USDT')"))
     pg.evaluate("document.querySelector('#tr select[name=asset]').nextElementSibling.click()"); pg.wait_for_selector('.pk-gh')
-    ok('+ Entry at top', pg.evaluate("document.querySelector('.pk-add').textContent.includes('Entry')"))
+    ok('+ Add New Asset at top', pg.evaluate("document.querySelector('.pk-add').textContent.includes('Add New Asset')"))
     for g in ['Cryptocurrency','Cryptocurrency › Bybit','Cryptocurrency › Bybit › Spot']:   # the picker opens the levels that hold the current choice; open the others
         pg.evaluate('(g)=>{const h=[...document.querySelectorAll(".pk-gh")].find(x=>x.dataset.g===g),n=h&&h.nextElementSibling;if(h&&n&&!n.offsetParent)h.click()}',g)
     pg.wait_for_timeout(200)

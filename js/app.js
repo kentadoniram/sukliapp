@@ -116,7 +116,13 @@ function render() {
   // draw only what changed: when the new page is exactly the one already on screen, leave it alone (no repaint, no flash)
   const viewEl = document.getElementById('view'), tabsEl = document.getElementById('tabs'), raw = empty && route !== 'settings' ? firstRun() : fn(db), html = raw.replace(/\b(skg|sk-?g|spk)\d+\b/g, '$1#'), tabHtml = tabs(route), sameScreen = route === lastRoute && key === curKey;
   const redrawn = !(sameScreen && html === lastHtml && viewEl.childNodes.length); if (redrawn) { viewEl.innerHTML = raw; lastHtml = html; enhanceAll(viewEl); }
-  if (tabHtml !== lastTabs || !tabsEl.childNodes.length) { tabsEl.innerHTML = tabHtml; lastTabs = tabHtml; }
+  // moving between tabs only changes which one is lit: move the highlight, keep the bar (no icon redraw, no flash)
+  const tabKey = (h) => h.replace(/ class="on"/g, ' class=""').replace(/\s*aria-current="page"/g, '').replace(/\s+>/g, '>');
+  if (tabHtml !== lastTabs || !tabsEl.childNodes.length) {
+    if (lastTabs && tabsEl.childNodes.length && tabKey(tabHtml) === tabKey(lastTabs)) { tabsEl.querySelectorAll('a').forEach((a) => { const on = a.getAttribute('href') === '#/' + route; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }); }
+    else tabsEl.innerHTML = tabHtml;
+    lastTabs = tabHtml;
+  }
   document.getElementById('tabs').hidden = empty && route !== 'settings';
   if (redrawn && route === 'ledger') bindLedger();
   if (redrawn && route === 'settings') bindSettings();
@@ -132,6 +138,7 @@ function render() {
     } catch (e) { toast(e.message, { ms: 9000 }); }
   };
   const changed = route !== lastRoute || key !== curKey;
+  if (changed && redrawn && lastRoute) { viewEl.classList.remove('vin'); void viewEl.offsetWidth; viewEl.classList.add('vin'); }   // a short fade so a new screen eases in
   const target = changed ? (backTo ?? 0) : y;
   curKey = key; backTo = null;
   if (changed) { lastRoute = route; document.title = 'Sukli'; }

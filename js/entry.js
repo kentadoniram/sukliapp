@@ -100,7 +100,7 @@ function blank() {
 function fromTx(t) {
   const db = get();
   const cross = t.kind === 'transfer' && t.toAmount != null && Math.abs(t.toAmount - t.amount) > 1e-9;
-  const flow = t.kind !== 'transfer' ? '' : t.debtPay ? 'pay' : t.debtBorrow ? 'borrow' : t.lent ? 'lend' : t.lentBack ? 'back' : '';
+  const flow = t.kind !== 'transfer' ? '' : t.debtPay ? 'pay' : t.debtBorrow ? 'borrow' : t.lent ? 'lend' : t.lentBack ? 'back' : t.advance ? 'advance' : t.advSettle ? 'settle' : '';
   return { goalId: t.goalId || '', cb: t.cashback ? { on: true, mode: t.cashback.mode, v: String(t.cashback.v) } : { on: false, mode: 'fixed', v: '' }, branch: t.branch || '', loc: t.loc || null, place: t.place || '', kind: t.kind, debt: !!flow, flow, merchant: t.merchant || '', merchTouched: true, merchSuggested: false, amount: String(t.amount), name: t.name || '', acct: t.acct, toAcct: t.toAcct || '',
     toAmount: t.toAmount != null ? String(t.toAmount) : '', fx: t.hfx > 0 ? prec(t.hfx) : t.fx ? prec(t.fx / homeRate(db, t.date)) : '', cat: t.cat || '',
     fee: t.fee > 0 ? String(t.fee) : '', feeMode: t.fee > 0 ? 'fixed' : 'none', feePct: '', feeModeSet: true, feeCat: t.feeCat || '', feeBy: t.feeBy || 'from', feeTouched: true, calc: false,
@@ -161,9 +161,12 @@ const FLOWS = {
   borrow: { person: 'from', only: 'debt', pLabel: 'Who did you borrow from?', pEmpty: 'Choose a card or loan', mLabel: 'Received into', ph: 'e.g. Loan payout, cash from card', hint: 'This is not income. It adds to what you owe and to the money in the account that received it. Borrowing from a lender in a new currency adds that currency for them after a warning.', auto: (p) => `Borrowed from ${p.name}`, flag: 'debtBorrow' },
   lend: { person: 'to', only: 'owed', pLabel: 'Who did you lend to?', pEmpty: 'Choose or add a person', mLabel: 'Lent from', ph: 'e.g. Lent for rent', hint: 'This is not spending. The money moves to “money owed to me”, so you can see who still owes you. If you lend in a currency they do not have yet, it is added for them after a warning.', auto: (p) => `Lent to ${p.name}`, flag: 'lent' },
   back: { person: 'from', only: 'owed', pLabel: 'Who paid you back?', pEmpty: 'Choose a person', mLabel: 'Received into', ph: 'e.g. Paid back', hint: 'This is not income. It lowers what they owe you.', auto: (p) => `Paid back by ${p.name}`, flag: 'lentBack' },
+  advance: { person: 'from', only: 'owed', pLabel: 'Who paid in advance?', pEmpty: 'Choose or add a person', mLabel: 'Received into', ph: 'e.g. Advance for the trip', hint: 'This is not income. It is a temporary loan: you owe them this money until you settle it. It is kept under “Advances you hold”.', auto: (p) => `Advance from ${p.name}`, flag: 'advance' },
+  settle: { person: 'to', only: 'owed', pLabel: 'Who are you settling with?', pEmpty: 'Choose a person', mLabel: 'Paid from', ph: 'e.g. Settled the advance', hint: 'This is not spending. It lowers the advance you owe them.', auto: (p) => `Settled with ${p.name}`, flag: 'advSettle' },
 };
-const SEGNOTE = { transfer: 'Move money between your own accounts. Not spending.', debt: 'Pay a card or loan, or record money you borrowed.', lent: 'Money you lent to someone, or that they paid back.' };
-const FLOW_FLAGS = ['debtPay', 'debtBorrow', 'lent', 'lentBack'];
+const SEGNOTE = { transfer: 'Move money between your own accounts. Not spending.', debt: 'Pay a card or loan, or record money you borrowed.', lent: 'Money you lent to someone, or that they paid back. Or an advance: someone paid ahead for you, so it is a temporary loan.' };
+const LENT_FLOWS = ['lend', 'back', 'advance', 'settle'];   // the Lent group: lending, being paid back, and advances paid for you
+const FLOW_FLAGS = ['debtPay', 'debtBorrow', 'lent', 'lentBack', 'advance', 'advSettle'];
 function setFlow(f, nf) {
   const o = f.flow ? FLOWS[f.flow].person : 'to', n = FLOWS[nf].person;
   if (o !== n) { const t = f.acct; f.acct = f.toAcct; f.toAcct = t; }
@@ -230,13 +233,13 @@ export function openEntry(opts = {}) {
   const focusKeep = (el) => { if (el && document.activeElement !== el) el.focus(); };
   const acctOf = (id) => get().accounts.find((a) => a.id === id);
   const ORDER = {
-    flow: ['seg', 'freq', 'namefield', 'merchrow', 'amountbox', 'adjgroup', 'fxline', 'acctwhen', 'postedrow', 'catrow', 'triprow', 'reimbrow', 'itemsrow', 'countsrow', 'othrow', 'tagsrow', 'notesrow', 'locrow', 'branchrow', 'goalrow', 'safety', 'err', 'btns'],
-    transfer: ['seg', 'freq', 'namefield', 'acctrow', 'amountbox', 'adjgroup', 'convrow', 'fxline', 'feerow', 'whenrow', 'tagsrow', 'notesrow', 'locrow', 'branchrow', 'safety', 'err', 'btns'],
+    flow: ['seg', 'freq', 'namefield', 'smarthint', 'merchrow', 'amountbox', 'adjgroup', 'fxline', 'acctwhen', 'mixhint', 'postedrow', 'catrow', 'triprow', 'reimbrow', 'itemsrow', 'countsrow', 'othrow', 'tagsrow', 'notesrow', 'locrow', 'branchrow', 'goalrow', 'safety', 'err', 'btns'],
+    transfer: ['seg', 'freq', 'namefield', 'smarthint', 'acctrow', 'amountbox', 'adjgroup', 'convrow', 'fxline', 'mixhint', 'feerow', 'whenrow', 'tagsrow', 'notesrow', 'locrow', 'branchrow', 'safety', 'err', 'btns'],
   };
   function arrange() {
     const ids = f.kind === 'transfer' ? ORDER.transfer : ORDER.flow;
     if (f.kind !== 'transfer') $f('acctwhen').append($f('acctrow'), $f('whenrow'));          // Account and When share one block (a row) for expense and income
-    for (const id of ids) form.appendChild($f(id));
+    for (const id of ids) { const el = $f(id); if (el) form.appendChild(el); }   // the hint rows exist only once they have something to say
     renderReimb();
     const nh = form.querySelector('#namehelp'), nr = $f('notesrow'); if (nh && nr) nr.after(nh);
   }
@@ -262,7 +265,7 @@ export function openEntry(opts = {}) {
   const personLike = (x) => !!x && (isOwed(x) || x.type === 'loan');
   async function addPerson() {
     const fl = FLOWS[f.flow || 'lend'], pk = fl.person === 'to' ? 'toAcct' : 'acct', mk = pk === 'toAcct' ? 'acct' : 'toAcct', ma = acctOf(f[mk]);
-    const owedSide = fl.only === 'owed', q = f.flow === 'borrow' ? 'Who did you borrow from?' : f.flow === 'pay' ? 'Name of the card or loan' : f.flow === 'back' ? 'Who paid you back?' : 'Who did you lend to?';
+    const owedSide = fl.only === 'owed', q = f.flow === 'borrow' ? 'Who did you borrow from?' : f.flow === 'pay' ? 'Name of the card or loan' : f.flow === 'back' ? 'Who paid you back?' : f.flow === 'advance' ? 'Who paid in advance?' : f.flow === 'settle' ? 'Who are you settling with?' : 'Who did you lend to?';
     const n = (await promptDialog(q, '', { okLabel: 'Add', hint: owedSide ? 'A name is enough, for example Ana or Kuya Ben. It is kept under “money owed to me”.' : 'A name is enough, for example Homer. It is kept under what you owe.' }))?.trim(); if (!n) return;
     const type = owedSide ? 'owed' : 'loan', ex = get().accounts.find((x) => !x.deleted && x.type === type && x.name.toLowerCase() === n.toLowerCase() && (!ma || x.cur === ma.cur)); let id = ex ? ex.id : uid();
     if (!ex) commit((d) => { d.accounts.push(stamp({ id, name: n, ...(owedSide ? {} : { person: n }), cur: ma ? ma.cur : HOME, type, open: 0, include: !owedSide ? false : true, archived: false })); });
@@ -282,15 +285,15 @@ export function openEntry(opts = {}) {
     s2.el.addEventListener('click', (e) => { const b = e.target.closest('[data-x]'); if (b) { s2.close(); onPick(b.dataset.x); } });
   }
   function renderSeg() {
-    const kc = '', sh = form.closest('.sheet'); if (sh) sh.dataset.ek = f.flow === 'pay' || f.flow === 'borrow' ? 'debt' : f.flow === 'lend' || f.flow === 'back' ? 'lent' : f.kind;   // the whole card carries the type colour (red / green / blue); the buttons stay the same
+    const kc = '', sh = form.closest('.sheet'); if (sh) sh.dataset.ek = f.flow === 'pay' || f.flow === 'borrow' ? 'debt' : LENT_FLOWS.includes(f.flow) ? 'lent' : f.kind;   // the whole card carries the type colour (red / green / blue); the buttons stay the same
     setTimeout(() => { if ($f('btns')) renderBtns(); }, 0);
-    const dOn = f.flow === 'pay' || f.flow === 'borrow', lOn = f.flow === 'lend' || f.flow === 'back', on3 = (v) => (v === 'transfer' ? f.kind === 'transfer' && !f.flow : f.kind === v);
+    const dOn = f.flow === 'pay' || f.flow === 'borrow', lOn = LENT_FLOWS.includes(f.flow), on3 = (v) => (v === 'transfer' ? f.kind === 'transfer' && !f.flow : f.kind === v);
     const four = /^#\/invest/.test(location.hash) || (existing && existing.internal);
     const b3 = [['expense', 'Expense'], ['income', 'Income'], ['transfer', 'Transfer']].map(([v, l]) => segChoice({ label: l, on: on3(v), cls: `${kc} k-${v}`.trim(), e: 'kind', attr: { 'data-v': v } })).join('') + (four ? segChoice({ label: 'Internal', cls: 'segint', e: 'internal', title: 'Move a coin between wallets of the same platform (Spot, Earn, Futures…)' }) : '');
     const big = (v, l, sub, on) => segChoice({ label: l, sub, on, e: 'kind', attr: { 'data-v': v } });
     const sub = (items) => `<div class="chips segsub" role="group">${items.map(([v, l]) => `${button({ html: `${l}`, kind: 'chip', cls: `${f.flow === v ? 'on' : ''}`, e: 'flow', pressed: f.flow === v, attr: { 'data-v': v } })}`).join('')}</div>`;
     const note = f.kind === 'transfer' && !f.flow ? SEGNOTE.transfer : dOn ? SEGNOTE.debt : lOn ? SEGNOTE.lent : '';
-    $f('seg').innerHTML = `<div class="segm kindseg" role="group" aria-label="Entry type">${b3}</div><div class="segm segloan stack" role="group" aria-label="Debt or lent">${big('debt', 'Debt', 'Pay or borrow', dOn)}${big('lent', 'Lent', 'Lend or get paid back', lOn)}</div>${dOn ? sub([['pay', 'I paid a debt'], ['borrow', 'I borrowed money']]) : lOn ? sub([['lend', 'I lent money'], ['back', 'They paid me back']]) : ''}${note ? `<p class="segnote">${note}</p>` : ''}`;
+    $f('seg').innerHTML = `<div class="segm kindseg" role="group" aria-label="Entry type">${b3}</div><div class="segm segloan stack" role="group" aria-label="Debt or lent">${big('debt', 'Debt', 'Pay or borrow', dOn)}${big('lent', 'Lent', 'Lend, paid back or advance', lOn)}</div>${dOn ? sub([['pay', 'I paid a debt'], ['borrow', 'I borrowed money']]) : lOn ? sub([['lend', 'I lent money'], ['back', 'They paid me back'], ['advance', 'They paid in advance'], ['settle', 'I settled an advance']]) : ''}${note ? `<p class="segnote">${note}</p>` : ''}`;
     $f('namelabel').textContent = f.kind === 'transfer' ? (f.debt ? 'Note (optional)' : 'Label (optional, remembers the route)') : f.kind === 'income' ? 'Where from?' : 'What was it?';
     $f('f-what').placeholder = f.kind === 'transfer' ? (f.debt ? FLOWS[f.flow].ph : 'e.g. Card payment, Top up Maya') : f.kind === 'income' ? 'e.g. Salary, Bonus, Refund, . . .' : 'e.g. Grab, Matcha, Cheesecake, . . .';
     syncItemName();
@@ -987,7 +990,11 @@ export function openEntry(opts = {}) {
     if (k === 'cash') html = `${button({ label: 'Credit to cash: see the fees and interest first', kind: 'chip', e: 'smart', v: 'cash' })}`;
     else if (k === 'loan') html = `${button({ label: 'Taking a loan? Open the loan planner', kind: 'chip', e: 'smart', v: 'loan' })}`;
     else if ((k === 'cardpay' || k === 'loanpay') && !(f.kind === 'transfer' && f.debt)) html = `${button({ html: `Paying ${k === 'cardpay' ? 'your card' : 'your loan'}? Use Debt`, kind: 'chip', e: 'smart', attr: { 'data-v': k } })}`;
-    if (!html && !existing && (f.kind === 'income' || (f.kind === 'transfer' && f.flow === 'back'))) html = `${button({ html: `${ic('split')} One payment, several purposes? Split it`, kind: 'chip', e: 'smart', attr: { 'data-v': 'mix' } })}`;
+    // "One payment, several purposes" belongs with the amount and accounts, not under the name, and only where it applies (Income, or being paid back)
+    { let mx = form.querySelector('#mixhint');
+      const showMix = !existing && (f.kind === 'income' || (f.kind === 'transfer' && f.flow === 'back'));
+      if (showMix && !mx) { mx = document.createElement('div'); mx.id = 'mixhint'; form.appendChild(mx); arrange(); }
+      if (mx) { if (showMix) mx.innerHTML = `<div class="chips">${button({ html: `${ic('split')} One payment, several purposes? Split it`, kind: 'chip', e: 'smart', attr: { 'data-v': 'mix' } })}</div>`; else mx.remove(); } }
     if (!html && f.kind === 'expense' && !(existing && existing.items && existing.items.length)) {
       const b = basketOf(f.name, num(f.amount) || 0, f.kind), hasItems = f.showItems && f.items.some((x) => x.n || x.amt);
       if (b && b.kind === 'basket' && !hasItems) html = `${button({ html: `${ic('split')} Looks like ${b.items.length} items (${esc(b.items.slice(0, 3).join(', '))}${b.items.length > 3 ? '...' : ''}). List them separately`, kind: 'chip', e: 'smart', attr: { 'data-v': 'basket' } })}`;
@@ -1207,11 +1214,11 @@ export function openEntry(opts = {}) {
         if (existing && !(await confirmDialog('Replace this entry with an Internal Transfer? The entry goes to the recycle bin once the transfer is saved.', 'Continue'))) break;
         const { openInternal } = await import('./internal.js'); s.close(); openInternal({ asset: a && a.id, platform: a ? (a.exchange || '') : '', replaceId: id, amount: existing ? existing.amount : '' }); break; }
       case 'kind':
-        { const was = f.debt; if (v === 'debt') { if (f.flow !== 'pay' && f.flow !== 'borrow') setFlow(f, 'pay'); f.kind = 'transfer'; } else if (v === 'lent') { if (f.flow !== 'lend' && f.flow !== 'back') setFlow(f, 'lend'); f.kind = 'transfer'; } else { f.flow = ''; f.kind = v; } f.debt = !!f.flow; if (was && !f.debt) { f.feeTouched = false; f.fee = ''; } } if (f.debt) { debtFix(f); f.feeTouched = true; f.fee = ''; f.convert = false; f.fx = ''; f.fxMode = 'rate'; f.peso = ''; } if (v !== 'expense') { f.items = []; f.showItems = false; }
+        { const was = f.debt; if (v === 'debt') { if (f.flow !== 'pay' && f.flow !== 'borrow') setFlow(f, 'pay'); f.kind = 'transfer'; } else if (v === 'lent') { if (!LENT_FLOWS.includes(f.flow)) setFlow(f, 'lend'); f.kind = 'transfer'; } else { f.flow = ''; f.kind = v; } f.debt = !!f.flow; if (was && !f.debt) { f.feeTouched = false; f.fee = ''; } } if (f.debt) { debtFix(f); f.feeTouched = true; f.fee = ''; f.convert = false; f.fx = ''; f.fxMode = 'rate'; f.peso = ''; } if (v !== 'expense') { f.items = []; f.showItems = false; }
         f.qtab = ''; f.qtabManual = false;
         if (!f.catTouched || f.kind === 'transfer') { f.cat = ''; f.catTouched = false; }
         else { const c = catMap(get()).get(f.cat); if (c && !(c.kind === f.kind || c.kind === 'both')) { f.cat = ''; f.catTouched = false; } }
-        arrange(); renderSeg(); renderMerch(); renderBranch(); renderCb(); renderShop(); renderGoal(); renderFreq(); renderAccts(); renderFx(); refreshPred(); renderCats(); renderItems(); renderCounts(); renderSugg(); renderSafety(); break;
+        arrange(); renderSmart(); renderSeg(); renderMerch(); renderBranch(); renderCb(); renderShop(); renderGoal(); renderFreq(); renderAccts(); renderFx(); refreshPred(); renderCats(); renderItems(); renderCounts(); renderSugg(); renderSafety(); break;
       case 'flow': { setFlow(f, v); debtFix(f); renderSmart(); f.feeTouched = true; f.fee = ''; f.convert = false; f.fx = ''; f.fxMode = 'rate'; f.peso = ''; renderSeg(); renderFreq(); renderAccts(); renderFx(); renderSugg(); renderSafety(); break; }
       case 'addperson': addPerson(); break;
       case 'debtamt': { f.amount = String(+(+v).toFixed(6)); const fa = $f('f-amount'); fa.value = commasOn() ? withCommas(f.amount) : f.amount; fa.dispatchEvent(new Event('input', { bubbles: true })); break; }

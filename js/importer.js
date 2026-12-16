@@ -210,7 +210,7 @@ export function importBluecoins(db, text, opts = {}) {
   const isHold = (a) => a.type === 'crypto' || !!a.invtab || !!a.exchange;
   const homeOf = (r, cu, amt) => { const v = Math.abs(amt) * (cu === BASE ? 1 : fxOf(r, cu)); return v > 0 && isFinite(v) ? v : 0; };
   const rebuildTrade = (tx, o, i) => {
-    if (tx.trade || tx.debtPay || tx.debtBorrow || tx.lent || tx.lentBack) return;
+    if (tx.trade || tx.debtPay || tx.debtBorrow || tx.lent || tx.lentBack || tx.advance || tx.advSettle) return;
     const ho = isHold(o.a), hi = isHold(i.a); if (!ho && !hi) return;
     const named = /^\s*(buy|sell|convert)\b/i.test(tx.name || '');
     if (o.cu === i.cu && !named) return;

@@ -1235,6 +1235,7 @@ html.kb .scrim { inset: auto; left: 0; right: 0; top: var(--vvt, 0px); height: v
 .pkbtn .pkval{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 .pk-add{margin:var(--sp-3) 0}
+.pk-addq{margin:var(--sp-3) 0}
 
 .row.pk-opt{grid-template-columns:1fr auto;padding:var(--sp-5) var(--sp-4);border-radius:var(--r-s);text-align:left}
 
@@ -1417,7 +1418,7 @@ html.kb .scrim { inset: auto; left: 0; right: 0; top: var(--vvt, 0px); height: v
 
 .sheet.pickfix .sheet-body{display:flex;flex-direction:column;min-height:0;overflow:hidden}
 
-.pickfix .search,.pickfix .curfilter,.pickfix .pickfilters,.pickfix .pk-add{flex:none}
+.pickfix .search,.pickfix .curfilter,.pickfix .pickfilters,.pickfix .pk-add,.pickfix .pk-addq{flex:none}
 
 .pickfix #aclist,.pickfix .pk-list{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 
@@ -4765,3 +4766,9 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 #entry > #whenrow { margin-top: 0; }
 #entry > :is(#convrow, #feerow) > * { margin-block: 0; }
 #entry > #adjgroup { margin: 0; }
+
+@keyframes vin { from { opacity: .35; } to { opacity: 1; } }
+#view.vin { animation: vin var(--t-fast) var(--ease-out); }
+@media (prefers-reduced-motion: reduce) { #view.vin { animation: none; }}
+#entry > #smarthint, #entry > #mixhint { margin: 0 0 var(--sp-6); }
+#entry > #smarthint:empty { display: none; }

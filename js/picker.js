@@ -36,8 +36,8 @@ function treeHtml(hit, open, searching, value, levels) {
 }
 /* "A › B › C" gives A, A › B and A › B › C: the levels that lead to the current choice, which start open so it is never hidden inside folded groups */
 const prefixes = (g) => { const parts = g ? g.split(SEP) : []; return parts.map((_, i) => parts.slice(0, i + 1).join(SEP)); };
-export function pickerList(options, { value = '', title = 'Choose', onAdd = null, addLabel = 'Add new', collapse = false, tree = false, levels = {}, onPick }) {
-  const many = options.length > SEARCH_AFTER;
+export function pickerList(options, { value = '', title = 'Choose', onAdd = null, onAddQuery = null, addLabel = 'Add new', collapse = false, tree = false, levels = {}, onPick }) {
+  const many = options.length > SEARCH_AFTER || !!onAddQuery;
   // collapse: each group is a heading you can open or close; only the group holding the current choice starts open
   const cur = options.find((o) => o.value === value), open = new Set(tree ? prefixes(cur && cur.group) : collapse && cur ? [cur.group] : (collapse ? [(options.find((o) => o.group) || {}).group] : []));
   // tree lists get the same currency chips as the account list in a new entry (one habit for every account or asset choice)
@@ -47,10 +47,13 @@ export function pickerList(options, { value = '', title = 'Choose', onAdd = null
   const s = sheet(`${many ? `<input type="search" class="search pk-q" data-noclear="1" placeholder="${tree ? 'Search account, type or currency' : 'Search'}" autocomplete="off" aria-label="Search">` : ''}
     ${chips}
     ${onAdd ? `${button({ label: `+ ${addLabel}`, kind: 'ghost', size: 'sm', cls: 'wide pk-add' })}` : ''}
+    <div class="pk-addq" hidden></div>
     <div class="pk-list"></div>`, { title, cls: many ? 'pickfix' : '' });
   { const cf = s.el.querySelector('#curfilter'); if (cf) enhanceSelect(cf, { title: 'Currency' }); }
   const draw = () => {
     const q = many ? s.el.querySelector('.pk-q').value.trim().toLowerCase() : '';
+    if (onAddQuery) { const box = s.el.querySelector('.pk-addq'), raw = many ? s.el.querySelector('.pk-q').value.trim() : '', have = options.some((o) => (o.leaf || '').toLowerCase() === raw.toLowerCase());
+      box.hidden = !raw || have; box.innerHTML = raw && !have ? button({ label: `+ Add New Asset “${raw.toUpperCase().slice(0, 12)}”`, kind: 'ghost', size: 'sm', cls: 'wide pk-addq-go' }) : ''; }
     const hit = options.filter((o) => (q ? (o.label + ' ' + o.group + ' ' + (o.leaf || '')).toLowerCase().includes(q) : !chip || (accOf.get(o.value) || {}).cur === chip));
     if (tree) { const cf = s.el.querySelector('#curfilter'); if (cf) cf.value = q ? '' : chip; s.el.querySelector('.pk-list').innerHTML = hit.length ? treeHtml(hit, open, !!q, value, levels) : '<p class="empty">Nothing matches. Try another word.</p>'; return; }
     const groups = new Map(); for (const o of hit) { if (!groups.has(o.group)) groups.set(o.group, []); groups.get(o.group).push(o); }
@@ -61,6 +64,7 @@ export function pickerList(options, { value = '', title = 'Choose', onAdd = null
   s.el.addEventListener('click', (e) => {
     const h = e.target.closest('.pk-gh'); if (h) { const g = h.dataset.g; if (open.has(g)) open.delete(g); else open.add(g); draw(); return; } const b = e.target.closest('.pk-opt'); if (b) { s.close(); onPick(b.dataset.v); } });
   if (onAdd) s.el.querySelector('.pk-add').onclick = () => { s.close(); onAdd(); };
+  if (onAddQuery) s.el.querySelector('.pk-addq').addEventListener('click', (e) => { if (e.target.closest('.pk-addq-go')) { const q = s.el.querySelector('.pk-q').value.trim(); s.close(); onAddQuery(q); } });
   draw(); return s;
 }
 // Short, flat choices open as a small list right under the field (the same look as the typing suggestions); long, grouped or "add new" lists keep the full window with search.
@@ -84,14 +88,14 @@ export function dropdownList(anchor, options, { value = '', onPick }) {
   const cur = pop.querySelector('.on'); if (cur) cur.scrollIntoView({ block: 'nearest' });
   return pop;
 }
-export function enhanceSelect(sel, { title, onAdd, addLabel, collapse = false, tree = false, levels = {} } = {}) {
+export function enhanceSelect(sel, { title, onAdd, onAddQuery, addLabel, collapse = false, tree = false, levels = {} } = {}) {
   if (!sel || sel.dataset.picked) return sel && sel._pk;
   sel.dataset.picked = '1';
   const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'pkbtn';
   sel.style.display = 'none'; sel.after(btn);
   const lab = sel.closest('label'), cap = lab && lab.querySelector('span');
   const paint = () => { const o = sel.selectedOptions[0]; btn.innerHTML = `<span class="pkval">${esc(o ? o.textContent : 'Choose…')}</span><span class="pkcar" aria-hidden="true">▾</span>`; btn.disabled = sel.disabled; };
-  const open = (e) => { if (e) e.preventDefault(); const opts = readOptions(sel); if (!tree && !collapse && !onAdd && opts.length <= DROPDOWN_MAX && !opts.some((o) => o.group || o.sub || o.leaf)) { dropdownList(btn, opts, { value: sel.value, onPick: (v) => { sel.value = v; paint(); sel.dispatchEvent(new Event('change', { bubbles: true })); } }); return; } pickerList(readOptions(sel), { value: sel.value, title: title || (cap ? cap.textContent : 'Choose'), onAdd, addLabel, collapse, tree, levels, onPick: (v) => { sel.value = v; paint(); sel.dispatchEvent(new Event('change', { bubbles: true })); } }); };
+  const open = (e) => { if (e) e.preventDefault(); const opts = readOptions(sel); if (!tree && !collapse && !onAdd && !onAddQuery && opts.length <= DROPDOWN_MAX && !opts.some((o) => o.group || o.sub || o.leaf)) { dropdownList(btn, opts, { value: sel.value, onPick: (v) => { sel.value = v; paint(); sel.dispatchEvent(new Event('change', { bubbles: true })); } }); return; } pickerList(readOptions(sel), { value: sel.value, title: title || (cap ? cap.textContent : 'Choose'), onAdd, onAddQuery, addLabel, collapse, tree, levels, onPick: (v) => { sel.value = v; paint(); sel.dispatchEvent(new Event('change', { bubbles: true })); } }); };
   btn.onclick = open;
   if (lab) lab.addEventListener('click', (e) => { if (e.target === lab || e.target === cap) open(e); });   // tapping the caption opens the list too
   new MutationObserver(paint).observe(sel, { childList: true, subtree: true });

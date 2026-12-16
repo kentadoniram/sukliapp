@@ -425,7 +425,7 @@ export function investments(db) {
       : `<section class="nwcard one plat-hero"${pcStyle(platColor(sel))}><div class="nwmain nwsplit"><div class="nwl"><div class="phead">${platformChoices(db).length > 1 ? button({ html: `${platIcon(sel, 'xs')}<b>${esc(sel)}</b><span class="pkcar" aria-hidden="true">▾</span>`, kind: 'plain', cls: 'platsw', act: 'inv-platpick', aria: `Switch platform, now ${sel}`, title: 'Switch platform' }) : `${platIcon(sel, 'xs')}<b>${esc(sel)}</b>`}</div><span>Total asset value</span><b>${money(tot)}</b>${eqLine(db, tot)}
           <small class="dpnl-l ${dp.pnl >= 0 ? 'cg' : 'cr'}"><em>Daily PnL</em> ${dp.base > 0 ? `${dsgn}${dpct ? ` · ${dpct}` : ''}` : 'no earlier price yet'}</small>
           <small class="opnl-l ${cl(pnl)}"><em>Overall PnL</em> ${sgn(pnl)}${pct === null ? '' : ` · ${pct >= 0 ? '+' : '−'}${Math.abs(pct).toFixed(2)}% open`}</small></div><span class="ivgraph"><span class="ivmini">${miniSvg(sSeries)}</span></span></div></section>`;
-    const top = `<div class="btnrow left invact ">${button({ html: '<span aria-hidden="true">‹</span><span>Home</span>', kind: 'plain', cls: 'navjump nj-home iv-home', act: 'go-home', aria: 'Back to Home' })} ${sel !== 'Wallets and other' ? ` ${loanChip(db, sel)}` : ''} ${button({ label: 'Add asset', kind: 'ghost', size: 'sm', act: 'inv-new', cls: 'iv-add' })} ${button({ label: 'Recent transactions', kind: 'ghost', size: 'sm', act: 'plat-tx', cls: 'iv-tx', aria: `Open recent transactions on ${sel}` })}</div>`;
+    const top = `<div class="btnrow left invact ">${button({ html: '<span aria-hidden="true">‹</span><span>Home</span>', kind: 'plain', cls: 'navjump nj-home iv-home', act: 'go-home', aria: 'Back to Home' })} ${sel !== 'Wallets and other' ? ` ${loanChip(db, sel)}` : ''} ${button({ label: 'Add asset', kind: 'ghost', size: 'sm', act: 'inv-new', cls: 'iv-add', attr: { 'data-ex': sel || '' } })} ${button({ label: 'Recent transactions', kind: 'ghost', size: 'sm', act: 'plat-tx', cls: 'iv-tx', aria: `Open recent transactions on ${sel}` })}</div>`;
     return `<div class="platpage">${top}${hero}<section class="ui-card invcard platmain${one ? ' platcard' : ''}"${pcStyle(platColor(sel))}>
         ${secO('perf')}${coll('pl-perf', 'Performance', graph, '', true)}${secC}
         ${secO('')}${coll('pl-pnl', 'Profit and Loss', `<ul class="calfacts">
@@ -536,8 +536,8 @@ export function addAsset(pre = {}) {
     <p class="hint" id="allacc">Added to every trading account of this platform, each with its own balance. What you hold now goes into Spot.</p>
     <h4 class="subh">Asset</h4>
     <div id="tkchips"></div>
-    <div class="two">${textField({ label: 'Ticker', tip: tipBtn('ticker'), name: 'coin', placeholder: 'BNB, NVDA, 7203', attr: { required: true, autocapitalize: 'characters' } })}
-      ${textField({ label: 'Name (Optional)', tip: tipBtn('assetname'), name: 'name', placeholder: 'NVIDIA, Toyota, Samsung…' })}</div>
+    <div class="two">${textField({ label: 'Ticker', tip: tipBtn('ticker'), name: 'coin', value: pre.coin || '', placeholder: 'BNB, NVDA, 7203', attr: { required: true, autocapitalize: 'characters' } })}
+      ${textField({ label: 'Name (Optional)', tip: tipBtn('assetname'), name: 'name', value: pre.name || '', placeholder: 'NVIDIA, Toyota, Samsung…' })}</div>
     <p class="hint" id="tk-note" hidden></p>
     ${selectField({ label: 'Market (for shares and ETFs)', lid: 'mk', name: 'market', aria: null, optionsHtml: `<option value="">None</option>${MARKETS.map((m) => `<option>${m}</option>`).join('')}` })}
     <h4 class="subh">Price</h4>
@@ -605,11 +605,12 @@ export async function renamePlatform(old) {
 ACT['inv-rename'] = (el) => renamePlatform(el.dataset.ex);
 ACT['inv-internal'] = async (el) => (await import('./internal.js')).openInternal({ platform: el.dataset.ex || '' });
 ACT['inv-coin'] = (el) => addAsset({ platform: el.dataset.ex || '' });
-ACT['inv-new'] = () => {
+ACT['inv-new'] = (el) => {
+  const ex = (el && el.dataset && el.dataset.ex) || '';   // opened from a platform page: its name goes into the new asset
   const s = sheet(`<div class="btnrow col">${button({ label: 'Add an asset: crypto, stock, ETF, bond…', kind: 'primary', cls: 'wide', attr: { 'data-k': 'coin' } })}${button({ label: 'Add a platform or broker (no asset yet)', kind: 'ghost', cls: 'wide', attr: { 'data-k': 'plat' } })}${button({ label: 'Add MP2 or another product (an account)', kind: 'ghost', cls: 'wide', attr: { 'data-k': 'acct' } })}</div>
     <p class="hint">Assets have a ticker and a platform. MP2 and similar are plain accounts shown in Investments.</p>`, { title: 'Add to Investments' });
-  s.el.querySelector('[data-k=coin]').onclick = () => { s.close(); addAsset(); };
-  s.el.querySelector('[data-k=plat]').onclick = () => { s.close(); addPlatform(); };
+  s.el.querySelector('[data-k=coin]').onclick = () => { s.close(); setTimeout(() => addAsset({ platform: ex }), 60); };   // let the closing sheet finish its history step first, so the new one is not closed with it
+  s.el.querySelector('[data-k=plat]').onclick = () => { s.close(); setTimeout(() => addPlatform(), 60); };
   s.el.querySelector('[data-k=acct]').onclick = () => { s.close(); openAccount(null, { type: 'invest', invtab: true }); };
 };
 

@@ -155,9 +155,15 @@ export function shiftMonth(ym, delta) {
   const d = new Date(y, m - 1 + delta, 1);
   return `${d.getFullYear()}-${p2(d.getMonth() + 1)}`;
 }
+const monthLabels = new Map();   // formatting a date is slow and Home asks for the same month many times
 export function monthLabel(ym) {
-  const [y, m] = ym.split('-').map(Number);
-  return new Date(y, m - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  let v = monthLabels.get(ym);
+  if (v === undefined) {
+    const [y, m] = ym.split('-').map(Number);
+    v = new Date(y, m - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+    monthLabels.set(ym, v);
+  }
+  return v;
 }
 export function dayLabel(s) {
   const [y, m, d] = s.slice(0, 10).split('-').map(Number);
@@ -166,6 +172,9 @@ export function dayLabel(s) {
 
 // ---------- store ----------
 let state = null;
+let rev = 0;   // bumped on every change, so work that only depends on the data can be reused until the next change
+const memo = new Map();
+export const memoRev = () => rev;
 const subs = new Set();
 let saveTimer = null;
 
@@ -218,7 +227,7 @@ async function writeRaw(obj, key = KEY) {
 
 export async function load() {
   const raw = await readRaw();
-  state = raw && raw.v ? raw : emptyDb();
+  state = raw && raw.v ? raw : emptyDb(); rev++; memo.clear();
   try { fixRouteNames(state); } catch { /* old data without accounts */ }
   state.settings = { ...emptyDb().settings, ...state.settings };
   if (!Array.isArray(state.goals)) state.goals = [];
@@ -257,7 +266,7 @@ export function fixRouteNames(d) {
   if (!d || !d.accounts || !d.txs) return;
   const nm = new Map(d.accounts.filter((a) => !a.deleted).map((a) => [a.id, a.name.trim()])), live = new Set([...nm.values()].map((x) => x.toLowerCase()));
   for (const t of d.txs) {
-    if (t.deleted || t.kind !== 'transfer' || t.trade || t.debtPay || t.debtBorrow || t.lent || t.lentBack || !t.name) continue;
+    if (t.deleted || t.kind !== 'transfer' || t.trade || t.debtPay || t.debtBorrow || t.lent || t.lentBack || t.advance || t.advSettle || !t.name) continue;
     const m = /^(.+?)\s*(→|->|\sto\s)\s*(.+)$/i.exec(t.name.trim()); if (!m) continue;
     const fn = nm.get(t.acct), tn = nm.get(t.toAcct); if (!fn || !tn) continue;
     const l = m[1].trim().toLowerCase(), r = m[3].trim().toLowerCase(), lOk = l === fn.toLowerCase(), rOk = r === tn.toLowerCase();
@@ -335,7 +344,7 @@ export const undoWipe = () => { undoClear(); subs.forEach((f) => f(state)); };
 export const undoHistory = () => ({ undo: undoStack.map((x, i) => ({ i, label: x.label, detail: x.detail || [], at: x.at, kb: Math.round(x.snap.length / 1024) })).reverse(), redo: redoStack.map((x, i) => ({ i, label: x.label, at: x.at })).reverse() });
 export function undoSteps(n) { let last = null; for (let i = 0; i < n; i++) { const l = undoLast(); if (!l) break; last = l; } return last; }
 function applyParts(json) {
-  const t = JSON.parse(json), now = Date.now();
+  const t = JSON.parse(json), now = Date.now(); rev++; memo.clear();
   for (const k of ['txs', 'accounts', 'categories']) {
     const cur = state[k], want = new Map((t[k] || []).map((r) => [r.id, r])), have = new Set(cur.map((r) => r.id));
     for (let i = 0; i < cur.length; i++) {
@@ -354,7 +363,7 @@ export function redoLast() { const s = redoStack.pop(); if (!s) return null; und
 export function commit(mutator) {
   const track = !!state && (!undoStack.length || Date.now() - undoAt > 800); let before = null; const t0 = Date.now(), nTx = state ? state.txs.length : 0;
   if (track) before = undoPartsOf(state);
-  mutator(state); fixRouteNames(state);
+  mutator(state); rev++; memo.clear(); fixRouteNames(state);
   syncHome();
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => writeRaw(state), 150);
@@ -363,7 +372,7 @@ export function commit(mutator) {
 }
 // saves without redrawing: for text boxes, where a redraw would steal focus from the next box
 export function commitQuiet(mutator) {
-  mutator(state); fixRouteNames(state);
+  mutator(state); rev++; memo.clear(); fixRouteNames(state);
   syncHome();
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => writeRaw(state), 150);
@@ -371,7 +380,7 @@ export function commitQuiet(mutator) {
 export async function flush() { clearTimeout(saveTimer); await writeRaw(state); }
 
 export function replaceAll(next) {
-  state = next;
+  state = next; rev++; memo.clear();
   state.settings = { ...emptyDb().settings, ...state.settings };
   applyCurDec(state.settings);
   syncHome();
@@ -431,7 +440,14 @@ export function accLabel(a) {
 }
 // an investment account as Platform.Asset (Bitget.BTC); any other account by its own name
 export function accDot(a) { if (!a) return ''; const ex = platformOf(a); return ex ? `${ex}.${assetName(a)}` : a.name || ''; }
-export const accountMap = (db) => new Map(db.accounts.map((a) => [a.id, a]));
+// reused until the data changes (the key also checks the sizes, in case something edits the data directly)
+const cached = (db, name, make) => {
+  if (db !== state) return make();
+  const k = `${rev}:${db.accounts.length}:${db.txs.length}`, h = memo.get(name);
+  if (h && h.k === k) return h.v;
+  const v = make(); memo.set(name, { k, v }); return v;
+};
+export const accountMap = (db) => new Map(cached(db, 'acctmap', () => new Map(db.accounts.map((a) => [a.id, a]))));
 export const catMap = (db) => new Map(db.categories.map((c) => [c.id, c]));
 
 // ---------- maths ----------
@@ -458,6 +474,10 @@ export function openDates(db) {
   return out;
 }
 export function balances(db, asOf) {
+  if (asOf) return balancesAt(db, asOf);
+  return new Map(cached(db, 'bal', () => balancesAt(db)));
+}
+function balancesAt(db, asOf) {
   const b = new Map();
   const ods = openDates(db);
   for (const a of db.accounts) if (!a.deleted) { const od = ods.get(a.id) || ''; b.set(a.id, !asOf || !od || od + ' 00:00:00' <= asOf ? a.open || 0 : 0); }

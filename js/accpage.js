@@ -45,7 +45,7 @@ export function openReclass(id) {
     const before = { type: a0.type, include: a0.include, invtab: a0.invtab, guessed: a0.guessed, apy: a0.apy };
     commit((d) => { const x = d.accounts.find((q) => q.id === id); if (!x) return; const was = x.type; x.type = t; x.guessed = false; x.include = SPEND.includes(t);
       x.invtab = INVT.includes(t) ? true : (INVT.includes(was) ? false : !!x.invtab); if (isLiability({ type: t })) x.apy = 0; stamp(x);
-      if (t === 'owed') for (const tx of d.txs) if (!tx.deleted && tx.kind === 'transfer' && !tx.lent && !tx.lentBack && !tx.debtPay && !tx.debtBorrow && !tx.trade) { if (tx.toAcct === id) { tx.lent = true; stamp(tx); } else if (tx.acct === id) { tx.lentBack = true; stamp(tx); } } });
+      if (t === 'owed') for (const tx of d.txs) if (!tx.deleted && tx.kind === 'transfer' && !tx.lent && !tx.lentBack && !tx.advance && !tx.advSettle && !tx.debtPay && !tx.debtBorrow && !tx.trade) { if (tx.toAcct === id) { tx.lent = true; stamp(tx); } else if (tx.acct === id) { tx.lentBack = true; stamp(tx); } } });
     toast(`${a0.name} is now ${typeNames[t]}. ${typeWhere[t]}`, { undo: () => commit((d) => { const x = d.accounts.find((q) => q.id === id); if (x) { Object.assign(x, before); stamp(x); } }) }); }; });
 }
 export const typeNames = { cash: 'Cash', bank: 'Bank', ewallet: 'E-wallet / card balance', ic: 'IC wallet (Suica, PASMO…)', card: 'Credit card', crypto: 'Crypto', invest: 'Investment', asset: 'Asset (property, vehicle…)', owed: 'Money owed to me', loan: 'Loan or money owed', other: 'Other' };
