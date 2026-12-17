@@ -14,7 +14,7 @@ const pctile = (list, q) => { const a = [...list].sort((x, y) => x - y); if (!a.
 
 export function monthSpendable(db, now = nowStamp().slice(0, 10)) {
   const ym = now.slice(0, 7), eom = `${ym}-${String(daysInMonth(ym)).padStart(2, '0')}`;
-  const safe = safeToSpend(db), received = totals(db, ym, 'income').total;
+  const safe = safeToSpend(db), received = totals(db, ym, 'income').total, spent = totals(db, ym, 'expense').total;
   // bills that repeat and still fall before the month ends (skip any the person already listed by hand)
   const listed = new Set(safe.items.map((x) => x.name.toLowerCase()));
   const recurring = detectRecurring(db, now).filter((r) => r.next >= now && r.next <= eom && !listed.has(String(r.name).toLowerCase())).map((r) => ({ name: r.name, amount: r.amount, due: r.next }));
@@ -29,7 +29,9 @@ export function monthSpendable(db, now = nowStamp().slice(0, 10)) {
     const toCome = have ? Math.max(0, total[k] - received) : 0;
     scen[k] = { month: total[k], toCome, spendable: availableNow(safe, recurringTotal, needs) + toCome };
   }
-  return { ym, eom, cash: safe.money, liabilities: safe.items, committed: safe.committed, recurring, recurringTotal, needs, daysLeft, received, have, months: hist.length,
+  // this month's own money: what came in minus what went out, less what still has to be paid before the month ends
+  const net = received - spent, monthLeft = net - safe.committed - recurringTotal - needs, now_ = availableNow(safe, recurringTotal, needs);
+  return { ym, eom, income: received, spent, net, monthLeft, carry: now_ - monthLeft, cash: safe.money, liabilities: safe.items, committed: safe.committed, recurring, recurringTotal, needs, daysLeft, received, have, months: hist.length,
     now: availableNow(safe, recurringTotal, needs), best: scen.best, worst: scen.worst };
 }
 const availableNow = (safe, recurringTotal, needs) => safe.money - safe.committed - recurringTotal - needs;
@@ -40,7 +42,16 @@ export function monthSpendableHtml(db) {
   const li = (l, v, sub = '') => `<li><span>${l}${sub ? `<small> ${sub}</small>` : ''}</span><b${tone(v)}>${v < 0 ? '−' : ''}${m(Math.abs(v))}</b></li>`;
   const out = (l, v, sub = '') => `<li><span>${l}${sub ? `<small> ${sub}</small>` : ''}</span><b>−${m(v)}</b></li>`;
   const col = (name, sc) => `<div class="ms-col"><span class="ms-k">${name}</span><b${tone(sc.spendable)}>${sc.spendable < 0 ? '−' : ''}${m(Math.abs(sc.spendable))}</b><small>${s.have ? `if ${m(sc.month)} comes in this month` : 'needs 2 months of income history'}</small></div>`;
+  const bridge = `<h3 class="subh">This Month's Net Income</h3>
+    <ul class="calfacts">${li('Income received (actual)', s.income)}${out('Expenses so far (actual)', s.spent)}${li('<b>Net income so far</b>', s.net, 'income minus expenses')}
+      ${s.committed > 0 ? out('Cards, loans and bills still owed', s.committed) : ''}
+      ${s.recurringTotal > 0 ? out('Repeating bills still to come', s.recurringTotal) : ''}
+      ${s.needs > 0 ? out('Usual daily needs', s.needs, `${s.daysLeft} day${s.daysLeft === 1 ? '' : 's'} left`) : ''}
+      ${li('<b>Left from this month\'s own money</b>', s.monthLeft)}
+      ${li('Money carried over from before', s.carry, 'balances minus this month\'s net')}
+      ${li('<b>Available now</b>', s.now, 'what you can spend until month end')}</ul>`;
   return `<p class="hint">For ${esc(monthLabel(s.ym))} only, up to ${esc(s.eom)}. Money you hold today is real. Income that has not arrived yet is only a projection and is kept separate.</p>
+    ${bridge}
     <h3 class="subh">Actual Money (Cash in Hand)</h3>
     <ul class="calfacts">${li('Cash, bank and e-wallet', s.cash)}
       ${s.liabilities.map((x) => out(esc(x.name), x.amount, esc(x.kind))).join('')}

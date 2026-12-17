@@ -64,6 +64,19 @@ export function transferBalances(db, t) {
   const A = new Map(db.accounts.map((a) => [a.id, a])), side = (label, id) => { const a = A.get(id); if (!a) return ''; const b = balanceAround(db, id, t); return `<li><span>${label} · ${esc(a.name)}</span><b>${esc(fmt(b.before, a.cur))} → ${esc(fmt(b.after, a.cur))}</b></li>`; };
   return `<h4>Balances</h4><ul class="calfacts">${side('From', t.acct)}${side('To', t.toAcct)}</ul><p class="hint">Before and after this transfer. They update by themselves when an earlier entry changes.</p>`;
 }
+// the items of a saved entry, closed until opened: name, price of one, quantity, the shop price and its currency, and the amount in the currency it was paid in
+export function savedItemDetails(t) {
+  const list = (t.items || []).filter((i) => i && (i.n || i.amt)), goods = list.filter((i) => !i.tax && !i.wd), extra = list.filter((i) => i.tax || i.wd);
+  if (!list.length) return '';
+  const shop = t.orig && t.orig.cur && t.orig.cur !== t.cur ? t.orig.cur : '';
+  const row = (i) => {
+    const q = (i.so && i.so.q) || i.q || 1, u = i.so ? i.so.u : i.u != null ? i.u : q > 0 ? i.amt / q : i.amt, ucur = i.so && shop ? shop : t.cur;
+    return `<div class="idrow"><span class="idn">${esc(i.n || 'Item')}</span><span class="idp">${esc(fmt(u, ucur))}</span><span class="idq">× ${q}</span><span class="idc">${esc(ucur)}</span><b class="idv">${esc(fmt(i.amt, t.cur))}</b></div>`;
+  };
+  const note = (i) => `<div class="idrow"><span class="idn">${i.wd ? 'Discount' : 'Tax'}${i.n && !/^(tax|discount)$/i.test(i.n) ? ` · ${esc(i.n)}` : ''}</span><span class="idp"></span><span class="idq"></span><span class="idc">${esc(t.cur)}</span><b class="idv">${i.wd ? '−' : ''}${esc(fmt(Math.abs(i.amt), t.cur))}</b></div>`;
+  const head = `<div class="idrow idhead"><span class="idn">Item</span><span class="idp">Price</span><span class="idq">Qty</span><span class="idc">Cur.</span><span class="idv">${esc(shop ? `In ${t.cur}` : 'Amount')}</span></div>`;
+  return `<details class="itemdet"><summary>Item details (${goods.length})</summary><div class="idlist">${head}${goods.map(row).join('')}${extra.map(note).join('')}${shop ? `<p class="hint">Shop price: ${esc(fmt(t.orig.amt, shop))} · paid ${esc(fmt(t.amount, t.cur))}</p>` : ''}</div></details>`;
+}
 export function openEntryView(id) {
   if (mixOf(get(), id)) return openMixed({ id });   // a part of a split payment opens as the whole payment
   
@@ -73,7 +86,7 @@ export function openEntryView(id) {
     <ul class="calfacts">${f.rows.map(([k, v]) => `<li><span>${esc(k)}</span><b>${esc(v)}</b></li>`).join('')}</ul>
     <div id="evbal">${transferBalances(db, t)}</div>
     ${f.reimb ? `${uiCard({ kind: 'reimbview', tag: 'div', body: `<h4>Reimbursable <em class="pill reimbpill ${f.reimb.paid ? 'paid' : ''}">${f.reimb.paid ? 'Reimbursed' : 'Waiting'}</em></h4><ul class="calfacts">${f.reimb.rows.map(([k, v]) => `<li><span>${esc(k)}</span><b>${esc(v)}</b></li>`).join('')}</ul><p class="hint">Mark it as paid back from Reimbursement in the menu.</p>` })}` : ''}
-    ${f.items.length ? `<h4>Items</h4><ul class="calfacts">${f.items.map((i) => `<li><span>${esc(i.n || 'Item')}${i.q > 1 ? ` × ${i.q}` : ''}</span><b>${esc(fmt(i.amt, t.cur))}</b></li>`).join('')}</ul>` : ''}
+    ${savedItemDetails(t)}
     ${g ? `<h4>Part of a Shared Bill</h4><ul class="calfacts">${billLine('Whole bill', g.total, g, hp)}${g.mine || mineAmt > 0.004 ? billLine('You', mineAmt, g, hp) : ''}${g.people.map((p) => billLine(p.who, p.amt, g, hp)).join('')}</ul>
       <p class="hint">This entry is one share of a single bill. Editing or deleting it changes the whole bill, all ${g.people.length + (g.mine ? 1 : 0)} entries together.</p>` : '<p class="hint">Read only. Tap Edit to change this entry.</p>'}
     ${payBox(db, t)}
