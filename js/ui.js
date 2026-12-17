@@ -49,6 +49,11 @@ export function toast(msg, { undo, ms = 4500 } = {}) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => toastEl.classList.remove('show'), ms);
 }
+// a button that does nothing is the worst failure to report, so an unexpected script error is shown as a short message (network problems stay quiet)
+let lastErr = '';
+const showErr = (m) => { m = String(m || ''); if (!m || m === lastErr || /fetch|network|load failed|abort|ResizeObserver|Script error/i.test(m)) return; lastErr = m; toast(`Something went wrong: ${m}`, { ms: 9000 }); setTimeout(() => { lastErr = ''; }, 3000); };
+window.addEventListener('error', (e) => showErr(e.message));
+window.addEventListener('unhandledrejection', (e) => showErr(e.reason && e.reason.message));
 
 // ---- sheet ----
 const stack = [];

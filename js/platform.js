@@ -53,7 +53,7 @@ export function openPlatform(ex) {
 }
 ACT['plat-open'] = (el) => openPlatform(el.dataset.ex);
 // a button inside the sheet runs the same action as the one on the card, then the sheet gets out of the way
-ACT['plat-do'] = (el) => { const fn = ACT[el.dataset.do]; if (!fn) return; const sh = el.closest('.sheet'); if (sh && sh.querySelector('.platset')) { const x = sh.querySelector('[data-p=done]'); x && x.click(); } fn(el); };
+ACT['plat-do'] = (el) => { const fn = ACT[el.dataset.do]; if (!fn) return; const sh = el.closest('.sheet'); if (sh && sh.querySelector('.platset')) { const x = sh.querySelector('[data-p=done]'); x && x.click(); setTimeout(() => fn(el), 60); return; } fn(el); };   // let the closing settings sheet finish its history step first, so the next sheet is not closed with it
 
 // the way back for accounts hidden from Investments (a platform whose accounts are all hidden has no card, so this list lives on the page itself)
 const hiddenTypes = (db, ex) => ((db.settings || {}).invHiddenTypes || {})[ex] || [];
