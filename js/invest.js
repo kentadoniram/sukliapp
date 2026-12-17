@@ -47,7 +47,7 @@ export { inInvest };
 const val = (db, a, v) => v * (homeFx(db, a.cur) || 0);
 const priced = (db, a) => a.cur === HOME || (homeFx(db, a.cur) || 0) > 0;
 const EXCH = /bybit|bitget|okx|binance|kucoin|mexc|gate\.io|coins\.ph|phantom|metamask|ledger|trust wallet/i;
-const rawEx = (a) => a.exchange || (a.noEx ? '' : (a.name.match(EXCH) || [''])[0] ? (a.name.match(EXCH)[0].replace(/^./, (c) => c.toUpperCase())) : '');   // noEx: the user chose None, so the name is not used to guess a platform
+const rawEx = (a) => a.exchange || (a.noEx ? '' : ((a.name || '').match(EXCH) || [''])[0] ? ((a.name || '').match(EXCH)[0].replace(/^./, (c) => c.toUpperCase())) : '');   // noEx: the user chose None, so the name is not used to guess a platform
 const sqp = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 // One spelling per platform: "binance", "Binance " and "BINANCE" are the same place. The known name wins, then the most used spelling.
 let _canonFor = null, _canon = new Map();
@@ -572,7 +572,7 @@ export function addAsset(pre = {}) {
     wal(); chips();
   }
   f.onsubmit = async (e) => { e.preventDefault(); const exn0 = f.ex.value.trim(), raw = f.coin.value.trim().toUpperCase(), type = f.type.value, market = type === 'crypto' ? '' : f.market.value;
-    let sym = raw.replace(/[^A-Z0-9]/g, ''); if (/^\d/.test(sym)) sym = ((market.match(/^[A-Z]+/) || ['X'])[0].slice(0, 3)) + sym; sym = sym.slice(0, 10);
+    let sym = raw.replace(/[^A-Z0-9]/g, ''); if (/^\d/.test(sym)) sym = ((String(market || '').match(/^[A-Z]+/) || ['X'])[0].slice(0, 3)) + sym; sym = sym.slice(0, 10);
     const amt = parseFloat(String(f.amt.value).replace(/,/g, '')) || 0, paid = parseFloat(String(f.paid.value).replace(/,/g, '')) || 0, price = parseFloat(f.price.value) || 0, quote = f.quote.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '') || 'USD', dec = Math.min(12, Math.max(0, parseInt(f.dec.value, 10) || (type === 'crypto' ? 6 : 4)));
     let exn = canonPlatform(exn0);
     if (!exn || sym.length < 2) { toast('Enter the platform and a ticker.'); return; }

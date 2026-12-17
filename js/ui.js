@@ -51,9 +51,10 @@ export function toast(msg, { undo, ms = 4500 } = {}) {
 }
 // a button that does nothing is the worst failure to report, so an unexpected script error is shown as a short message (network problems stay quiet)
 let lastErr = '';
-const showErr = (m) => { m = String(m || ''); if (!m || m === lastErr || /fetch|network|load failed|abort|ResizeObserver|Script error/i.test(m)) return; lastErr = m; toast(`Something went wrong: ${m}`, { ms: 9000 }); setTimeout(() => { lastErr = ''; }, 3000); };
-window.addEventListener('error', (e) => showErr(e.message));
-window.addEventListener('unhandledrejection', (e) => showErr(e.reason && e.reason.message));
+const where = (err) => { const m = String((err && err.stack) || '').match(/\/(js\/[\w.-]+\.js):(\d+)/); return m ? ` (${m[1]}:${m[2]})` : ''; };   // which file and line, so a report can name the cause
+const showErr = (m, err) => { m = String(m || ''); if (!m || m === lastErr || /fetch|network|load failed|abort|ResizeObserver|Script error/i.test(m)) return; lastErr = m; toast(`Something went wrong: ${m}${where(err)}`, { ms: 12000 }); setTimeout(() => { lastErr = ''; }, 3000); };
+window.addEventListener('error', (e) => showErr(e.message, e.error));
+window.addEventListener('unhandledrejection', (e) => showErr(e.reason && e.reason.message, e.reason));
 
 // ---- sheet ----
 const stack = [];

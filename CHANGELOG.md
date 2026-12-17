@@ -6,6 +6,7 @@ The README keeps only the latest few entries; this file is the full record. Desi
 
 ## What's new in v16
 
+- **16.125:** `js/ui.js` `showErr` appends `(js/file.js:line)` from the error stack; `addAsset` submit uses `String(market || '')`. Test `tests/ui_test_v16_125.py`.
 - **16.124:** `addAsset()` / `addPlatform()` are opened before the calling sheet is closed (`inv-new`, `plat-do`, Trade pickers, entry-menu picker) instead of close + 60 ms timer; `quoteOptions`, `platformChips` and the wallet list tolerate odd saved data (`safe()`). Test `tests/ui_test_v16_124.py`.
 - **16.123:** `plat-do` and the Trade/Investments add-asset pickers open `addAsset` after a 60 ms deferral (same as `inv-new`) so the closing sheet's history step cannot close the new form on a slow phone; `js/ui.js` shows a toast for unexpected script errors and unhandled rejections (network errors ignored). Test `tests/ui_test_v16_123.py` (slow-history simulation, touch taps).
 - **16.122:** `monthSpendable()` returns `income`, `spent`, `net`, `monthLeft` and `carry`; the Spendable sheet gains a This Month's Net Income bridge (actual only, projected income kept separate). `savedItemDetails(t)` in `js/entryview.js` shows the collapsed `details.itemdet` for saved transactions (shop-currency unit prices, quantities, converted amounts, tax and discount rows). Test `tests/ui_test_v16_122.py`.
