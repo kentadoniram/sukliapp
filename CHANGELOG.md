@@ -6,6 +6,7 @@ The README keeps only the latest few entries; this file is the full record. Desi
 
 ## What's new in v16
 
+- **16.127:** `js/errlog.js`: kinds `slow` and `stuck`; the dead-tap detector now covers cards (anything with a pointer cursor) and links; sideways swipes that change nothing are logged (lists that scroll sideways excluded); `longtask` observer; transition/animation start-without-end after 4 s. Test `tests/ui_test_v16_127.py`.
 - **16.126:** New `js/errlog.js` (log in localStorage `sukli-errlog`, 200 entries, 30 days, de-duplicated with a count; kinds script, click, dead, number; `fmt()` reports non-finite numbers; screen scan after each render; dead-tap detector with a 900 ms window) and `js/errlogui.js` (Settings > Help). The `ACT` dispatcher in `js/ui.js` now catches a handler's error, logs it and shows the toast. Test `tests/ui_test_v16_126.py`.
 - **16.125:** `js/ui.js` `showErr` appends `(js/file.js:line)` from the error stack; `addAsset` submit uses `String(market || '')`. Test `tests/ui_test_v16_125.py`.
 - **16.124:** `addAsset()` / `addPlatform()` are opened before the calling sheet is closed (`inv-new`, `plat-do`, Trade pickers, entry-menu picker) instead of close + 60 ms timer; `quoteOptions`, `platformChips` and the wallet list tolerate odd saved data (`safe()`). Test `tests/ui_test_v16_124.py`.
