@@ -1,4 +1,5 @@
 import { button, textField } from './components.js';
+import { logError, where, noHandler } from './errlog.js';
 // Small UI helpers: escaping, icons, toast, bottom sheet, action registry.
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -30,7 +31,10 @@ document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-act]');
   if (!el) return;
   const fn = ACT[el.dataset.act];
-  if (fn) { e.preventDefault(); fn(el, e); }
+  if (!fn) { noHandler.add(el.dataset.act); return; }
+  e.preventDefault();
+  const fail = (err) => { logError('click', `${el.dataset.act}: ${(err && err.message) || err}`, { at: where(err) }); showErr((err && err.message) || err, err, true); };
+  try { const r = fn(el, e); if (r && typeof r.catch === 'function') r.catch(fail); } catch (err) { fail(err); }
 });
 
 // ---- toast ----
@@ -51,8 +55,12 @@ export function toast(msg, { undo, ms = 4500 } = {}) {
 }
 // a button that does nothing is the worst failure to report, so an unexpected script error is shown as a short message (network problems stay quiet)
 let lastErr = '';
-const where = (err) => { const m = String((err && err.stack) || '').match(/\/(js\/[\w.-]+\.js):(\d+)/); return m ? ` (${m[1]}:${m[2]})` : ''; };   // which file and line, so a report can name the cause
-const showErr = (m, err) => { m = String(m || ''); if (!m || m === lastErr || /fetch|network|load failed|abort|ResizeObserver|Script error/i.test(m)) return; lastErr = m; toast(`Something went wrong: ${m}${where(err)}`, { ms: 12000 }); setTimeout(() => { lastErr = ''; }, 3000); };
+const QUIET = /fetch|network|load failed|abort|ResizeObserver|Script error/i;   // connection trouble and browser noise are not bugs to report
+function showErr(m, err, fromClick) {
+  m = String(m || ''); if (!m || QUIET.test(m)) return;
+  if (!fromClick) logError('script', m, { at: where(err) });
+  if (m === lastErr) return; lastErr = m; toast(`Something went wrong: ${m}${where(err) ? ` (${where(err)})` : ''}. It is saved in Settings > Help > Error Log.`, { ms: 12000 }); setTimeout(() => { lastErr = ''; }, 3000);
+}
 window.addEventListener('error', (e) => showErr(e.message, e.error));
 window.addEventListener('unhandledrejection', (e) => showErr(e.reason && e.reason.message, e.reason));
 

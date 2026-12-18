@@ -3,6 +3,7 @@
 
 import { iconSvg, ICONS } from './caticons.js';
 import { DAY_MS } from './time.js';
+import { badNumber } from './errlog.js';
 import { BADGE_COLORS } from './palette.js';
 import { GICONS, gsvg, guessGroupG } from './pictures.js';
 
@@ -93,6 +94,7 @@ export function tinyText(abs, sig = 4) {
   return zeros >= 4 ? `0.0${subNum(zeros - 1)}${digits}` : `0.${'0'.repeat(zeros)}${digits}`;
 }
 export function fmt(n, cur = BASE, opts = {}) {
+  badNumber(n, cur);
   const c = CUR[cur] || { sym: cur + ' ', dec: 2 };
   const hide = priv.on && !opts.force;
   if (hide && priv.style !== 'blur') return c.sym + '•••••';

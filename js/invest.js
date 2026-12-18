@@ -47,7 +47,7 @@ export { inInvest };
 const val = (db, a, v) => v * (homeFx(db, a.cur) || 0);
 const priced = (db, a) => a.cur === HOME || (homeFx(db, a.cur) || 0) > 0;
 const EXCH = /bybit|bitget|okx|binance|kucoin|mexc|gate\.io|coins\.ph|phantom|metamask|ledger|trust wallet/i;
-const rawEx = (a) => a.exchange || (a.noEx ? '' : ((a.name || '').match(EXCH) || [''])[0] ? ((a.name || '').match(EXCH)[0].replace(/^./, (c) => c.toUpperCase())) : '');   // noEx: the user chose None, so the name is not used to guess a platform
+const rawEx = (a) => a.exchange || (a.noEx ? '' : (a.name.match(EXCH) || [''])[0] ? (a.name.match(EXCH)[0].replace(/^./, (c) => c.toUpperCase())) : '');   // noEx: the user chose None, so the name is not used to guess a platform
 const sqp = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 // One spelling per platform: "binance", "Binance " and "BINANCE" are the same place. The known name wins, then the most used spelling.
 let _canonFor = null, _canon = new Map();
@@ -504,7 +504,7 @@ ACT['inv-price'] = async (el) => {
 };
 // every currency and coin for the Price currency list: the usual ones first, then what you already use, then the rest
 function quoteOptions(sel) {
-  const db = get(), used = new Set([...db.accounts.filter((a) => !a.deleted).map((a) => a.cur), ...Object.values(db.settings.tickers || {}).map((t) => t && t.quote).filter(Boolean)]);
+  const db = get(), used = new Set([...db.accounts.filter((a) => !a.deleted).map((a) => a.cur), ...Object.values(db.settings.tickers || {}).map((t) => t.quote).filter(Boolean)]);
   const common = [...new Set(['USD', 'USDT', 'JPY', 'KRW', 'PHP', 'EUR', 'HKD', HOME])], mine = [...used].filter((c) => !common.includes(c) && !(db.settings.tickers || {})[c]).sort();
   const rest = allCurrencies().filter((c) => !common.includes(c) && !mine.includes(c));
   const o = (c) => `<option value="${esc(c)}" ${c === sel ? 'selected' : ''}>${esc(c)} · ${esc(curName(c))}</option>`;
@@ -525,16 +525,14 @@ export async function addPlatform() {
 ACT['inv-newplat'] = () => addPlatform();
 ACT['inv-platdel'] = async (el) => { const ex = el.dataset.ex; if (!(await confirmDialog(`Remove ${ex} from your platforms? It has no assets.`, 'Remove', true))) return;
   commit((d) => { d.settings.platforms = (d.settings.platforms || []).filter((p) => canonPlatform(p).toLowerCase() !== ex.toLowerCase()); }); };
-// the lists in this form (platform chips, currencies) are helpers: odd saved data in one of them must never stop the form from opening
-const safe = (fn, fallback = '') => { try { return fn(); } catch (e) { return fallback; } };
 export function addAsset(pre = {}) {
   const typeOpts = Object.entries(ASSET_TYPES).map(([k, l]) => `<option value="${k}" ${(pre.type || 'crypto') === k ? 'selected' : ''}>${l}</option>`).join('');
   const s = sheet(`<form id="ic">
     <h4 class="subh">Where</h4>
     ${selectField({ label: 'Asset type', name: 'type', aria: null, optionsHtml: typeOpts })}
     ${textField({ label: 'Platform or broker', name: 'ex', value: pre.platform || '', placeholder: 'Pick one below or type your own', attr: { 'required': true } })}
-    ${safe(platformChips)}
-    ${selectField({ label: 'Trading Account Inside the Platform', lid: 'walf', hidden: true, name: 'wallet', aria: null, optionsHtml: [...new Set([...WALLETS, ...Object.values(get().settings.acctTypes || {}).flat(), ...get().accounts.map((x) => x && x.wallet).filter(Boolean)])].map((w) => `<option ${(pre.wallet || 'Spot') === w ? 'selected' : ''}>${esc(w)}</option>`).join(''), after: '<small class="muted" id="wal-h"></small>' })}
+    ${platformChips()}
+    ${selectField({ label: 'Trading Account Inside the Platform', lid: 'walf', hidden: true, name: 'wallet', aria: null, optionsHtml: [...new Set([...WALLETS, ...Object.values(get().settings.acctTypes || {}).flat(), ...get().accounts.map((x) => x.wallet).filter(Boolean)])].map((w) => `<option ${(pre.wallet || 'Spot') === w ? 'selected' : ''}>${esc(w)}</option>`).join(''), after: '<small class="muted" id="wal-h"></small>' })}
     <p class="hint" id="allacc">Added to every trading account of this platform, each with its own balance. What you hold now goes into Spot.</p>
     <h4 class="subh">Asset</h4>
     <div id="tkchips"></div>
@@ -543,7 +541,7 @@ export function addAsset(pre = {}) {
     <p class="hint" id="tk-note" hidden></p>
     ${selectField({ label: 'Market (for shares and ETFs)', lid: 'mk', name: 'market', aria: null, optionsHtml: `<option value="">None</option>${MARKETS.map((m) => `<option>${m}</option>`).join('')}` })}
     <h4 class="subh">Price</h4>
-    <div class="two">${selectField({ label: 'Price Currency', tip: tipBtn('pricecur'), name: 'quote', aria: null, optionsHtml: safe(() => quoteOptions(pre.quote || 'USDT'), '<option>USDT</option><option>USD</option><option>JPY</option>') })}
+    <div class="two">${selectField({ label: 'Price Currency', tip: tipBtn('pricecur'), name: 'quote', aria: null, optionsHtml: quoteOptions(pre.quote || 'USDT') })}
       ${textField({ label: 'Price (Optional)', name: 'price', inputmode: 'decimal', placeholder: 'e.g. 740' })}</div>
     ${textField({ label: 'Live Price ID (CoinGecko, Optional)', lid: 'cgf', tip: tipBtn('livepriceid'), name: 'cg', placeholder: 'e.g. bitget-token', attr: { autocapitalize: 'off' }, after: '<small class="muted" id="cg-h">Looks the price up online on its own. Suggested from the ticker. Leave empty to set prices yourself.</small>' })}
     <h4 class="subh">What you hold</h4>
@@ -572,7 +570,7 @@ export function addAsset(pre = {}) {
     wal(); chips();
   }
   f.onsubmit = async (e) => { e.preventDefault(); const exn0 = f.ex.value.trim(), raw = f.coin.value.trim().toUpperCase(), type = f.type.value, market = type === 'crypto' ? '' : f.market.value;
-    let sym = raw.replace(/[^A-Z0-9]/g, ''); if (/^\d/.test(sym)) sym = ((String(market || '').match(/^[A-Z]+/) || ['X'])[0].slice(0, 3)) + sym; sym = sym.slice(0, 10);
+    let sym = raw.replace(/[^A-Z0-9]/g, ''); if (/^\d/.test(sym)) sym = ((market.match(/^[A-Z]+/) || ['X'])[0].slice(0, 3)) + sym; sym = sym.slice(0, 10);
     const amt = parseFloat(String(f.amt.value).replace(/,/g, '')) || 0, paid = parseFloat(String(f.paid.value).replace(/,/g, '')) || 0, price = parseFloat(f.price.value) || 0, quote = f.quote.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '') || 'USD', dec = Math.min(12, Math.max(0, parseInt(f.dec.value, 10) || (type === 'crypto' ? 6 : 4)));
     let exn = canonPlatform(exn0);
     if (!exn || sym.length < 2) { toast('Enter the platform and a ticker.'); return; }
@@ -611,8 +609,8 @@ ACT['inv-new'] = (el) => {
   const ex = (el && el.dataset && el.dataset.ex) || '';   // opened from a platform page: its name goes into the new asset
   const s = sheet(`<div class="btnrow col">${button({ label: 'Add an asset: crypto, stock, ETF, bond…', kind: 'primary', cls: 'wide', attr: { 'data-k': 'coin' } })}${button({ label: 'Add a platform or broker (no asset yet)', kind: 'ghost', cls: 'wide', attr: { 'data-k': 'plat' } })}${button({ label: 'Add MP2 or another product (an account)', kind: 'ghost', cls: 'wide', attr: { 'data-k': 'acct' } })}</div>
     <p class="hint">Assets have a ticker and a platform. MP2 and similar are plain accounts shown in Investments.</p>`, { title: 'Add to Investments' });
-  s.el.querySelector('[data-k=coin]').onclick = () => { addAsset({ platform: ex }); s.close(); };   // the new form opens first and the menu goes after it, so no history step is ever in flight while a form is being opened   // let the closing sheet finish its history step first, so the new one is not closed with it
-  s.el.querySelector('[data-k=plat]').onclick = () => { addPlatform(); s.close(); };
+  s.el.querySelector('[data-k=coin]').onclick = () => { s.close(); setTimeout(() => addAsset({ platform: ex }), 60); };   // let the closing sheet finish its history step first, so the new one is not closed with it
+  s.el.querySelector('[data-k=plat]').onclick = () => { s.close(); setTimeout(() => addPlatform(), 60); };
   s.el.querySelector('[data-k=acct]').onclick = () => { s.close(); openAccount(null, { type: 'invest', invtab: true }); };
 };
 
@@ -893,7 +891,7 @@ export function invEntryMenu({ id = '', ex = '' } = {}) {
   const opts = items.map((x) => `<option value="${x.id}" ${a0 && a0.id === x.id ? 'selected' : ''}>${esc(accLabel(x))}</option>`).join('');
   const s = sheet(`${a0 || plat0 ? '' : `${selectField({ label: 'Which account is it for?', name: 'acc', aria: null, optionsHtml: `<option value="">Not sure yet, choose later</option>${opts}` })}`}
     <div class="invopts">${[['trade', 'Trade', 'Buy, sell or convert; the fee is saved with it'], ['futures', 'Futures', 'Open or close a long or short; profit or loss is booked when you close'], ['spotpnl', 'Spot Profit / Loss', 'Trade a lot? Type your profit or loss for a period instead of every trade'], ['internal', 'Internal Transfer', 'Between wallets of the same platform (Spot, Earn, Futures, Margin). Free, no fee'], ['transfer', 'Transfer/Move', 'Between different platforms or accounts (Binance to Bybit, bank to exchange)'], ['expense', 'Expense', 'Buy goods, cashback, other costs'], ['income', 'Income', 'Yield, dividend, reward, or other income']].map(([k, l, h]) => `${button({ html: `<b>${l}</b><small>${h}</small>`, kind: 'plain', cls: `invopt ${k === 'trade' ? 'main' : ''}`, attr: { 'data-k': k } })}`).join('')}</div>`, { title: plat0 ? `Record activity on ${plat0}` : 'What do you want to record?' });
-  pickAll(s.el, { acc: { title: 'Account', addLabel: 'Add a new asset', onAdd: () => { addAsset({ onDone: (nid) => invEntryMenu({ id: nid }) }); s.close(); } } });
+  pickAll(s.el, { acc: { title: 'Account', addLabel: 'Add a new asset', onAdd: () => { s.close(); setTimeout(() => addAsset({ onDone: (nid) => invEntryMenu({ id: nid }) }), 60); } } });
   s.el.querySelectorAll('[data-k]').forEach((b) => { b.onclick = async () => { const k = b.dataset.k, sel = s.el.querySelector('select[name=acc]'), pick = sel ? sel.value : '';
     const a = a0 || db.accounts.find((x) => x.id === pick), plat = plat0 || (a ? exchangeOf(a) : '');
     const onPlat = db.accounts.filter((x) => !x.deleted && !x.archived && inInvest(x) && plat && exchangeOf(x) === plat), first = a || onPlat.find((x) => x.cur === 'USDT' && walletOf(x) === 'Spot') || onPlat.find((x) => x.cur === 'USDT') || onPlat[0]; s.close();   // USDT first on that platform
