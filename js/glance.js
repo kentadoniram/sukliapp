@@ -11,6 +11,7 @@ import { budgetStatus } from './budgetsetup.js';
 import { goalStats } from './savings.js';
 import { cardBilling, accountHistory } from './finance.js';
 import { worthInsights } from './worth.js';
+import { barsChart, paceChart, compareChart, progressChart, monthName } from './glancecharts.js';
 
 export const TOPICS = { spending: 'Spending', bills: 'Bills and cards', invest: 'Investments', goals: 'Budgets and goals', trends: 'Trends' };
 const TOPIC_ICON = { spending: 'pie', bills: 'calendar', invest: 'chart', goals: 'goal', trends: 'flow' };
@@ -24,15 +25,6 @@ const ord = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd
 const niceDate = (iso) => new Date(dayN(iso) * DAY_MS).toLocaleDateString('en', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 const mk = (o) => ({ tone: 'note', urgency: 0.2, weight: 1, chart: null, go: '', goLabel: '', sub: '', ...o });
 
-// ---------- tiny charts: plain SVG that follows the theme ----------
-const W = 280, H = 56;
-const barsSvg = (vals, { hi = -1 } = {}) => { const mx = Math.max(...vals.map(Math.abs), 1), n = vals.length, bw = W / n, neg = vals.some((v) => v < 0), base = neg ? H / 2 : H - 2;
-  return `<svg class="gchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Chart">${neg ? `<line x1="0" x2="${W}" y1="${base}" y2="${base}" class="gaxis"/>` : ''}${vals.map((v, i) => { const h = Math.max(1.5, Math.abs(v) / mx * (neg ? H / 2 - 3 : H - 6)); return `<rect x="${(i * bw + 1).toFixed(1)}" y="${(v < 0 ? base : base - h).toFixed(1)}" width="${Math.max(1, bw - 2).toFixed(1)}" height="${h.toFixed(1)}" rx="1.5" class="${i === hi ? 'gbar hi' : 'gbar'}${v < 0 ? ' neg' : ''}"/>`; }).join('')}</svg>`; };
-const linesSvg = (a, b, dim) => { const mx = Math.max(...a, ...b, 1), x = (i) => (i / Math.max(1, dim - 1)) * (W - 4) + 2, y = (v) => H - 3 - (v / mx) * (H - 8);
-  const path = (arr) => arr.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join('');
-  return `<svg class="gchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="This month against your usual line"><path d="${path(b)}" class="gline usual"/><path d="${path(a)}" class="gline now"/></svg>`; };
-const progressSvg = (p) => `<svg class="gchart slim" viewBox="0 0 ${W} 14" role="img" aria-label="${Math.round(p)} percent"><rect x="0" y="3" width="${W}" height="8" rx="4" class="gtrack"/><rect x="0" y="3" width="${Math.max(6, Math.min(W, W * p / 100)).toFixed(1)}" height="8" rx="4" class="${p >= 100 ? 'gfill over' : p >= 80 ? 'gfill warn' : 'gfill'}"/></svg>`;
-const twoBars = (usual, now) => barsSvg([usual, now], { hi: 1 });
 
 // ---------- the finders ----------
 function avg30(db, today) {
@@ -40,7 +32,7 @@ function avg30(db, today) {
   if (cur.length < 10) return null; const tot = sum(cur.map((p) => p.v)), avg = tot / 30, ptot = sum(pre.map((p) => p.v));
   const days = Array.from({ length: 30 }, (_, i) => 0); for (const p of cur) days[dayN(p.t.date.slice(0, 10)) - dayN(from)] += p.v;
   const ch = pre.length >= 10 && ptot > 0 ? (tot - ptot) / ptot : null;
-  return mk({ id: 'avg30', topic: 'spending', headline: `You are averaging ${money(avg)} a day over the last 30 days.`, sub: ch != null && Math.abs(ch) >= 0.05 ? `That is ${pct(ch)} ${ch > 0 ? 'more' : 'less'} than the 30 days before (${money(ptot / 30)} a day).` : `About the same as the 30 days before.`, chart: barsSvg(days, { hi: 29 }), go: '#/spend', goLabel: 'See where it goes', urgency: ch != null && ch > 0.15 ? 0.5 : 0.2 });
+  return mk({ id: 'avg30', topic: 'spending', headline: `You are averaging ${money(avg)} a day over the last 30 days.`, sub: ch != null && Math.abs(ch) >= 0.05 ? `That is ${pct(ch)} ${ch > 0 ? 'more' : 'less'} than the 30 days before (${money(ptot / 30)} a day).` : `About the same as the 30 days before.`, chart: barsChart(days, { from: '30 days ago', to: 'Today', key: ['Today', money(days[29])], ref: avg, refLabel: 'Daily average', label: `Spending per day over the last 30 days, average ${money(avg)}` }), go: '#/spend', goLabel: 'See where it goes', urgency: ch != null && ch > 0.15 ? 0.5 : 0.2 });
 }
 function cardDue(db, today) {
   const bal = balances(db), out = [];
@@ -65,30 +57,30 @@ function netExtreme(db, today) {
   const ym = today.slice(0, 7), rows = []; for (let i = 12; i >= 1; i--) { const m = shiftMonth(ym, -i), e = totals(db, m).total, n = totals(db, m, 'income').total; if (e || n) rows.push({ m, net: n - e }); }
   if (rows.length < 6) return null; const last = rows[rows.length - 1], nets = rows.map((r) => r.net), lo = Math.min(...nets), hi = Math.max(...nets);
   const low = last.net === lo, high = last.net === hi && last.net > 0; if (!low && !high) return null;
-  return mk({ id: 'net:' + (low ? 'low' : 'high') + ':' + last.m, topic: 'trends', tone: low ? 'warn' : 'good', urgency: 0.55, weight: 1.5, headline: `Last month's net (${money(last.net)}) was the ${low ? 'lowest' : 'highest'} of the last ${rows.length} months.`, sub: `Net is what came in minus what went out. The ${low ? 'highest' : 'lowest'} was ${money(low ? hi : lo)}.`, chart: barsSvg(nets, { hi: nets.length - 1 }), go: '#/cashflow', goLabel: 'See cash flow' });
+  return mk({ id: 'net:' + (low ? 'low' : 'high') + ':' + last.m, topic: 'trends', tone: low ? 'warn' : 'good', urgency: 0.55, weight: 1.5, headline: `Last month's net (${money(last.net)}) was the ${low ? 'lowest' : 'highest'} of the last ${rows.length} months.`, sub: `Net is what came in minus what went out. The ${low ? 'highest' : 'lowest'} was ${money(low ? hi : lo)}.`, chart: barsChart(nets, { from: monthName(rows[0].m), to: monthName(last.m), key: ['Last month', money(last.net)], label: `Net by month; last month ${money(last.net)}` }), go: '#/cashflow', goLabel: 'See cash flow' });
 }
 function paceLine(db, today) {
   const ym = today.slice(0, 7), p = pace(db, ym); if (!p.live || p.day < 5 || !(p.usual > 0) || p.cur.length < p.day || monthParts(db, ym).filter((x) => x.kind === 'expense').length < 3) return null;
   const exp = p.usual / p.dim * p.day, diff = (p.spent - exp) / exp; if (Math.abs(diff) < 0.08) return null; const above = diff > 0;
   return mk({ id: 'pace:' + (above ? 'above' : 'below') + ':' + ym, topic: 'spending', tone: above ? 'warn' : 'good', urgency: above ? 0.6 : 0.3, weight: 1.5, headline: `You are ${above ? 'above' : 'below'} your usual line this month: ${money(p.spent)} so far, against ${money(exp)} by this day.`, sub: above ? `At this pace the month ends near ${money(p.projected)}; your usual month is ${money(p.usual)}.` : `If it holds, the month ends near ${money(p.projected)} against a usual ${money(p.usual)}.`,
-    chart: linesSvg(p.cur.slice(0, p.day), Array.from({ length: p.dim }, (_, i) => p.usual / p.dim * (i + 1)), p.dim), go: '#/home', goLabel: 'See the pace chart' });
+    chart: paceChart(p.cur.slice(0, p.day), Array.from({ length: p.dim }, (_, i) => p.usual / p.dim * (i + 1)), p.dim, { nowLabel: money(p.spent), usualLabel: money(exp), label: `Spending so far ${money(p.spent)} against ${money(exp)} usual by this day` }), go: '#/home', goLabel: 'See the pace chart' });
 }
 function groupMove(db, today) {
   const ym = today.slice(0, 7), d = +today.slice(8, 10); if (d < 7) return null; const upto = (m) => { const by = new Map(); for (const p of monthParts(db, m)) if (p.kind === 'expense' && +p.t.date.slice(8, 10) <= d) by.set(p.group, (by.get(p.group) || 0) + p.v); return by; };
   const cur = upto(ym), bases = [1, 2, 3].map((i) => upto(shiftMonth(ym, -i))).filter((b) => b.size), tot = sum([...cur.values()]); if (bases.length < 2) return null; let best = null;
   for (const [g, v] of cur) { if (/^(others?|uncategori[sz]ed|adjustments?)$/i.test(g)) continue; const base = sum(bases.map((b) => b.get(g) || 0)) / bases.length; if (base < 1 || Math.abs(v - base) < tot * 0.03) continue; const ch = (v - base) / base; if (Math.abs(ch) >= 0.15 && (!best || Math.abs(v - base) > Math.abs(best.v - best.base))) best = { g, v, base, ch }; }
   if (!best) return null; const up = best.ch > 0;
-  return mk({ id: 'group:' + best.g + ':' + (up ? 'up' : 'down') + ':' + ym, topic: 'spending', tone: up ? 'warn' : 'good', urgency: up ? 0.55 : 0.3, weight: 1.5, headline: `${best.g} is ${up ? 'up' : 'down'} ${pct(best.ch)} so far this month.`, sub: `${money(best.v)} by day ${d}, against ${money(best.base)} by the same day in the last ${bases.length} months.`, chart: twoBars(best.base, best.v), go: '#/spend', goLabel: 'See spending by group' });
+  return mk({ id: 'group:' + best.g + ':' + (up ? 'up' : 'down') + ':' + ym, topic: 'spending', tone: up ? 'warn' : 'good', urgency: up ? 0.55 : 0.3, weight: 1.5, headline: `${best.g} is ${up ? 'up' : 'down'} ${pct(best.ch)} so far this month.`, sub: `${money(best.v)} by day ${d}, against ${money(best.base)} by the same day in the last ${bases.length} months.`, chart: compareChart([{ name: `Usual by day ${d}`, v: best.base }, { name: `This month`, v: best.v, hi: true }], { label: `${best.g}: ${money(best.v)} against ${money(best.base)}` }), go: '#/spend', goLabel: 'See spending by group' });
 }
 function budgetNear(db, today) {
   const ym = today.slice(0, 7), s = budgetStatus(db, ym).filter((x) => x.pct >= 75).sort((a, b) => b.pct - a.pct)[0]; if (!s) return null;
   const dim = new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7), 0)).getUTCDate(), left = dim - +today.slice(8, 10), over = s.spent - s.budget > 0.005;
-  return mk({ id: 'budget:' + s.key + ':' + ym + ':' + (over ? 'over' : 'near'), topic: 'goals', tone: over ? 'warn' : 'note', urgency: over ? 0.9 : 0.6 + (s.pct - 75) / 100, weight: 2, headline: over ? `${s.label} is over its budget: ${money(s.spent)} of ${money(s.budget)}.` : `${s.label} has used ${Math.round(s.pct)}% of its budget with ${left} day${left === 1 ? '' : 's'} left.`, sub: over ? `That is ${money(s.spent - s.budget)} over.` : `${money(s.budget - s.spent)} left of ${money(s.budget)}.`, chart: progressSvg(Math.min(100, s.pct)), go: '#/budget', goLabel: 'Open budgets' });
+  return mk({ id: 'budget:' + s.key + ':' + ym + ':' + (over ? 'over' : 'near'), topic: 'goals', tone: over ? 'warn' : 'note', urgency: over ? 0.9 : 0.6 + (s.pct - 75) / 100, weight: 2, headline: over ? `${s.label} is over its budget: ${money(s.spent)} of ${money(s.budget)}.` : `${s.label} has used ${Math.round(s.pct)}% of its budget with ${left} day${left === 1 ? '' : 's'} left.`, sub: over ? `That is ${money(s.spent - s.budget)} over.` : `${money(s.budget - s.spent)} left of ${money(s.budget)}.`, chart: progressChart(s.pct, { left: money(s.spent), right: `of ${money(s.budget)}`, label: `${s.label} ${Math.round(s.pct)} percent of budget` }), go: '#/budget', goLabel: 'Open budgets' });
 }
 function goalNear(db, today) {
   let best = null; for (const g of live(db.goals || [])) { if (g.reachedAck || !(g.target > 0)) continue; const s = goalStats(db, g, today); if (s.reached || s.pct < 10) continue; if (!best || s.pct > best.s.pct) best = { g, s }; }
   if (!best) return null; const { g, s } = best, eta = s.eta ? niceDate(isoOf(s.eta)) : null;
-  return mk({ id: 'goal:' + g.id + ':' + Math.floor(s.pct / 10), topic: 'goals', tone: 'good', urgency: 0.35 + s.pct / 300, weight: 1, headline: `“${g.name}” is ${Math.round(s.pct)}% funded.`, sub: eta ? `At your pace so far it is reached around ${eta}${g.due ? ` (your date: ${niceDate(g.due)})` : ''}.` : `${fmt(s.left * s.rate, HOME, { round: true })} to go.`, chart: progressSvg(s.pct), go: '#/savings', goLabel: 'Open goals' });
+  return mk({ id: 'goal:' + g.id + ':' + Math.floor(s.pct / 10), topic: 'goals', tone: 'good', urgency: 0.35 + s.pct / 300, weight: 1, headline: `“${g.name}” is ${Math.round(s.pct)}% funded.`, sub: eta ? `At your pace so far it is reached around ${eta}${g.due ? ` (your date: ${niceDate(g.due)})` : ''}.` : `${fmt(s.left * s.rate, HOME, { round: true })} to go.`, chart: progressChart(s.pct, { left: fmt(Math.max(0, g.target - s.left) * s.rate, HOME, { round: true }), right: `of ${fmt(g.target * s.rate, HOME, { round: true })}`, label: `${g.name} ${Math.round(s.pct)} percent funded` }), go: '#/savings', goLabel: 'Open goals' });
 }
 function bigWeek(db, today) {
   const w = partsBetween(db, isoOf(dayN(today) - 6), today).filter((p) => p.kind === 'expense'); if (w.length < 5) return null; const top = [...w].sort((a, b) => b.v - a.v)[0], tot = sum(w.map((p) => p.v));

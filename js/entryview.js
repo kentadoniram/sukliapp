@@ -44,7 +44,11 @@ export function entryFacts(db, t) {
   if (t.paidFor) add('Shared bill', `whole bill ${fmt(t.paidFor.total, t.cur)}${t.paidFor.who ? ' · paid for ' + t.paidFor.who : ''}`);
   // a flagged expense shows its reimbursement details in their own box (see reimbBox), not as one line here
   if (t.reimbBack) add('Reimbursement', 'money paid back for an expense');
-  if (t.cashback) add('Cashback', 'yes (its own income entry)');
+  if (t.cashback && typeof t.cashback === 'object') { const v = +t.cashback.v || 0, am = t.cashback.mode === 'pct' ? t.amount * v / 100 : v; add('Cashback', `${fmt(Math.min(am, t.amount), t.cur)}${t.cashback.mode === 'pct' ? ` (${v}% of ${fmt(t.amount, t.cur)})` : ' (fixed amount)'} · saved as its own income entry`); }
+  else if (t.cashback) add('Cashback', 'yes (its own income entry)');
+  { const g = (db.goals || []).find((x) => x.id === t.goalId && !x.deleted); if (g) add('Goal', g.name); }
+  if (t.fee > 0 && t.feeCat) { const fc = (db.categories || []).find((c) => c.id === t.feeCat); if (fc) add('Fee category', fc.name); }
+  if (t.createdAt > 1) add('Added', new Date(t.createdAt).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }));
   if (t.flag === 'review') add('Needs a check', 'yes');
   add('Notes', t.notes);
   return { rows, reimb: t.reimb ? reimbRows(db, t) : null, items: (t.items || []).filter((i) => i.n || i.amt), counts: t.counts || [] };
@@ -65,15 +69,17 @@ export function transferBalances(db, t) {
   return `<h4>Balances</h4><ul class="calfacts">${side('From', t.acct)}${side('To', t.toAcct)}</ul><p class="hint">Before and after this transfer. They update by themselves when an earlier entry changes.</p>`;
 }
 // the items of a saved entry, closed until opened: name, price of one, quantity, the shop price and its currency, and the amount in the currency it was paid in
-export function savedItemDetails(t) {
+export function savedItemDetails(t, db = get()) {
   const list = (t.items || []).filter((i) => i && (i.n || i.amt)), goods = list.filter((i) => !i.tax && !i.wd), extra = list.filter((i) => i.tax || i.wd);
   if (!list.length) return '';
   const shop = t.orig && t.orig.cur && t.orig.cur !== t.cur ? t.orig.cur : '';
   const row = (i) => {
     const q = (i.so && i.so.q) || i.q || 1, u = i.so ? i.so.u : i.u != null ? i.u : q > 0 ? i.amt / q : i.amt, ucur = i.so && shop ? shop : t.cur;
-    return `<div class="idrow"><span class="idn">${esc(i.n || 'Item')}</span><span class="idp">${esc(fmt(u, ucur))}</span><span class="idq">× ${q}</span><span class="idc">${esc(ucur)}</span><b class="idv">${esc(fmt(i.amt, t.cur))}</b></div>`;
+    const dm = i.so ? i.so.dm : i.dm, dv = i.so ? i.so.dv : i.dv, tp = i.so ? i.so.tp : i.tp, cat = (db.categories || []).find((c) => c.id === i.cat);
+    const sub = [cat ? cat.name : '', dm && dv > 0 ? `discount ${dm === 'pct' ? `${dv}%` : fmt(dv, i.so && shop ? shop : t.cur)}` : '', tp > 0 ? `tax ${tp}%` : ''].filter(Boolean).join(' · ');
+    return `<div class="idrow"><span class="idn">${esc(i.n || 'Item')}${sub ? `<small class="idsub">${esc(sub)}</small>` : ''}</span><span class="idp">${esc(fmt(u, ucur))}</span><span class="idq">× ${q}</span><span class="idc">${esc(ucur)}</span><b class="idv">${esc(fmt(i.amt, t.cur))}</b></div>`;
   };
-  const note = (i) => `<div class="idrow"><span class="idn">${i.wd ? 'Discount' : 'Tax'}${i.n && !/^(tax|discount)$/i.test(i.n) ? ` · ${esc(i.n)}` : ''}</span><span class="idp"></span><span class="idq"></span><span class="idc">${esc(t.cur)}</span><b class="idv">${i.wd ? '−' : ''}${esc(fmt(Math.abs(i.amt), t.cur))}</b></div>`;
+  const note = (i) => `<div class="idrow"><span class="idn">${i.wd ? 'Discount' : 'Tax'}${i.n && !/^(tax|discount)$/i.test(i.n) ? ` · ${esc(i.n)}` : ''}${(i.wd ? i.dm : i.tm) ? `<small class="idsub">${(i.wd ? i.dm : i.tm) === 'pct' ? `${i.wd ? i.dv : i.tv}%` : 'fixed amount'}${i.pi ? ' · plus tax set on single items' : ''}</small>` : ''}</span><span class="idp"></span><span class="idq"></span><span class="idc">${esc(t.cur)}</span><b class="idv">${i.wd ? '−' : ''}${esc(fmt(Math.abs(i.amt), t.cur))}</b></div>`;
   const head = `<div class="idrow idhead"><span class="idn">Item</span><span class="idp">Price</span><span class="idq">Qty</span><span class="idc">Cur.</span><span class="idv">${esc(shop ? `In ${t.cur}` : 'Amount')}</span></div>`;
   return `<details class="itemdet"><summary>Item details (${goods.length})</summary><div class="idlist">${head}${goods.map(row).join('')}${extra.map(note).join('')}${shop ? `<p class="hint">Shop price: ${esc(fmt(t.orig.amt, shop))} · paid ${esc(fmt(t.amount, t.cur))}</p>` : ''}</div></details>`;
 }

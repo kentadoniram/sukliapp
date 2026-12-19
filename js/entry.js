@@ -1,4 +1,5 @@
 // The add / edit sheet, the category picker and the "add many at once" sheet.
+import { usualExtras, habitText } from './extrahints.js';
 import { allocateProportional } from './basics.js';
 import { TAX_PCT } from './taxrates.js';
 import { addCfg, KIND_META } from './addset.js';
@@ -1012,9 +1013,22 @@ export function openEntry(opts = {}) {
       if (b && b.kind === 'basket' && !hasItems) html = `${button({ html: `${ic('split')} Looks like ${b.items.length} items (${esc(b.items.slice(0, 3).join(', '))}${b.items.length > 3 ? '...' : ''}). List them separately`, kind: 'chip', e: 'smart', attr: { 'data-v': 'basket' } })}`;
       else if (b && b.kind === 'shop' && !f.showItems) html = `${button({ html: `${ic('split')} Add what you bought at ${esc(f.name.trim())} (optional)`, kind: 'chip', e: 'smart', attr: { 'data-v': 'shop' } })}`;
     }
+    // what this purchase usually comes with (cashback, tax, discount): one tap adds it
+    if (f.kind === 'expense' && !existing) {
+      const x = usualExtras(get(), f.name), cur = (acctOf(f.acct) || {}).cur || HOME, m = (n) => fmt(n, cur), chip = (w, v) => button({ html: `${ic('spark')} ${esc(habitText(w, v, m))}. Add it`, kind: 'chip', e: 'smart', attr: { 'data-v': `x-${w}` } });
+      if (x.cb && !f.cb.on) html += chip('cb', x.cb);
+      if (x.tax && f.showItems && !f.tax.on) html += chip('tax', x.tax);
+      if (x.wd && f.showItems && !f.wd.on) html += chip('wd', x.wd);
+    }
     el.innerHTML = html ? `<div class="chips">${html}</div>` : '';
   }
   function smartAct(v) {
+    if (v === 'x-cb' || v === 'x-tax' || v === 'x-wd') {
+      const x = usualExtras(get(), f.name)[v.slice(2)]; if (!x) return;
+      if (v === 'x-cb') { f.cb = { on: true, mode: x.mode, v: String(x.v) }; f.cbOpen = false; renderCb(); }
+      else { f[v.slice(2)] = { on: true, mode: x.mode, v: String(x.v) }; renderItems(); }
+      renderSmart(); return;
+    }
     if (v === 'mix') { const bk = f.kind === 'transfer' ? f.toAcct : f.acct, pe = f.kind === 'transfer' ? f.acct : ''; s.close(); openMixed({ acct: bk, who: acctOf(pe) && isOwed(acctOf(pe)) ? pe : '', amount: num(f.amount) || '' }); return; }
     if (v === 'basket' || v === 'shop') return basketAct(v);
     if (v === 'cash') return openLoanPlanner({ kind: 'cash' });
