@@ -44,7 +44,11 @@ export const MORE = {
   hourglass: ['Waiting', '<path d="M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9"/>'],
   crown: ['Premium', '<path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/>'],
   lifebuoy: ['Emergency Fund', '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M5.6 5.6l3.5 3.5M14.9 14.9l3.5 3.5M18.4 5.6l-3.5 3.5M9.1 14.9l-3.5 3.5"/>'],
-  rocket: ['Side Project', '<path d="M12 2c4 2 6 6 6 10l-2 3H8l-2-3c0-4 2-8 6-10zM9 15l-2 6 5-2 5 2-2-6M12 9h.01"/>']
+  rocket: ['Side Project', '<path d="M12 2c4 2 6 6 6 10l-2 3H8l-2-3c0-4 2-8 6-10zM9 15l-2 6 5-2 5 2-2-6M12 9h.01"/>'],
+  grab: ['Grab', '<path d="M12 2.5a2.4 2.4 0 012.4 2.4c0 1.7-2.4 3.3-2.4 3.3S9.6 6.6 9.6 4.9A2.4 2.4 0 0112 2.5zM4 17l1.5-4.2A2 2 0 017.4 11.5h9.2a2 2 0 011.9 1.3L20 17M3 17h18v2.5a1 1 0 01-1 1h-1.5a1 1 0 01-1-1V19h-9v.5a1 1 0 01-1 1H4a1 1 0 01-1-1zM7 17.5h.01M17 17.5h.01"/>'],
+  foodpanda: ['foodpanda', '<circle cx="12" cy="13" r="8"/><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M7.8 11.5c0-1 1.5-1.5 2-.5.4.9-.400 2.5-1.6 2.5-.800 0-.400-1.2-.400-2zM16.2 11.5c0-1-1.5-1.5-2-.5-.400.9.4 2.5 1.6 2.5.8 0 .400-1.2.4-2zM11 16h2l-1 1.2z"/>'],
+  lalamove: ['Lalamove', '<rect x="3" y="4" width="9" height="7" rx="1"/><path d="M5.5 7.5h4M16 8h2.5L20 12M7 11v2h8.5M15 8l-1.5 5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.5 18h7M6 15.5V13"/>'],
+  shopee: ['Shopee', '<path d="M5 8h14l-1 12a1 1 0 01-1 .9H7a1 1 0 01-1-.9zM9 8V7a3 3 0 016 0v1M14.2 12.3c-.4-.8-1.3-1.1-2.2-1.1-1.1 0-1.9.6-1.9 1.4 0 2 4.2.9 4.2 3 0 .9-.9 1.5-2.1 1.5-1 0-1.9-.4-2.3-1.2"/>']
 };
 // where each one sits in the picker (group title -> keys), and the words that choose it for a category name (checked before the older rules)
 export const MORE_GROUPS = {
@@ -55,9 +59,11 @@ export const MORE_GROUPS = {
   'Shopping & Gifts': ['sneaker', 'tie', 'giftcard', 'coupon'],
   'Fun & Leisure': ['guitar', 'puzzle', 'balloon', 'crown', 'rocket'],
   'Money & Finance': ['moneybag', 'handcoin', 'rentalincome', 'bitcoin', 'refund', 'chartup', 'receive', 'send', 'target', 'plant', 'lifebuoy', 'hourglass'],
+  'Delivery & Online': ['grab', 'foodpanda', 'lalamove', 'shopee'],
   'Wallets & Payments': ['walletopen', 'cardholder', 'qr', 'contactless', 'atm', 'terminal', 'mobilepay']
 };
 export const MORE_RULES = [
+  [/grab(?! ?pay)|grab ?(food|car|express|mart|bike)/, 'grab'], [/food ?panda|panda ?(mart|pro)/, 'foodpanda'], [/lalamove|lala ?move|lalamove/, 'lalamove'], [/shopee(?! ?pay)/, 'shopee'],
   [/rental income|rent income|landlord|tenant|boarder/, 'rentalincome'], [/bitcoin|btc\b/, 'bitcoin'], [/refund|reimburs|chargeback|money back/, 'refund'],
   [/vending|jihanki|自販機/, 'vending'], [/jeepney|jeep\b|modern jeep/, 'jeepney'], [/\btire|\btyre|wheel alignment/, 'tire'],
   [/soda|soft drink|cola|juice|smoothie|energy drink/, 'soda'], [/boba|bubble tea|milk tea|gong ?cha|chatime/, 'bubbletea'], [/cookie|biscuit|cracker/, 'cookie'], [/popcorn|movie snack/, 'popcorn'],

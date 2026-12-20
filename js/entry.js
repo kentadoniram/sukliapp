@@ -941,9 +941,9 @@ export function openEntry(opts = {}) {
       <small class="muted">${esc(permTxt)}</small>${L.msg ? `<small class="locmsg">${esc(L.msg)}</small>` : ''}`;
   }
   const fillAddr = () => { if (f.loc && !f.place) { const c = cachedAddress(get(), f.loc); if (c) f.place = c; } };
-  async function getAddr() {
-    const L = f.locUi; if (!f.loc) return; L.msg = 'Looking up the address (one request, then it is kept)…'; L.busy = true; renderLoc();
-    const r = await lookupAddress(f.loc); L.busy = false;
+  async function getAddr(fresh = false) {
+    const L = f.locUi; if (!f.loc) return; const at = f.loc; L.msg = 'Looking up the address (one request, then it is kept)…'; L.busy = true; renderLoc();
+    const r = await lookupAddress(f.loc, undefined, { fresh }); if (f.loc !== at) return; L.busy = false;   // the pin moved while this was running: the newer lookup decides
     if (r.text && existing && existing.loc && !existing.place) commitQuiet((d) => { const t = d.txs.find((q) => q.id === existing.id); if (t && !t.place) t.place = r.text; });
     if (r.text) { f.place = r.text; L.msg = r.cached ? 'Address from your saved places.' : 'Address found. Tap Edit Address if it is not right.'; }
     else L.msg = r.err === 'busy' ? 'The address service is busy. Try again in a minute, or type the address.' : r.err === 'none' ? 'No address found for this spot. Type one with Edit Address.' : 'Could not reach the address service. Try again later, or type the address.';
@@ -1341,7 +1341,7 @@ export function openEntry(opts = {}) {
       case 'cb-mode': f.cb.mode = b.dataset.v; renderCb(); break;
       case 'branchpick': pickBranch(); break;
       case 'loc-get': getLoc(); break;
-      case 'loc-map': (async () => { const p = await pickOnMap(f.loc); if (!p) return; f.loc = p; f.place = ''; fillAddr(); const L = f.locUi || (f.locUi = { perm: 'unknown', msg: '', edit: false }); L.msg = 'Place picked on the map (about 1 km).'; renderLoc(); if (!f.place) getAddr(); })(); break;
+      case 'loc-map': (async () => { const p = await pickOnMap(f.loc ? { ...f.loc, place: f.place } : null); if (!p) return; f.loc = { la: p.la, lo: p.lo }; f.place = p.place || ''; if (f.place) saveAddress(f.loc, f.place, false); /* what was picked on the map wins over the address that was there before */ const L = f.locUi || (f.locUi = { perm: 'unknown', msg: '', edit: false }); L.msg = 'Place picked on the map (about 1 km).'; renderLoc(); if (!f.place) getAddr(true); })(); break;
       case 'loc-detail': f.locUi.detail = !f.locUi.detail; renderLoc(); break;
       case 'addr-get': getAddr(); break;
       case 'addr-edit': f.locUi.addrEdit = !f.locUi.addrEdit; renderLoc(); break;

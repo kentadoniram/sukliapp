@@ -9,8 +9,9 @@ export function saveAddress(p, text, edited = true) {
 }
 let lastCall = 0;
 // returns { text } or { err: 'offline' | 'none' | 'busy' }; a saved answer comes back at once with no network call
-export async function lookupAddress(p, fetcher = (typeof fetch !== 'undefined' ? fetch.bind(globalThis) : null)) {
-  const hit = cachedAddress(get(), p); if (hit) return { text: hit, cached: true };
+// opts.fresh: skip the saved answer (it belongs to a ~1 km square, not to the exact spot tapped on the map) and ask for this exact point
+export async function lookupAddress(p, fetcher = (typeof fetch !== 'undefined' ? fetch.bind(globalThis) : null), opts = {}) {
+  const hit = opts.fresh ? '' : cachedAddress(get(), p); if (hit) return { text: hit, cached: true };
   if (!fetcher) return { err: 'offline' };
   const wait = lastCall + 1100 - Date.now(); if (wait > 0) await new Promise((r) => setTimeout(r, wait));   // the service allows one request a second
   lastCall = Date.now();

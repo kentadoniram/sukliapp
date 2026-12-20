@@ -203,7 +203,7 @@ export function accounts(db) {
     ${sections || (invAccts.length || side === 'liabs' ? '' : '<p class="empty">No accounts yet. Tap “Add account” and start with the money you have today, for example your wallet or a bank account.</p>')}
     ${side === 'assets' && invAccts.length ? invCards(invAccts, val, db, bal) : ''}
     ${side === 'liabs' && !shown.length ? '<p class="empty">No liabilities. Credit cards, loans and money you owe will be listed here.</p>' : ''}
-    ${hidden ? `<p class="muted center">${hidden} hidden ${hidden === 1 ? 'account' : 'accounts'} (archived).</p>` : ''}`;
+    ${hidden ? `<p class="muted center">${hidden} archived ${hidden === 1 ? 'account' : 'accounts'}. ${button({ label: 'View archived', kind: 'chip', act: 'acct-archived' })}</p>` : ''}`;
 }
 document.addEventListener('change', (e) => { const el = e.target.closest && e.target.closest('select[data-aview]'); if (el) { view[el.dataset.aview] = el.value; saveView(); render(); } });
 ACT.accside = (el) => { view.side = el.dataset.v; saveView(); render(); };
@@ -512,7 +512,7 @@ export function openAccount(id, preset = {}) {
     ${textField({ label: 'Tags (optional)', name: 'tags', value: (a.tags || []).join(', '), placeholder: 'e.g. Daily, Travel, Savings', hint: 'Separate with commas. Manage every tag in Settings, Accounts.' })}
     <label class="check"><input type="checkbox" name="include" ${a.include ? 'checked' : ''}> Count in spendable total</label>
     <label class="check"><input type="checkbox" name="invtab" ${a.invtab || ['crypto', 'invest'].includes(a.type) ? 'checked' : ''}> Show in the Investments tab (crypto, funds, MP2…)</label>
-    ${id ? `<label class="check"><input type="checkbox" name="archived" ${a.archived ? 'checked' : ''}> Hide this account (archive)</label>` : ''}
+    ${id ? `<label class="check"><input type="checkbox" name="archived" ${a.archived ? 'checked' : ''}> Archive (close) this account: keeps all its history, hides it from lists and new entries</label>` : ''}
     ${used ? '<p class="hint">Currency is locked because this account has entries.</p>' : ''}
     <div class="btnrow">${id && !used ? button({ label: 'Delete', kind: 'danger-ghost', attr: { 'data-del': true } }) : ''}${button({ label: 'Save', kind: 'primary', submit: true })}</div></form>
     ${id ? `<form id="recon" class="recon"><h3>Does the Real Balance Differ?</h3>
