@@ -2015,9 +2015,11 @@ img.rcpt[data-act] { cursor: zoom-in; }
 .segbox .segloan { background: transparent; box-shadow: none; border: 0; gap: var(--sp-3); }
 .segbox .segloan button:first-child { --kc: var(--k-debt); }
 .segbox .segloan button:last-child { --kc: var(--k-lent); }
-.segbox .segloan button:not(.on) { color: var(--kc); background: color-mix(in srgb, var(--kc) 16%, var(--sheet)); border-radius: var(--r-ctl); }
+.segbox .segloan button:not(.on) { color: var(--ink); background: var(--sheet); }
+.segbox .segloan button.on { background: var(--kc); color: var(--k-ink); }
+.segbox .kindseg button.on { background: var(--kc); color: var(--k-ink); }
 
-.segbox .segloan button { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-0); padding: var(--sp-2) var(--sp-1); min-height: var(--h-52); line-height: 1.2; }
+.segbox .segloan button { border: var(--bw-2) solid var(--kc); border-radius: var(--r-ctl); flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-0); padding: var(--sp-2) var(--sp-1); min-height: var(--h-52); line-height: 1.2; }
 
 .segbox .segloan button small { font-weight: 400; font-size: var(--fz-12); opacity: .85; }
 
@@ -3068,7 +3070,7 @@ img.cimg { width: 100%; height: 100%; border-radius: inherit; object-fit: cover;
 
 .tabs .fab.fabk small{font-size:var(--fz-10);font-weight:800;line-height:1;letter-spacing:var(--ls-1);margin-top:var(--sp-0)}
 
-.sheet[data-ek] { --ink2: color-mix(in srgb, var(--ink2) 60%, var(--ink)); background: color-mix(in srgb, var(--kc) 14%, var(--paper)); transition: background var(--t-base); }
+.sheet[data-ek] { background: var(--paper); }   /* the sheet stays plain; only the kind buttons carry the colour */
 .sheet[data-ek="expense"] { --kc: var(--k-expense); }
 .sheet[data-ek="income"] { --kc: var(--k-income); }
 .sheet[data-ek="transfer"] { --kc: var(--k-transfer); }

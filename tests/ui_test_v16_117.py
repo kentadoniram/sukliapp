@@ -33,7 +33,7 @@ with sync_playwright() as p:
         pg.click(f'#seg [data-e=kind][data-v={k}]'); pg.wait_for_timeout(450)
         bgs[k]=pg.evaluate("getComputedStyle(document.querySelector('#entry').closest('.sheet')).backgroundColor")
         ok(f'{k}: card carries the type', ek()==k)
-    ok('three different card colours', len(set(bgs.values()))==3)
+    ok('the card stays plain white (v16.129); the buttons carry the colour', len(set(bgs.values()))==1)
     ok('buttons do not change colour with the type', pg.evaluate("document.querySelectorAll('#seg .kcol').length")==0)
     # cross suggestions: on Income, "bdo" offers the Transfer
     pg.click('#seg [data-e=kind][data-v=income]'); pg.wait_for_timeout(300)

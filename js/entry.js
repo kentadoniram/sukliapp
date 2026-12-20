@@ -1,5 +1,6 @@
 // The add / edit sheet, the category picker and the "add many at once" sheet.
 import { usualExtras, habitText } from './extrahints.js';
+import { accountNamed } from './acctname.js';
 import { allocateProportional } from './basics.js';
 import { TAX_PCT } from './taxrates.js';
 import { addCfg, KIND_META } from './addset.js';
@@ -1166,7 +1167,9 @@ export function openEntry(opts = {}) {
   }
   form.addEventListener('change', async (e) => {
     const id = e.target.id;
-    if (id === 'f-acct') { f.acct = e.target.value; f.acctTouched = true; f.acctSuggested = false; f.fx = ''; f.fxMode = 'rate'; f.peso = ''; if (f.kind === 'transfer' && f.toAcct === f.acct) f.toAcct = ''; renderAccts(); renderFx(); refreshPred(); updateItemLeft(); if (f.kind !== 'transfer') renderFreq(); }
+    if (id === 'f-acct') { f.acct = e.target.value; f.acctTouched = true; f.acctSuggested = false; f.fx = ''; f.fxMode = 'rate'; f.peso = ''; if (f.kind === 'transfer' && f.toAcct === f.acct) f.toAcct = ''; renderAccts(); renderFx(); refreshPred(); updateItemLeft(); if (f.kind !== 'transfer') renderFreq();
+      const m = !existing && !f.debt && (f.kind === 'expense' || f.kind === 'income') ? accountNamed(get(), f.name) : null;   // typed an account name, then picked an account: it is a transfer
+      if (m && f.acct) { const pick = f.acct, income = f.kind === 'income'; form.querySelector('[data-e=kind][data-v=transfer]').click(); if (income) { f.acct = m.id; f.toAcct = pick === m.id ? '' : pick; } else { f.acct = pick; f.toAcct = pick === m.id ? '' : m.id; } f.acctTouched = true; renderAccts(); renderFx(); syncCross(); toast(`Switched to Transfer: ${m.name} is one of your accounts.`); } }
     else if (id === 'f-to') { f.toAcct = e.target.value; f.feeTouched = f.feeTouched && !f.feeSuggested; renderAccts(); syncCross(); }
     else if (id === 'f-conv') {
       f.convTouched = true;
