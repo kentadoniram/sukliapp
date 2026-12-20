@@ -6,6 +6,7 @@ The README keeps only the latest few entries; this file is the full record. Desi
 
 ## What's new in v16
 
+- **16.132:** Readable Debt/Lent buttons on a plain sheet in both themes; the entry type follows your history (JFE → Income, picking BDO to GCash → Transfer); removed the switch on picking an account.
 - **16.131:** Roomier best/worst case button and sheet; Budget alert is now a card with a progress bar per category.
 - **16.130:** Typing an item name in Split into items keeps the keyboard open with many rows.
 - **16.129:** New entry kind buttons are readable (white Debt and Lent with a coloured outline, solid colour when selected, plain sheet). Typing an account name and picking an account switches to Transfer automatically.

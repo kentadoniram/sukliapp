@@ -1,6 +1,5 @@
 // The add / edit sheet, the category picker and the "add many at once" sheet.
 import { usualExtras, habitText } from './extrahints.js';
-import { accountNamed } from './acctname.js';
 import { allocateProportional } from './basics.js';
 import { TAX_PCT } from './taxrates.js';
 import { addCfg, KIND_META } from './addset.js';
@@ -809,6 +808,9 @@ export function openEntry(opts = {}) {
         .map((x) => ({ name: x.name, n: x.n, route: `${(am.get(x.from) || {}).name || '?'} → ${(am.get(x.to) || {}).name || '?'}` })) : [];
     } else { list = suggest(modelFor(f.kind), f.name, 5).filter((x) => x.name !== f.name.trim()); if (list.length < 4) list = list.concat(nameHints(f.name, f.kind, list.map((x) => x.name).concat([f.name.trim()]), 4 - list.length)); }   // only hide a suggestion that is exactly what is typed: "Gu" still offers "GU"
     const cross = existing ? [] : crossSuggest(get(), f.name, f.kind, 3).filter((x) => !list.some((y) => y.name === x.name && !y.kn)); el._cross = cross;   // entries of the other two types that match what is typed
+    if (!existing && !f.kindPicked && !f.debt && !f._auto && f.name.trim().length >= 3 && !list.some((x) => !x.kn) && cross.length === 1 && cross[0].n >= 3) {   // only one type in your history matches what you typed (e.g. "JFE" is always income): switch to it
+      const x = cross[0]; f._auto = true; form.querySelector(`#seg [data-e=kind][data-v="${x.kind}"]`)?.click(); f._auto = false; toast(`Switched to ${x.kindName}: you usually enter this as ${x.kindName.toLowerCase()}.`); return renderSugg();
+    }
     el.hidden = !list.length && !cross.length; const wf = $f('f-what'); if (wf) wf.setAttribute('aria-expanded', String(!el.hidden));
     const an = (id) => (acctOf(id) || {}).name || '';
     el.innerHTML = list.map((x) => button({ kind: 'plain', e: 'pick', v: x.name, html: `${esc(x.name)} ${x.kn ? '' : `<small>${x.route ? esc(x.route) + ' · ' : (an(x.acct) ? esc(an(x.acct)) + ' · ' : '')}${x.n}×</small>`}` })).join('') + cross.map((x, i) => button({ kind: 'plain', e: 'pickx', v: String(i), html: `${esc(x.name)} <small>${x.kindName} · ${x.kind === 'transfer' ? esc(an(x.acct) + ' → ' + an(x.toAcct)) : an(x.acct) ? esc(an(x.acct)) : ''} · ${x.n}×</small>` })).join('');
@@ -1167,9 +1169,7 @@ export function openEntry(opts = {}) {
   }
   form.addEventListener('change', async (e) => {
     const id = e.target.id;
-    if (id === 'f-acct') { f.acct = e.target.value; f.acctTouched = true; f.acctSuggested = false; f.fx = ''; f.fxMode = 'rate'; f.peso = ''; if (f.kind === 'transfer' && f.toAcct === f.acct) f.toAcct = ''; renderAccts(); renderFx(); refreshPred(); updateItemLeft(); if (f.kind !== 'transfer') renderFreq();
-      const m = !existing && !f.debt && (f.kind === 'expense' || f.kind === 'income') ? accountNamed(get(), f.name) : null;   // typed an account name, then picked an account: it is a transfer
-      if (m && f.acct) { const pick = f.acct, income = f.kind === 'income'; form.querySelector('[data-e=kind][data-v=transfer]').click(); if (income) { f.acct = m.id; f.toAcct = pick === m.id ? '' : pick; } else { f.acct = pick; f.toAcct = pick === m.id ? '' : m.id; } f.acctTouched = true; renderAccts(); renderFx(); syncCross(); toast(`Switched to Transfer: ${m.name} is one of your accounts.`); } }
+    if (id === 'f-acct') { f.acct = e.target.value; f.acctTouched = true; f.acctSuggested = false; f.fx = ''; f.fxMode = 'rate'; f.peso = ''; if (f.kind === 'transfer' && f.toAcct === f.acct) f.toAcct = ''; renderAccts(); renderFx(); refreshPred(); updateItemLeft(); if (f.kind !== 'transfer') renderFreq(); }
     else if (id === 'f-to') { f.toAcct = e.target.value; f.feeTouched = f.feeTouched && !f.feeSuggested; renderAccts(); syncCross(); }
     else if (id === 'f-conv') {
       f.convTouched = true;
@@ -1246,6 +1246,7 @@ export function openEntry(opts = {}) {
         if (existing && !(await confirmDialog('Replace this entry with an Internal Transfer? The entry goes to the recycle bin once the transfer is saved.', 'Continue'))) break;
         const { openInternal } = await import('./internal.js'); s.close(); openInternal({ asset: a && a.id, platform: a ? (a.exchange || '') : '', replaceId: id, amount: existing ? existing.amount : '' }); break; }
       case 'kind':
+        if (!f._auto) f.kindPicked = true;   // a type you chose yourself is never changed by the history guess
         { const was = f.debt; if (v === 'debt') { if (f.flow !== 'pay' && f.flow !== 'borrow') setFlow(f, 'pay'); f.kind = 'transfer'; } else if (v === 'lent') { if (!LENT_FLOWS.includes(f.flow)) setFlow(f, 'lend'); f.kind = 'transfer'; } else { f.flow = ''; f.kind = v; } f.debt = !!f.flow; if (was && !f.debt) { f.feeTouched = false; f.fee = ''; } } if (f.debt) { debtFix(f); f.feeTouched = true; f.fee = ''; f.convert = false; f.fx = ''; f.fxMode = 'rate'; f.peso = ''; } if (v !== 'expense') { f.items = []; f.showItems = false; }
         f.qtab = ''; f.qtabManual = false;
         if (!f.catTouched || f.kind === 'transfer') { f.cat = ''; f.catTouched = false; }

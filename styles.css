@@ -2031,13 +2031,13 @@ img.rcpt[data-act] { cursor: zoom-in; }
 .segbox .segloan { background: transparent; box-shadow: none; border: 0; gap: var(--sp-3); }
 .segbox .segloan button:first-child { --kc: var(--k-debt); }
 .segbox .segloan button:last-child { --kc: var(--k-lent); }
-.segbox .segloan button:not(.on) { color: var(--ink); background: var(--sheet); }
+.segbox .segloan button:not(.on) { color: var(--ink); background: var(--paper); }
 .segbox .segloan button.on { background: var(--kc); color: var(--k-ink); }
 .segbox .kindseg button.on { background: var(--kc); color: var(--k-ink); }
 
 .segbox .segloan button { border: var(--bw-2) solid var(--kc); border-radius: var(--r-ctl); flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-0); padding: var(--sp-2) var(--sp-1); min-height: var(--h-52); line-height: 1.2; }
 
-.segbox .segloan button small { font-weight: 400; font-size: var(--fz-12); opacity: .85; }
+.segbox .segloan button small { display: block; font-weight: 500; font-size: var(--fz-12); }
 
 .segsub { margin: 0 0 var(--sp-3); display: flex; gap: var(--sp-3); flex-wrap: wrap; }
 
@@ -2069,6 +2069,7 @@ body.simple .adv-only:not(.keep) { display: none !important; }
 
  .dbtpair .acctbtn .acctbal { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+.sheet:is([data-ek="debt"], [data-ek="lent"]) .segsub .chip:not(.on) { background: var(--paper); color: var(--ink); border: var(--bw-2) solid var(--kc); }
 .segsub .chip { min-height: var(--h-40); flex: 1 1 0; display: flex; align-items: center; justify-content: center; text-align: center; }
 
 .drawer .dhead small { text-transform: none; letter-spacing: 0; font-weight: 400; opacity: .7; margin-left: var(--sp-1); }
