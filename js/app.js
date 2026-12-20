@@ -6,7 +6,7 @@ import { applyTypes } from './accpage.js';
 import { setNameRules } from './merchants.js';
 import { initBackup } from './backup.js';
 import './suggest.js';
-import { load, get, subscribe, commit, seedCategories, balances, reviewCount, latestMonth, thisMonth, monthOf, priv, undoLoad, appMode } from './core.js';
+import { memoRev, load, get, subscribe, commit, seedCategories, balances, reviewCount, latestMonth, thisMonth, monthOf, priv, undoLoad, appMode } from './core.js';
 import { importBluecoins } from './importer.js';
 import { scheduleSync, onStatus } from './drive.js';
 import './feedback.js';
@@ -92,6 +92,10 @@ function tabs(route) {
     : typeof x === 'string' ? x : `<a href="#/${x[0]}" class="${route === x[0] ? 'on' : ''}" ${route === x[0] ? 'aria-current="page"' : ''}>${ic(x[2])}<span>${x[1]}</span>${x[0] === 'home' && n ? `<em class="dot" aria-label="${n} to check"></em>` : ''}</a>`).join('');
 }
 
+// the model screens run real calculations on all your entries: draw a short "Calculating" card first so the tap answers at once, then the real page
+const DEFER = new Set(['modelslab', 'modelguide']), warm = new Set();
+const needWait = (route) => { const k = `${route}:${memoRev()}`; if (route !== lastRoute) warm.delete(k); return !warm.has(k); };   // arriving on the screen always shows the card first; later redraws of it (data unchanged) do not
+const waitCard = (route) => { setTimeout(() => { warm.add(`${route}:${memoRev()}`); window.dispatchEvent(new Event('sukli-render')); }, 40); return '<section class="card"><p class="hint">Calculating on your own data…</p></section>'; };
 function render() {
   applyTypes(get().settings);
   setNameRules(get().settings.nameRules);
@@ -114,7 +118,7 @@ function render() {
   areaSwitched = false; areaFrom = '';
   if (route === 'invest') INV.keep = false;   // coming into Investments always lands on Overview
   // draw only what changed: when the new page is exactly the one already on screen, leave it alone (no repaint, no flash)
-  const viewEl = document.getElementById('view'), tabsEl = document.getElementById('tabs'), raw = empty && route !== 'settings' ? firstRun() : fn(db), html = raw.replace(/\b(skg|sk-?g|spk)\d+\b/g, '$1#'), tabHtml = tabs(route), sameScreen = route === lastRoute && key === curKey;
+  const viewEl = document.getElementById('view'), tabsEl = document.getElementById('tabs'), raw = empty && route !== 'settings' ? firstRun() : DEFER.has(route) && needWait(route) ? waitCard(route) : fn(db), html = raw.replace(/\b(skg|sk-?g|spk)\d+\b/g, '$1#'), tabHtml = tabs(route), sameScreen = route === lastRoute && key === curKey;
   const redrawn = !(sameScreen && html === lastHtml && viewEl.childNodes.length); if (redrawn) { viewEl.innerHTML = raw; lastHtml = html; enhanceAll(viewEl); }
   // moving between tabs only changes which one is lit: move the highlight, keep the bar (no icon redraw, no flash)
   const tabKey = (h) => h.replace(/ class="on"/g, ' class=""').replace(/\s*aria-current="page"/g, '').replace(/\s+>/g, '>');

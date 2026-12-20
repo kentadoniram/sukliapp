@@ -3,7 +3,7 @@
 import {
   BASE, HOME, homeFx, CUR, accountMap, balances, openDates, catMap, deltaFor, feeOf, findOrAddCategory, live, monthParts, partsBetween,
   nowStamp, rateFor, shiftMonth, stamp, thisMonth, daysInMonth, fmt,
-  today, lastDay, p2 } from './core.js';
+  today, lastDay, p2, memoized } from './core.js';
 import { engineStamp } from './earn.js';
 import { sum } from './basics.js';
 import { DAY_MS, addDays } from './time.js';
@@ -680,7 +680,8 @@ export function correlations(db, now = today(), weeks = 26) {
 }
 
 // ---------- behaviour notes: warnings, tips and a bit of praise ----------
-export function behaviorNotes(db, ym = thisMonth()) {
+export function behaviorNotes(db, ym = thisMonth()) { return memoized(db, `behaviornotes:${ym}:${today()}`, () => behaviorNotesNow(db, ym)); }
+function behaviorNotesNow(db, ym) {
   const out = [], money = (n) => fmt(n, HOME, { round: true });
   const f = forecastNext(db, ym);
   if (!f.months.length) return [{ tone: 'note', text: 'Add a month or two of entries and Sukli will start forecasting.' }];

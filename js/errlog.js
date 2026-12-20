@@ -12,21 +12,51 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(list)); } ca
 // "(js/invest.js:575)" from an error's stack, so a report names the file and line
 export const where = (err) => { const m = String((err && err.stack) || '').match(/\/(js\/[\w.-]+\.js):(\d+)/); return m ? `${m[1]}:${m[2]}` : ''; };
 
+// ---- a short trail of what the person just did, so a freeze or a failure can be tied to a tap or a screen ----
+const trail = [];   // newest last: { t, what }
+export const note = (what) => { trail.push({ t: Date.now(), what }); if (trail.length > 8) trail.shift(); };
+function trailText() {
+  const now = Date.now(), r = trail.slice(-4).filter((x) => now - x.t < 3000).map((x) => `${x.what} ${((now - x.t) / 1000).toFixed(1)}s ago`);
+  return r.join(' → ');
+}
+let ctxFn = null; export const setErrContext = (fn) => { ctxFn = fn; };   // core.js tells us how much data this phone holds (it cannot be imported from here)
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('hashchange', () => note(`opened ${location.hash || '#/'}`));
+  window.addEventListener('sukli-render', () => note('redrew the screen'));
+}
+
 // one line per distinct problem: a repeat only raises its count and time
-export function logError(kind, msg, { at = '', info = '' } = {}) {
+export function logError(kind, msg, { at = '', info = '', ms = 0 } = {}) {
   msg = String(msg || '').slice(0, 300); if (!msg) return;
   const l = load(), view = String((typeof location !== 'undefined' && location.hash) || '#/').slice(0, 60), key = `${kind}|${msg}|${at}|${view}`;
   const hit = l.find((x) => x.k === key);
-  if (hit) { hit.n++; hit.t = Date.now(); } else { l.unshift({ k: key, kind, msg, at, info: String(info).slice(0, 300), view, ver: `${VERSION.major}.${VERSION.change}`, t: Date.now(), n: 1 }); if (l.length > MAX) l.length = MAX; }
+  const doing = trailText();   // what the person did just before: a tap, a screen opening, a redraw
+  if (hit) { hit.n++; hit.t = Date.now(); if (ms) { hit.max = Math.max(hit.max || 0, ms); hit.sum = (hit.sum || 0) + ms; } if (info) hit.info = String(info).slice(0, 300); if (doing) hit.doing = doing; }
+  else { l.unshift({ k: key, kind, msg, at, info: String(info).slice(0, 300), view, ver: `${VERSION.major}.${VERSION.change}`, t: Date.now(), t0: Date.now(), n: 1, ...(ms ? { max: ms, sum: ms } : {}), ...(doing ? { doing } : {}) }); if (l.length > MAX) l.length = MAX; }
   last = Date.now(); save();
 }
 export const errEntries = () => load().slice();
 export const errCount = () => load().length;
 export const clearErrors = () => { list = []; save(); };
 export const lastErrorAt = () => last;
+const pad = (n) => String(n).padStart(2, '0');
+const clock = (t) => { const d = new Date(t); return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; };
+const day = (t) => { const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const gist = (ua) => { const a = /Android ([\d.]+)/.exec(ua), i = /OS ([\d_]+) like Mac/.exec(ua), c = /(?:Chrome|CriOS)\/(\d+)/.exec(ua), f = /Version\/([\d.]+).*Safari/.exec(ua); return [a ? `Android ${a[1]}` : i ? `iOS ${i[1].replace(/_/g, '.')}` : 'device', c ? `Chrome ${c[1]}` : f ? `Safari ${f[1]}` : '', /Mobile/.test(ua) ? 'mobile' : ''].filter(Boolean).join(' · '); };
+export const deviceFacts = () => {
+  if (typeof navigator === 'undefined' || typeof window === 'undefined' || !window.screen) return [];
+  const n = navigator, c = n.connection || {}, mq = (q) => { try { return window.matchMedia(q).matches; } catch { return false; } };
+  return [`Device: ${gist(n.userAgent)}${n.hardwareConcurrency ? ` · ${n.hardwareConcurrency} cores` : ''}${n.deviceMemory ? ` · ${n.deviceMemory} GB memory` : ''}`,
+    `Screen: ${window.screen.width}x${window.screen.height} at ${window.devicePixelRatio || 1}x · ${mq('(prefers-color-scheme: dark)') ? 'dark' : 'light'} theme · ${mq('(display-mode: standalone)') || n.standalone ? 'installed app' : 'browser tab'}`,
+    `Network: ${n.onLine === false ? 'offline' : 'online'}${c.effectiveType ? ` · ${c.effectiveType}` : ''}${c.saveData ? ' · data saver' : ''} · ${Intl.DateTimeFormat().resolvedOptions().timeZone}`];
+};
 export function errReport() {
-  const head = `Sukli ${VERSION.major}.${VERSION.change}.${VERSION.base} · ${new Date().toISOString()} · ${(typeof navigator !== 'undefined' ? navigator.userAgent : 'node')}`;
-  return [head, ...load().map((x) => `[${new Date(x.t).toISOString()}] ${KINDS[x.kind] || x.kind}${x.n > 1 ? ` ×${x.n}` : ''} · ${x.view} · ${x.msg}${x.at ? ` (${x.at})` : ''}${x.info ? ` · ${x.info}` : ''}`)].join('\n');
+  const l = load().slice().sort((a, b) => b.t - a.t), by = Object.keys(KINDS).map((k) => [k, l.filter((x) => x.kind === k).reduce((n, x) => n + x.n, 0)]).filter((x) => x[1]);
+  let ctx = ''; try { ctx = ctxFn ? ctxFn() : ''; } catch { /* best effort */ }
+  const head = [`Sukli ${VERSION.major}.${VERSION.change}.${VERSION.base} · report made ${new Date().toISOString()}`, ...deviceFacts(), ctx ? `Data: ${ctx}` : '', `Log: ${l.length} problem${l.length === 1 ? '' : 's'} (${by.map(([k, n]) => `${KINDS[k]} ${n}`).join(', ') || 'none'})${l.length ? ` · ${day(l[l.length - 1].t0 || l[l.length - 1].t)} to ${day(l[0].t)}` : ''}`].filter(Boolean);
+  let d = '';
+  const rows = l.map((x) => { const dd = day(x.t), lead = dd !== d ? `${(d = dd)} ` : ''; return `${lead}${clock(x.t)} ${KINDS[x.kind] || x.kind}${x.n > 1 ? ` ×${x.n}` : ''}${x.max ? ` (worst ${Math.round(x.max)} ms${x.n > 1 ? `, avg ${Math.round(x.sum / x.n)} ms` : ''})` : ''} · ${x.view} · ${x.msg}${x.at ? ` (${x.at})` : ''}${x.info ? ` · ${x.info}` : ''}${x.doing ? `\n    right before: ${x.doing}` : ''}`; });
+  return [...head, '', ...rows].join('\n');
 }
 
 // ---- a number that is not a number: called from the money formatter ----
@@ -64,9 +94,11 @@ const tappable = (t) => {
 const idle = (fn, ms) => setTimeout(fn, ms);
 if (BROWSER) document.addEventListener('click', (e) => {
   const el = tappable(e.target); if (!el || el.matches(EXEMPT)) return;
+  note(`tapped ${name(el)}`);
+  if (/^#\/(styleguide|modelguide)/.test(location.hash)) return;   // those pages show samples of components: a sample is not meant to respond
   const before = changes, hash = location.hash, h = history.length, look = `${el.getAttribute('aria-pressed')}|${el.getAttribute('aria-expanded')}`; prevWatch = watch; watch = el;
   const t0 = performance.now();
-  requestAnimationFrame(() => requestAnimationFrame(() => { const d = performance.now() - t0, b = d > 1500 ? 1500 : d > 800 ? 800 : d > 400 ? 400 : 0; if (b) logError('slow', `${name(el)} took over ${b} ms to respond`); }));
+  requestAnimationFrame(() => requestAnimationFrame(() => { const d = performance.now() - t0; if (d > 400) logError('slow', `${name(el)} was slow to respond`, { ms: d }); }));
   idle(() => {
     if (changes !== before || look !== `${el.getAttribute('aria-pressed')}|${el.getAttribute('aria-expanded')}` || location.hash !== hash || history.length !== h || !el.isConnected || document.hidden) return;
     logError('dead', `${name(el)} did nothing when tapped`, { info: el.dataset && noHandler.has(el.dataset.act) ? 'no handler is registered for this action' : '' });
@@ -93,7 +125,7 @@ const done = (e) => { const m = live.get(e.target); if (!m) return; const id = `
 if (BROWSER) { for (const t of ['transitionstart', 'animationstart']) document.addEventListener(t, track, true); for (const t of ['transitionend', 'transitioncancel', 'animationend', 'animationcancel']) document.addEventListener(t, done, true); }
 
 // ---- the whole screen freezing ----
-if (BROWSER) { try { new PerformanceObserver((l) => { for (const e of l.getEntries()) { const d = e.duration, b = d > 1000 ? 1000 : d > 500 ? 500 : d > 250 ? 250 : 0; if (b) logError('slow', `The screen froze for over ${b} ms`, { info: (e.attribution && e.attribution[0] && e.attribution[0].containerType) || '' }); } }).observe({ type: 'longtask', buffered: false }); } catch { /* not supported on this browser */ } }
+if (BROWSER) { try { new PerformanceObserver((l) => { for (const e of l.getEntries()) { const d = e.duration; if (d > 250) logError('slow', 'The screen froze', { ms: d, info: `${Math.round(d)} ms${(e.attribution && e.attribution[0] && e.attribution[0].containerType && e.attribution[0].containerType !== 'window') ? ` in ${e.attribution[0].containerType}` : ''}` }); } }).observe({ type: 'longtask', buffered: false }); } catch { /* not supported on this browser */ } }
 
 // ---- an old log is not worth keeping for ever ----
 { const l = load(), cut = Date.now() - 30 * 24 * 60 * MIN_MS; const keep = l.filter((x) => x.t > cut); if (keep.length !== l.length) { list = keep; save(); } }

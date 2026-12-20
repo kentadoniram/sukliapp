@@ -14,8 +14,8 @@ with sync_playwright() as p:
     pg.evaluate("[...document.querySelectorAll('button')].find(b=>/Split into items/.test(b.textContent)).click()"); pg.wait_for_timeout(600)
     for k in range(6): pg.click('[data-e=item-add]'); pg.wait_for_timeout(120)
     SC="()=>{const e=document.querySelector('.popbody');return e.scrollTop}"
-    pg.evaluate("document.querySelector('.popbody').scrollTop=9999"); t0=pg.evaluate(SC)
-    pg.fill('.item[data-i=\"5\"] .in-n','Milk'); pg.keyboard.press('Tab'); pg.wait_for_timeout(500)
+    pg.evaluate("document.querySelector('.popbody').scrollTop=9999"); pg.fill('.item[data-i=\"5\"] .in-n','Milk'); pg.wait_for_timeout(300); t0=pg.evaluate(SC)   # v16.130: focusing the field may scroll it into view; leaving it must not move the page again
+    pg.evaluate('document.activeElement.blur()'); pg.wait_for_timeout(500)
     ok('typing an item name and leaving the field keeps the position', abs(pg.evaluate(SC)-t0)<3, (t0,pg.evaluate(SC)))
     pg.evaluate("document.querySelector('.popbody').scrollTop=300"); t1=pg.evaluate(SC)
     pg.evaluate("document.querySelector('.item[data-i=\"3\"] [data-e=item-q]').click()"); pg.wait_for_timeout(500)

@@ -3,7 +3,7 @@
 
 import { iconSvg, ICONS } from './caticons.js';
 import { DAY_MS } from './time.js';
-import { badNumber } from './errlog.js';
+import { badNumber, setErrContext } from './errlog.js';
 import { BADGE_COLORS } from './palette.js';
 import { GICONS, gsvg, guessGroupG } from './pictures.js';
 
@@ -576,9 +576,10 @@ const itemsMatch = (t) =>
 export const daysInMonth = (ym) => { const [y, m] = ym.split('-').map(Number); return new Date(y, m, 0).getDate(); };
 
 // every money movement of a month in base currency, split by item when a receipt was itemised
-export function monthParts(db, ym) { return partsOf(db, (t) => t.date.startsWith(ym)); }
+export function monthParts(db, ym) { return cached(db, `monthparts:${ym}:${SCOPE ? [...SCOPE].join(',') : ''}`, () => partsOf(db, (t) => t.date.startsWith(ym))).slice(); }   // the same month is asked for by many cards: work it out once per change of data
 // the same, for any date range (YYYY-MM-DD, inclusive)
 export function partsBetween(db, from, to) { return partsOf(db, (t) => { const d = t.date.slice(0, 10); return d >= from && d <= to; }); }
+export const memoized = cached;   // for other modules: the same reuse-until-the-data-changes cache
 // while a scope is set (Budget filter), every report only counts entries from those accounts
 let SCOPE = null;
 export function withScope(ids, fn) { const prev = SCOPE; SCOPE = ids; try { return fn(); } finally { SCOPE = prev; } }
@@ -753,3 +754,4 @@ export const appMode = (db) => ((db || get()).settings && (db || get()).settings
 // The second argument must be a currency code (a number, such as the index passed by .map(money), is ignored).
 export const money = (n, cur) => fmt(n, typeof cur === 'string' ? cur : HOME);
 export const moneyR = (n, cur) => fmt(n, typeof cur === 'string' ? cur : HOME, { round: true });
+setErrContext(() => { const db = get(); return `${db.txs.length} entries · ${db.accounts.length} accounts · ${Math.round(JSON.stringify(db).length / 1024)} KB`; });
