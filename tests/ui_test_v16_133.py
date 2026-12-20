@@ -38,7 +38,7 @@ with sync_playwright() as p:
     ok('Active is the default view and lists the account', 'Old Zbank' in pg.inner_text('#view') and pg.locator('[data-act=as-filter][data-v=active].on').count()==1)
     pg.locator('.asrow:has-text("Old Zbank") [data-act=as-hide]').click(); pg.wait_for_timeout(400)
     ok('Archive asks first and explains', 'history' in pg.inner_text('body').lower() and 'reopen' in pg.inner_text('body').lower())
-    pg.get_by_role('button',name='Archive',exact=True).last.click(); pg.wait_for_timeout(600)
+    pg.get_by_role('button',name='Archive',exact=True).last.click(); pg.wait_for_timeout(500); pg.click('[data-ok]'); pg.wait_for_timeout(600)
     ok('archived account leaves the active list', 'Old Zbank' not in pg.inner_text('#view'))
     pg.click('[data-act=as-filter][data-v=archived]'); pg.wait_for_timeout(400)
     ok('Archived tab shows it with a Reopen button', 'Old Zbank' in pg.inner_text('#view') and pg.locator('.asrow:has-text("Old Zbank") [data-act=as-hide]').inner_text().strip()=='Reopen')

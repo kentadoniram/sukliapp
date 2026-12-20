@@ -1,7 +1,8 @@
 // Accounts Settings: one page to manage every account (assets and liabilities) without opening each account card.
 // Add, edit, delete, hide, change type, tag, and switch the two usage flags (counts in Spendable, shows in Investments).
 import { button, card as uiCard } from './components.js';
-import { get, commit, stamp, live, balances, groupColor, softDelete, HOME, fmt } from './core.js';
+import { get, commit, stamp, live, balances, groupColor, softDelete, HOME, fmt, openDateOf, today, dayLabel } from './core.js';
+import { openDatePicker } from './datepicker.js';
 import { isLiability } from './finance.js';
 import { typeNames, openAccount, openReclass, inInvestAcct } from './accpage.js';
 import { acctPic } from './pictures.js';
@@ -20,7 +21,7 @@ export const accountTagCounts = (db) => { const m = new Map(); for (const a of l
 function row(db, a, bal) {
   const used = usedBy(db, a.id), tg = tagsOf(a), liab = isLiability(a), ex = exchangeOf(a);
   const val = bal.get(a.id) || 0;
-  const flags = [a.archived ? 'Archived' : '', !liab && a.include ? 'Spendable' : '', inInvestAcct(a) ? 'Investments' : ''].filter(Boolean);
+  const flags = [a.archived ? (a.closeDate ? `Closed ${a.closeDate}` : 'Archived') : '', !liab && a.include ? 'Spendable' : '', inInvestAcct(a) ? 'Investments' : ''].filter(Boolean);
   return `<div class="asrow${a.archived ? ' dim' : ''}" data-id="${a.id}">
     <div class="ashead"><i class="badge sm"${bgStyle(groupColor(a.type))}>${acctPic(a)}</i>
       <span class="astx"><b>${esc(a.name)}</b><small>${esc(typeNames[a.type] || a.type)} · ${esc(a.cur)}${ex ? ' · ' + esc(ex) : ''} · ${used} entr${used === 1 ? 'y' : 'ies'}</small></span>
@@ -61,9 +62,15 @@ ACT['as-spend'] = (el) => edit(el.dataset.id, (x) => { x.include = !x.include; }
 ACT['as-inv'] = (el) => edit(el.dataset.id, (x) => { x.invtab = !inInvestAcct(x); });
 ACT['as-hide'] = async (el) => {
   const db = get(), a = db.accounts.find((x) => x.id === el.dataset.id); if (!a) return;
-  if (a.archived) { edit(a.id, (x) => { x.archived = false; }); toast(`${a.name} reopened`); return; }
+  if (a.archived) { edit(a.id, (x) => { x.archived = false; x.closeDate = ''; }); toast(`${a.name} reopened`); return; }
   const bal = balances(db).get(a.id) || 0, n = usedBy(db, a.id);
-  if (await confirmDialog(`Archive ${a.name}? Its ${n} entr${n === 1 ? 'y' : 'ies'} and history stay in your reports. It will no longer show in your accounts or when you add an entry.${Math.abs(bal) > 0.005 ? ` It still holds ${fmt(bal, a.cur)}; move that first if the account is really closed.` : ''} You can reopen it any time.`, 'Archive')) { edit(a.id, (x) => { x.archived = true; }); toast(`${a.name} archived`); }
+  if (!(await confirmDialog(`Archive ${a.name}? Its ${n} entr${n === 1 ? 'y' : 'ies'} and history stay in your reports. It will no longer show in your accounts or when you add an entry.${Math.abs(bal) > 0.005 ? ` It still holds ${fmt(bal, a.cur)}; move that first if the account is really closed.` : ''} You can reopen it any time.`, 'Archive'))) return;
+  openDatePicker(today(), (v) => {   // closing is an event on the account, like opening it: the date it was closed
+    const closed = v.slice(0, 10), od = openDateOf(a); if (od && closed < od) { toast(`The closing date cannot be before the opening date (${od}).`); return; }
+    const after = get().txs.filter((t) => !t.deleted && (t.acct === a.id || t.toAcct === a.id) && t.date.slice(0, 10) > closed).length;
+    edit(a.id, (x) => { x.archived = true; x.closeDate = closed; });
+    toast(`${a.name} closed on ${dayLabel(closed + ' 00:00:00')}${after ? ` · ${after} later entr${after === 1 ? 'y stays' : 'ies stay'} in your history` : ''}`);
+  }, { title: 'Closing Date', time: false, min: openDateOf(a) || '', max: today() });
 };
 ACT['as-del'] = async (el) => {
   const db = get(), a = db.accounts.find((x) => x.id === el.dataset.id); if (!a) return;

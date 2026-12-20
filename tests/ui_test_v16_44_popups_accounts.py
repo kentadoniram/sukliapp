@@ -62,7 +62,7 @@ with sync_playwright() as p:
     pg.evaluate("window.dispatchEvent(new Event('sukli-render'))"); pg.wait_for_timeout(300)
     ok('tag chip shows in tag list', 'travel' in pg.inner_text('body'))
     # hide / show
-    pg.click('.asrow [data-act=as-hide]'); pg.wait_for_timeout(300); pg.get_by_role('button',name='Archive',exact=True).last.click(); pg.wait_for_timeout(500)   # v16.133: archiving asks first
+    pg.click('.asrow [data-act=as-hide]'); pg.wait_for_timeout(300); pg.get_by_role('button',name='Archive',exact=True).last.click(); pg.wait_for_timeout(500); pg.click('[data-ok]'); pg.wait_for_timeout(500)   # archiving asks first, then for the closing date
     ok('hide flags archived', pg.evaluate("async()=>{const c=await import('/js/core.js');return !!c.get().accounts.find(x=>x.id==='t-php').archived}"))
     # delete empty account
     pg.fill('#as-q',''); pg.evaluate("async()=>{const c=await import('/js/core.js');c.commit(d=>{d.accounts.push(c.stamp({id:'t-del',name:'Zq Delete Me',cur:'PHP',type:'bank',open:0,include:true,archived:false}))})}"); pg.wait_for_timeout(300)

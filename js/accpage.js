@@ -338,6 +338,9 @@ export function openAccountDetail(id) {
     const mineInt = hasRate(a) ? db.txs.filter((t) => !t.deleted && t.auto && t.kind === 'income' && (t.acct === a.id || String(t.id).startsWith(`int-${a.id}-`))) : [], earned = sum(mineInt.map((t) => t.amount)), earnedYr = sum(mineInt.filter((t) => String(t.date).startsWith(String(today()).slice(0, 4))).map((t) => t.amount)), taxed = sum(mineInt.map((t) => t.tax || 0)), taxPct = interestTaxPct(a);
     const perDay = rateAt(a, today()) > 0 && bal > 0 ? bal * dailyRate(rateAt(a, today())) * (1 - taxPct / 100) : 0;
     const openRowHtml = (o) => `<div class="row openrow"><i class="badge sm bg-line">O</i><span class="rmain"><strong>Opening balance</strong><small>${dayLabel(o.date + ' 00:00:00')} · starting amount of this account</small></span><span class="ramt ${o.amount >= 0 ? 'income' : 'expense'}"><b>${money(o.amount, a.cur)}</b></span></div>`;
+    const cd = a.archived ? (a.closeDate || '') : '';
+    const closeRowHtml = () => `<div class="row openrow"><i class="badge sm bg-line">C</i><span class="rmain"><strong>Account closed</strong><small>${dayLabel(cd + ' 00:00:00')} · history kept, reopen any time</small></span><span class="ramt"><b>${money(bal, a.cur)}</b></span></div>`;
+    const showClose = !!cd && st.type === 'all' && (!st.from || cd >= st.from) && (!st.to || cd <= st.to);
     const showOpen = hist.opening && st.type === 'all' && (!st.from || hist.opening.date >= st.from) && (!st.to || hist.opening.date <= st.to);
     const rowOf = (h) => {
       const t = h.t, c = cm.get(t.cat), tr = t.kind === 'transfer';
@@ -352,13 +355,15 @@ export function openAccountDetail(id) {
         <span class="ramt ${dShow >= 0 ? 'income' : 'expense'}"><b>${dShow >= 0 ? '+' : ''}${money(dShow, a.cur)}</b><small>${money(balShow, a.cur)}</small></span>`, kind: 'plain', cls: 'row', act: 'edit', attr: { 'data-id': t.id } })}`;
     };
     const listed = shownH.slice(0, st.more); let rowsHtml = '', placed = !showOpen;
-    for (const h of listed) { if (!placed && h.t.date.slice(0, 10) < hist.opening.date) { rowsHtml += openRowHtml(hist.opening); placed = true; } rowsHtml += rowOf(h); }
+    let cPlaced = !showClose;
+    for (const h of listed) { if (!cPlaced && h.t.date.slice(0, 10) <= cd) { rowsHtml += closeRowHtml(); cPlaced = true; } if (!placed && h.t.date.slice(0, 10) < hist.opening.date) { rowsHtml += openRowHtml(hist.opening); placed = true; } rowsHtml += rowOf(h); }
+    if (!cPlaced && shownH.length <= st.more) rowsHtml += closeRowHtml();
     if (!placed && shownH.length <= st.more) rowsHtml += openRowHtml(hist.opening);
     const openLine = hist.opening ? `<p class="hint openline">Opening balance ${money(hist.opening.amount, a.cur)} on ${dayLabel(hist.opening.date + ' 00:00:00')} ${button({ label: 'change', kind: 'link', attr: { 'data-ad': 'edit' } })}</p>` : '';
     root.innerHTML = `
       <div class="gdhead"><span class="muted">${esc(typeNames[a.type] || a.type)} · ${a.cur}</span><b class="big ${bal < 0 ? 'neg' : ''}">${money(bal, a.cur)}</b>
         ${a.cur !== HOME && r ? `<span class="muted">≈ ${money(bal * r)} at ${fmt(r, HOME)} per ${a.cur}</span>` : ''}<strong class="adname">${esc(a.name)}</strong></div>
-      ${openLine}
+      ${openLine}${cd ? `<p class="hint openline">Closed on ${dayLabel(cd + ' 00:00:00')} ${button({ label: 'change', kind: 'link', attr: { 'data-ad': 'edit' } })}</p>` : ''}
       <div class="btnrow tight${a.exchange && walletOf(a) === 'Earn' ? ' earnacts' : ''}">${isEarnAcct(a) ? '' : button({ label: 'Add entry', kind: 'primary', size: 'sm', attr: { 'data-ad': 'add' } })}${isLiability(a) ? `${button({ label: 'Add charge', kind: 'ghost', size: 'sm', act: 'loan-charge', attr: { 'data-id': a.id } })}` : ''}
         ${['asset', 'invest', 'other'].includes(a.type) ? button({ label: 'Update value', kind: 'ghost', size: 'sm', attr: { 'data-ad': 'reval' } }) : ''}
         ${button({ label: 'Edit', kind: 'ghost', size: 'sm', attr: { 'data-ad': 'edit' } })}${button({ label: 'Change type', kind: 'ghost', size: 'sm', attr: { 'data-ad': 'reclass' } })}${a.exchange && a.type === 'crypto' && walletOf(a) === 'Earn' ? `${button({ label: 'Subscription Settings', kind: 'ghost', size: 'sm', act: 'earn-open', attr: { 'data-id': a.id } })}${button({ label: 'APR Changes', kind: 'ghost', size: 'sm', act: 'earn-open', attr: { 'data-id': a.id, 'data-focus': 'apr' } })}<label class="switch" aria-label="Subscription Settings On or Off"><input type="checkbox" data-act="earn-toggle" data-id="${a.id}" ${a.earn && a.earn.on ? 'checked' : ''}><span>${a.earn && a.earn.on ? 'On' : 'Off'}</span></label>` : ''}</div>
@@ -512,7 +517,8 @@ export function openAccount(id, preset = {}) {
     ${textField({ label: 'Tags (optional)', name: 'tags', value: (a.tags || []).join(', '), placeholder: 'e.g. Daily, Travel, Savings', hint: 'Separate with commas. Manage every tag in Settings, Accounts.' })}
     <label class="check"><input type="checkbox" name="include" ${a.include ? 'checked' : ''}> Count in spendable total</label>
     <label class="check"><input type="checkbox" name="invtab" ${a.invtab || ['crypto', 'invest'].includes(a.type) ? 'checked' : ''}> Show in the Investments tab (crypto, funds, MP2…)</label>
-    ${id ? `<label class="check"><input type="checkbox" name="archived" ${a.archived ? 'checked' : ''}> Archive (close) this account: keeps all its history, hides it from lists and new entries</label>` : ''}
+    ${id ? `<label class="check"><input type="checkbox" name="archived" ${a.archived ? 'checked' : ''}> Account closed (archive): keeps all its history, hides it from lists and new entries</label>
+    <div id="closef" ${a.archived ? '' : 'hidden'}>${textField({ label: 'Closing Date', name: 'closeDate', type: 'date', value: a.closeDate || today() })}<p class="hint">Closing is an event on the account, like its opening. Everything before and after this date stays in your history and reports. You can reopen it any time.</p></div>` : ''}
     ${used ? '<p class="hint">Currency is locked because this account has entries.</p>' : ''}
     <div class="btnrow">${id && !used ? button({ label: 'Delete', kind: 'danger-ghost', attr: { 'data-del': true } }) : ''}${button({ label: 'Save', kind: 'primary', submit: true })}</div></form>
     ${id ? `<form id="recon" class="recon"><h3>Does the Real Balance Differ?</h3>
@@ -520,6 +526,7 @@ export function openAccount(id, preset = {}) {
       <div class="two"><input name="real" inputmode="decimal" placeholder="Real balance" aria-label="Real balance">${button({ label: 'Correct it', kind: 'ghost', submit: true })}</div></form>` : ''}`,
   { title: id ? 'Edit account' : 'New account' });
   const walletAdd = { title: 'Trading Account', addLabel: 'Add a new trading account', onAdd: async () => { const nm = (await promptDialog('New trading account', '', { okLabel: 'Add', hint: 'For example: Launchpool, Savings, Copy trading' }))?.trim(); if (!nm) return; const sel = s.el.querySelector('select[name=wallet]'); if (![...sel.options].some((o) => o.value.toLowerCase() === nm.toLowerCase())) sel.add(new Option(nm, nm)); sel.value = [...sel.options].find((o) => o.value.toLowerCase() === nm.toLowerCase()).value; sel.dispatchEvent(new Event('change', { bubbles: true })); } };
+  const arch = s.el.querySelector('input[name=archived]'); if (arch) arch.addEventListener('change', () => { s.el.querySelector('#closef').hidden = !arch.checked; });
   s.el.querySelector('select[name=exchange]').addEventListener('change', (e) => { s.el.querySelector('#walletf').hidden = !e.target.value; syncInt(); });
   pickAll(s.el, { wallet: walletAdd, exchange: { title: 'Exchange or Platform', addLabel: 'Add a new platform', onAdd: async () => { const sel = s.el.querySelector('select[name=exchange]'); const nm = (await promptDialog('New platform', '', { okLabel: 'Add', hint: 'For example: Binance, Moomoo, SBI Securities' }))?.trim(); if (!nm) return; let v = canonPlatform(nm); const nr = nearPlatform(v); if (nr && await confirmDialog(`Did you mean ${nr}? You typed ${v}.`, `Yes, ${nr}`, false, `No, keep ${v}`)) v = nr; if (![...sel.options].some((o) => o.value === v)) sel.add(new Option(v, v)); sel.value = v; } }, type: { title: 'Account Type', addLabel: 'Add a new account type', onAdd: () => { const t = s.el.querySelector('select[name=type]'); t.value = '__new'; t.dispatchEvent(new Event('change', { bubbles: true })); } } });
   const form = s.el.querySelector('#acct-form');
@@ -585,7 +592,7 @@ export function openAccount(id, preset = {}) {
         if (extra.limit > 0 && (x.limit || 0) !== extra.limit && x.type === 'card') { x.limits = [...(x.limits || (x.limit ? [{ date: x.limitSince || '', limit: x.limit }] : [])), { date: today(), limit: extra.limit }]; x.limitSince = today(); }
         if (extra.taxPct !== interestTaxPct(x)) retaxed = retaxInterest(d, id, extra.taxPct);
         const was = JSON.parse(JSON.stringify(x));
-        Object.assign(x, { name, type: fd.get('type'), open, include: fd.has('include'), archived: fd.has('archived'), guessed: false }, extra);
+        Object.assign(x, { name, type: fd.get('type'), open, include: fd.has('include'), archived: fd.has('archived'), closeDate: fd.has('archived') ? (fd.get('closeDate') || today()) : '', guessed: false }, extra);
         if (!used) x.cur = fd.get('cur');
         stamp(x);
         redo = interestChangeFrom(was, x) ? { [id]: interestChangeFrom(was, x) } : null;
