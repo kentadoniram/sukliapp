@@ -1210,7 +1210,10 @@ export function openEntry(opts = {}) {
     }
     else if (id === 'f-feecat') { f.feeCat = e.target.value; f.feeTouched = true; f.feeSuggested = false; renderFee(); }
     else if (e.target.classList.contains('in-q')) { const it = f.items[+e.target.closest('.item').dataset.i]; if (it) { it.q = Math.max(1, Math.min(99, parseInt(String(e.target.value).replace(/\D/g, ''), 10) || 1)); renderItems(); } }
-    else if (e.target.classList.contains('in-c')) { const it = f.items[+e.target.closest('.item').dataset.i]; it.cat = e.target.value; if (!f._autoCat) it.catTouched = true; if (f.items.some((x, j) => j > +e.target.closest('.item').dataset.i)) renderItems(); }
+    else if (e.target.classList.contains('in-c')) { const it = f.items[+e.target.closest('.item').dataset.i]; it.cat = e.target.value; if (!f._autoCat) it.catTouched = true; if (f.items.some((x, j) => j > +e.target.closest('.item').dataset.i)) {
+      if (!f._autoCat) renderItems();
+      else { const at = +e.target.closest('.item').dataset.i; form.querySelectorAll('#itemlist .item').forEach((row, j) => { const sl = row.querySelector('.in-c'); if (j > at && sl && f.items[j]) sl.innerHTML = `<option value="">Same as above</option>${catOptions(f.items[j].cat, 'expense', ctxCat(j))}`; }); }   // typing a name picks a category on its own: only the later rows' category lists follow, so the keyboard stays open
+    } }
     else if (e.target.classList.contains('oth-who')) { const i = +e.target.closest('.othrow').dataset.i; if (e.target.value === '__new') othNew(i); else { f.others.rows[i].who = e.target.value; renderCounts(); } }
     else if (e.target.id === 'f-goal') { f.goalId = e.target.value; goalHint(); }
     
