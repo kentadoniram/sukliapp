@@ -6,6 +6,7 @@ The README keeps only the latest few entries; this file is the full record. Desi
 
 ## What's new in v16
 
+- **16.131:** Roomier best/worst case button and sheet; Budget alert is now a card with a progress bar per category.
 - **16.130:** Typing an item name in Split into items keeps the keyboard open with many rows.
 - **16.129:** New entry kind buttons are readable (white Debt and Lent with a coloured outline, solid colour when selected, plain sheet). Typing an account name and picking an account switches to Transfer automatically.
 - **16.128:** New `js/extrahints.js` (`usualExtras`: the cashback / tax / discount that at least half of the last 8 entries with the same name had) and chips in `renderSmart` (`x-cb`, `x-tax`, `x-wd`); `entryFacts` and `savedItemDetails` show cashback amount, goal, fee category, added time, item category/discount/tax and the tax/discount basis; new `js/glancecharts.js` replaces the SVG sketches in `js/glance.js` (old `.gchart`, `.gline`, `.gfill` styles removed). Test `tests/ui_test_v16_128.py`.

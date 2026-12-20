@@ -4,7 +4,7 @@ A private money tracker that runs entirely in the browser. Your data stays on yo
 
 Plain HTML, CSS and ES modules. No build step, no framework, no dependencies to install.
 
-**Current version:** 16.130 (see `js/version.js`). Home currency is set in Settings (ledger currency PHP).
+**Current version:** 16.131 (see `js/version.js`). Home currency is set in Settings (ledger currency PHP).
 
 ## Documents
 
@@ -79,6 +79,7 @@ Needs node and python3 with Playwright (Chromium). Details are in `ARCHITECTURE.
 - **16.108**: The phone's back swipe (from the left edge) no longer opens the menu; the floating menu button still does. The menu button is a little smaller, and the Account, When and Category rows in a new entry are slimmer.
 - **16.109**: Settings > Name Map redesigned so it is useful: four counts (names, groups, mixed groups, to review), a map that starts at the best-linked name and moves when you tap any name on it, a ringed name when it is usually filed under a different category, and "Try a name" that says which category a new name would get, how sure Sukli is and why. Each link shows its strength and a Decide button (Same, Related or Different) that redraws the map. Groups list their entries and categories and flag the ones that mix categories.
 - **16.110**: A new date and time picker: the date and time are shown at the top, the Today, Yesterday and A week ago buttons and the "hours ago" shortcuts each sit in one row, the time is a 12-hour clock with AM and PM side by side in one row, and the calendar days are shorter. In Review, the Edit button is now a tile the same size as the category pictures and lines up with them; 0% guesses are hidden. The backup reminder is a slim banner at the top of the page (it no longer floats over buttons). The Name Map is easier to read: thinner lines that stop at each circle, names outside the circles, and the link strength next to each line.
+- **16.131**: Spendable card: the "This month: best and worst case" button spans the whole card, and its detail sheet puts each note under its label with roomier Worst/Best cards. Budget alert redesigned: one card per category with a progress bar, percentage, what is left or over, and a short suggestion.
 - **16.130**: Split into items: typing an item name no longer closes the keyboard when the list has several rows (the automatic category pick used to redraw every row below the one you were typing in).
 - **16.129**: New entry: the Debt and Lent buttons are white with a coloured outline and dark text, so they are readable whichever kind is selected; the sheet stays plain white and only the selected button carries its colour. Typing the name of one of your accounts (BDO, GCash…) and then picking an account switches the entry to Transfer.
 - **16.128**: Entry details show everything that was entered: cashback with its amount and basis, tax and discount with their rates, each item's own category, discount and tax, the goal, fee category and when it was added. The form remembers what a purchase usually comes with (red cake always gives ₱5 back) and offers it as a one-tap suggestion for cashback, tax and discount. The Quick Glance charts are redrawn with a legend of real amounts, labels at both ends, a dashed average or usual line and a highlighted today.

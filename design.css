@@ -1260,8 +1260,10 @@ li.ohr > b { flex: none; text-align: right; }
 .cfdate span { color: var(--ink2); font-size: var(--fz-12); }
 
 /* Spendable this month: the two scenarios side by side */
-.ms-cols { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-4); margin: 0 0 var(--sp-6); }
-.ms-col { display: grid; gap: var(--sp-1); padding: var(--sp-4); border: var(--bw) solid var(--rule); border-radius: var(--r-m); background: var(--sheet); }
+.ms-cols { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-5); margin: 0 0 var(--sp-6); }
+.ms-list li > span { display: grid; gap: var(--sp-1); }
+.ms-list small { font-size: var(--fz-12); color: var(--ink2); }
+.ms-col { display: grid; gap: var(--sp-3); justify-items: center; text-align: center; padding: var(--sp-6) var(--sp-5); border: var(--bw) solid var(--rule); border-radius: var(--r-m); background: var(--sheet); }
 .ms-col b { font-size: var(--fz-20); }
 .ms-k { color: var(--ink2); font-size: var(--fz-12); text-transform: uppercase; letter-spacing: var(--ls-3); }
 

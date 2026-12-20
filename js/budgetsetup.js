@@ -1,7 +1,7 @@
 // Budget setup: tick expense categories on or off, give each a monthly amount, tell Sukli which are needs, wants or luxury,
 // and choose when to be warned (default 80%). Category budgets are budget records with `cat`; the older group budgets (`group`) keep working.
 import { get, commit, uid, stamp, softDelete, monthParts, catMap, fmt, HOME, thisMonth, shiftMonth, money } from './core.js';
-import { ACT, sheet, esc, toast } from './ui.js';
+import { ACT, sheet, esc, toast, ic } from './ui.js';
 import { button, textField } from './components.js';
 import { needsAlert } from './dailyneeds.js';
 import { predictions } from './budgetpredict.js';
@@ -54,7 +54,14 @@ export function budgetAlerts(db, ym = thisMonth()) {
 }
 export function budgetBanner(db) {
   const a = budgetAlerts(db).filter((x) => x.kind === 'cat' || x.kind === 'group').slice(0, 2); if (!a.length) return '';
-  return `<a class="banner" href="#/budget" data-act="nf-budget" data-g="${esc(a[0].group || '')}"><strong>Budget alert</strong><span>${a.map((x) => esc(x.text)).join(' ')}</span></a>`;
+  const row = (x) => {
+    const p = Math.round(x.pct), left = x.budget - x.spent, cls = x.cls ? CLASSES[x.cls] : '';
+    const line = x.over ? `${money(-left)} over a budget of ${money(x.budget)}` : `${money(left)} left of ${money(x.budget)}`;
+    return `<div class="bal ${x.tone}"><div class="bal-h"><b>${esc(x.label)}</b>${cls ? `<small>${esc(cls)}</small>` : ''}<span class="bal-pct">${p}%</span></div>
+      <div class="bal-bar" style="--bal-p:${Math.min(100, p)}"><i></i></div>
+      <p class="bal-t">${esc(line)}</p>${x.advice ? `<p class="bal-adv">${esc(adviceText(x.advice, x).trim())}</p>` : ''}</div>`;
+  };
+  return `<a class="balert" href="#/budget" data-act="nf-budget" data-g="${esc(a[0].group || '')}">${a.map(row).join('')}<span class="bal-go">Open budget ${ic('right')}</span></a>`;
 }
 // what you spent this month by need / want / luxury, next to what you budgeted for each
 export function classSplit(db, ym = thisMonth()) {

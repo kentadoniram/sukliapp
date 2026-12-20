@@ -95,6 +95,22 @@ button { font: inherit; color: inherit; }
 
 .banner .ic { grid-row: 1 / span 2; grid-column: 2; }
 
+/* budget alert: one card per category with a progress bar, so it reads at a glance */
+.balert { display: grid; gap: var(--sp-6); padding: var(--sp-6); background: var(--tint); border-radius: var(--r-l); text-decoration: none; color: var(--ink); margin: var(--sp-7) 0; }
+.bal { display: grid; gap: var(--sp-2); --bc: var(--warn); }
+.bal.over { --bc: var(--bad); }
+.bal.info { --bc: var(--ink2); }
+.bal-h { display: flex; align-items: baseline; gap: var(--sp-3); }
+.bal-h b { font-size: var(--fz-16); }
+.bal-h small { font-size: var(--fz-12); color: var(--ink2); text-transform: uppercase; letter-spacing: var(--ls-3); }
+.bal-pct { margin-left: auto; font-weight: 700; color: var(--bc); font-size: var(--fz-16); }
+.bal-bar { --bal-p: 0; height: var(--sp-3); border-radius: var(--r-pill); background: var(--rule); overflow: hidden; }
+.bal-bar i { display: block; height: 100%; width: calc(var(--bal-p) * 1%); background: var(--bc); border-radius: var(--r-pill); }
+.bal-t { margin: 0; font-size: var(--fz-14); color: var(--ink); }
+.bal-adv { margin: 0; font-size: var(--fz-12); color: var(--ink2); line-height: 1.45; }
+.bal-go { display: inline-flex; align-items: center; gap: var(--sp-2); font-size: var(--fz-14); font-weight: 600; color: var(--line); }
+.bal-go .ic { width: var(--sp-6); height: var(--sp-6); }
+
 .h2row { gap: var(--sp-3); }
 
 .linkbtn { background: none; border: 0; padding: var(--sp-1) 0; color: var(--line); font-weight: 550; cursor: pointer; text-decoration: none; }
@@ -3757,6 +3773,7 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 .spcard.two{grid-template-columns:1fr 1fr;align-items:stretch}
 
 .spcard .curs,.spcard .hint{grid-column:1 / -1;margin:0}
+.spcard .sp-month{grid-column:1 / -1;width:100%;justify-content:center;text-align:center;padding:var(--sp-4) var(--sp-5);border-radius:var(--r-pill);background:var(--tint)}
 
 .spcard .sp-a,.spcard .sp-b{display:grid;gap:var(--sp-1);align-content:start;text-align:left;min-width:0;font:inherit;color:inherit;border:0;background:none;padding:0}
 

@@ -39,11 +39,11 @@ const availableNow = (safe, recurringTotal, needs) => safe.money - safe.committe
 const tone = (n) => (n < 0 ? ' class="neg"' : '');
 export function monthSpendableHtml(db) {
   const s = monthSpendable(db);
-  const li = (l, v, sub = '') => `<li><span>${l}${sub ? `<small> ${sub}</small>` : ''}</span><b${tone(v)}>${v < 0 ? '−' : ''}${m(Math.abs(v))}</b></li>`;
-  const out = (l, v, sub = '') => `<li><span>${l}${sub ? `<small> ${sub}</small>` : ''}</span><b>−${m(v)}</b></li>`;
+  const li = (l, v, sub = '') => `<li><span>${l}${sub ? `<small>${sub}</small>` : ''}</span><b${tone(v)}>${v < 0 ? '−' : ''}${m(Math.abs(v))}</b></li>`;
+  const out = (l, v, sub = '') => `<li><span>${l}${sub ? `<small>${sub}</small>` : ''}</span><b>−${m(v)}</b></li>`;
   const col = (name, sc) => `<div class="ms-col"><span class="ms-k">${name}</span><b${tone(sc.spendable)}>${sc.spendable < 0 ? '−' : ''}${m(Math.abs(sc.spendable))}</b><small>${s.have ? `if ${m(sc.month)} comes in this month` : 'needs 2 months of income history'}</small></div>`;
   const bridge = `<h3 class="subh">This Month's Net Income</h3>
-    <ul class="calfacts">${li('Income received (actual)', s.income)}${out('Expenses so far (actual)', s.spent)}${li('<b>Net income so far</b>', s.net, 'income minus expenses')}
+    <ul class="calfacts ms-list">${li('Income received (actual)', s.income)}${out('Expenses so far (actual)', s.spent)}${li('<b>Net income so far</b>', s.net, 'income minus expenses')}
       ${s.committed > 0 ? out('Cards, loans and bills still owed', s.committed) : ''}
       ${s.recurringTotal > 0 ? out('Repeating bills still to come', s.recurringTotal) : ''}
       ${s.needs > 0 ? out('Usual daily needs', s.needs, `${s.daysLeft} day${s.daysLeft === 1 ? '' : 's'} left`) : ''}
@@ -53,17 +53,17 @@ export function monthSpendableHtml(db) {
   return `<p class="hint">For ${esc(monthLabel(s.ym))} only, up to ${esc(s.eom)}. Money you hold today is real. Income that has not arrived yet is only a projection and is kept separate.</p>
     ${bridge}
     <h3 class="subh">Actual Money (Cash in Hand)</h3>
-    <ul class="calfacts">${li('Cash, bank and e-wallet', s.cash)}
+    <ul class="calfacts ms-list">${li('Cash, bank and e-wallet', s.cash)}
       ${s.liabilities.map((x) => out(esc(x.name), x.amount, esc(x.kind))).join('')}
       ${s.recurring.map((r) => out(esc(r.name), r.amount, `repeats, due ${esc(r.due)}`)).join('')}
       ${s.needs > 0 ? out('Usual daily needs', s.needs, `${s.daysLeft} day${s.daysLeft === 1 ? '' : 's'} left`) : ''}
       ${li('<b>Available now</b>', s.now, 'no projected income')}</ul>
     <h3 class="subh">Projected Income (Not Received)</h3>
-    <ul class="calfacts">${li('Income received this month', s.received)}
+    <ul class="calfacts ms-list">${li('Income received this month', s.received)}
       ${s.have ? `${li('Best case: still to come', s.best.toCome, `${m(s.best.month)} in the month`)}${li('Worst case: still to come', s.worst.toCome, `${m(s.worst.month)} in the month`)}` : '<li><span>Not enough history to project income yet. Two months with income are needed.</span><b></b></li>'}</ul>
     <h3 class="subh">Spendable This Month</h3>
     <div class="ms-cols">${col('Worst case', s.worst)}${col('Best case', s.best)}</div>
     <p class="hint">${s.have ? `Best case is a month like the better ones of your last ${s.months} (3 in 4 were lower). Worst case is a month like your lowest.` : ''} The line to rely on is Available now. Anything above it depends on income that has not been paid yet.</p>`;
 }
 ACT['sp-month'] = () => { sheet(monthSpendableHtml(get()), { title: 'Spendable This Month' }); };
-export const monthSpendButton = () => button({ label: 'This month: best and worst case', kind: 'link', act: 'sp-month' });
+export const monthSpendButton = () => button({ label: 'This month: best and worst case', kind: 'link', cls: 'sp-month', act: 'sp-month' });
