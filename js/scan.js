@@ -16,9 +16,14 @@ import { norm } from './merchants.js';
 // how readable a trial reading is: confident lines, counted in digits, kana and kanji
 const readable = (lines) => lines.reduce((n, l) => n + Math.max(0, ((l.conf ?? 50) - 40) / 60) * ((l.text.match(/[\d\u3040-\u30ff\u4e00-\u9fff]/g) || []).length), 0);
 import { buildGraph, matches } from './simgraph.js';
+import { note } from './errlog.js';
+import { paddleEngine, paddleSupported } from './paddle.js';
 
 const OCR = () => ({ base: 'vendor/ocr/', cdn: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/', ...(window.__ocrPaths || {}) });
-let worker = null, loading = null;
+let worker = null, loading = null, paddleBad = false;
+/* which reader: PaddleOCR (modern, offline, downloaded once) unless the person or a test chose Tesseract, or it already failed this session */
+const wantPaddle = () => { let c = ''; try { c = window.__ocrEngine || get().settings.ocrEngine || 'auto'; } catch { c = 'auto'; } return c !== 'tesseract' && !paddleBad && paddleSupported(); };
+export const readerKind = () => (worker && worker.kind) || 'tesseract';
 // the reader holds a lot of memory while it is loaded; it is let go when the scan window closes (or after a memory problem)
 export function releaseEngine() { const w = worker; worker = null; loading = null; try { if (w && w.terminate) w.terminate().catch(() => {}); } catch { /* already gone */ } }
 
@@ -29,6 +34,10 @@ export async function engine(onStatus) {
   if (worker) return worker;
   if (loading) return loading;
   loading = (async () => {
+    if (wantPaddle()) {
+      try { const p = await paddleEngine(onStatus); worker = p; return p; }
+      catch (err) { paddleBad = true; try { note('PaddleOCR could not start, using the basic reader: ' + (err && err.message)); } catch { /* no log */ } }
+    }
     const o = OCR();
     onStatus('Loading the reader…');
     if (!window.Tesseract) { try { await loadScript(o.base + 'tesseract.min.js'); } catch { await loadScript(o.cdn + 'tesseract.min.js'); } }

@@ -1,0 +1,5 @@
+Offline receipt reader (PaddleOCR family), all files in this folder:
+- PP-OCRv6_det_small.onnx, PP-OCRv6_rec_small.onnx: PaddleOCR text detection and recognition models (PP-OCRv6, Apache License 2.0,
+  PaddlePaddle authors), in the ONNX form shipped by the RapidOCR project (Apache License 2.0, https://github.com/RapidAI/RapidOCR).
+- ort.wasm.min.mjs, ort-wasm-simd-threaded.mjs, ort-wasm-simd-threaded.wasm: ONNX Runtime Web 1.22.0 (MIT License, Microsoft).
+They run inside your browser. A photo never leaves your device.
