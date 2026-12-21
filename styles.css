@@ -575,7 +575,7 @@ input:focus, select:focus, textarea:focus { outline: var(--bw-2) solid var(--lin
 
 .pierow summary::-webkit-details-marker { display: none; }
 
-.pierow .dot2 { width: var(--box-14); height: var(--box-14); border-radius: 50%; flex: none; }
+.pierow .dot2, .pielegend .dot2 { width: var(--box-14); height: var(--box-14); border-radius: 50%; flex: none; }
 
 .pierow .pl { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 
@@ -1240,6 +1240,12 @@ html.kb .scrim { inset: auto; left: 0; right: 0; top: var(--vvt, 0px); height: v
 
 .hact .btn { margin-left: var(--sp-2); white-space: nowrap; }
 
+.pie-hit { fill: transparent; pointer-events: all; }
+.pie-lab.tap { cursor: pointer; }
+.donut.lg { width: 100%; height: auto; aspect-ratio: 232 / 172; margin: var(--sp-2) auto var(--sp-4); }
+.donut.lg .slice-pct { font-size: var(--fz-13); }
+.pielegend.big button { min-height: var(--box-44); font-size: var(--fz-14); }
+.pielegend.big .pp { font-size: var(--fz-14); }
 .slice-pct { font-size: var(--fz-11); font-weight: 700; fill: var(--ink); pointer-events: none; }
 
  .pie-lead { stroke: var(--ink2); stroke-width: .7; stroke-linejoin: round; pointer-events: none; opacity: .75; }

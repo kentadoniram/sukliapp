@@ -67,20 +67,33 @@ export const TIPS = {
   debt: ['Interest on a debt', 'When this is on, Sukli adds an interest charge to what you owe once the deadline is reached and the amount is still unpaid. Each charge also counts as a financial loss.'],
 };
 export const tipBtn = (k) => (TIPS[k] ? `${button({ html: '', kind: 'plain', cls: 'tipbtn', aria: `What is ${TIPS[k][0]}?`, attr: { 'data-tip': k, 'aria-expanded': 'false' } })}` : '');
-if (typeof document !== 'undefined') document.addEventListener('click', (e) => {
+/* open or close the help note of one chevron */
+function toggleTip(b) {
+  const anchor = b.closest('label.check') || b.closest('.field > span') || b.closest('.tiprow') || b.closest('label') || b.parentElement, on = b.getAttribute('aria-expanded') === 'true';
+  const old = anchor.nextElementSibling; if (old && old.classList.contains('tipbox')) old.remove();
+  document.querySelectorAll('.tipbtn[aria-expanded=true]').forEach((x) => { if (x !== b && x.closest('form, .sheet') === b.closest('form, .sheet')) { x.setAttribute('aria-expanded', 'false'); const a2 = x.closest('label.check') || x.closest('.field > span') || x.closest('.tiprow') || x.closest('label') || x.parentElement; const n2 = a2 && a2.nextElementSibling; if (n2 && n2.classList.contains('tipbox')) n2.remove(); } });
+  b.setAttribute('aria-expanded', String(!on));
+  if (!on) { const t = TIPS[b.dataset.tip], d = document.createElement('div'); d.className = 'tipbox'; d.setAttribute('role', 'note'); d.innerHTML = '<b></b><span></span>'; d.firstChild.textContent = t[0]; d.lastChild.textContent = ' ' + t[1]; anchor.after(d); }
+  const box = b.closest('label, form, .sheet') && document.querySelector('.field > .tipbox, .tipbox');
+  if (!on && box) requestAnimationFrame(() => { const r = box.getBoundingClientRect(), vh = window.innerHeight; if (r.bottom > vh - 110 || r.top < 0) box.scrollIntoView({ block: 'center', behavior: 'smooth' }); });   /* a note below the last visible box would hide behind the Save bar */
+}
+/* touch: act on lift-off, like the suggestion rows: the installed phone app can swallow the click that follows a tap */
+let tipDone = 0, tipDown = null;
+if (typeof document !== 'undefined') {
+  document.addEventListener('pointerdown', (e) => { const b = e.pointerType !== 'mouse' && e.target.closest && e.target.closest('.tipbtn'); tipDown = b ? { b, x: e.clientX, y: e.clientY } : null; }, true);
+  document.addEventListener('pointercancel', () => { tipDown = null; }, true);
+  document.addEventListener('pointerup', (e) => { const d = tipDown; tipDown = null; if (!d) return; const b = e.target.closest && e.target.closest('.tipbtn'); if (b !== d.b || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 10) return; tipDone = Date.now(); toggleTip(b); }, true);
+  document.addEventListener('click', (e) => {
   const b = e.target.closest && e.target.closest('.tipbtn');
   if (!b) {   /* a tap anywhere else closes a help popover (it floats over the form, so it would otherwise cover the next box) */
     if (e.target.closest && e.target.closest('.tipbox')) return;
     document.querySelectorAll('.field > .tipbox').forEach((x) => { const t = x.parentElement.querySelector('.tipbtn[aria-expanded=true]'); if (t) t.setAttribute('aria-expanded', 'false'); x.remove(); });
     return;
   }
-  e.preventDefault(); e.stopPropagation();
-  const anchor = b.closest('label.check') || b.closest('.field > span') || b.closest('.tiprow') || b.closest('label') || b.parentElement, on = b.getAttribute('aria-expanded') === 'true';
-  const old = anchor.nextElementSibling; if (old && old.classList.contains('tipbox')) old.remove();
-  document.querySelectorAll('.tipbtn[aria-expanded=true]').forEach((x) => { if (x !== b && x.closest('form, .sheet') === b.closest('form, .sheet')) { x.setAttribute('aria-expanded', 'false'); const a2 = x.closest('label.check') || x.closest('.field > span') || x.closest('.tiprow') || x.closest('label') || x.parentElement; const n2 = a2 && a2.nextElementSibling; if (n2 && n2.classList.contains('tipbox')) n2.remove(); } });
-  b.setAttribute('aria-expanded', String(!on));
-  if (!on) { const t = TIPS[b.dataset.tip], d = document.createElement('div'); d.className = 'tipbox'; d.setAttribute('role', 'note'); d.innerHTML = '<b></b><span></span>'; d.firstChild.textContent = t[0]; d.lastChild.textContent = ' ' + t[1]; anchor.after(d); }
-}, true);
+    if (Date.now() - tipDone < 700) { e.preventDefault(); e.stopPropagation(); return; }   /* the tap was already handled on lift-off */
+    e.preventDefault(); e.stopPropagation(); toggleTip(b);
+  }, true);
+}
 
 // ---- small calculator: fill in any box and the others follow; missing pieces are named ----
 export function calcHtml(comp = 'monthly') {
