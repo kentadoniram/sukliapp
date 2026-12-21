@@ -59,7 +59,7 @@ export const sectionTitle = (t, tag = 'h2') => `<${tag} class="sect">${esc(t)}</
 // v16.35 options shared by both fields (all optional, so older calls are unchanged):
 //   tip: raw HTML placed after the label text (the "?" help buttons)   lid: id of the label itself (so a row can be shown or hidden)   spanId: id of the label text (when it is rewritten later)
 //   after: raw HTML placed after the control instead of hint (a help line that has its own id or class)
-const fieldHead = (label, tip, spanId) => `<span${spanId ? ` id="${esc(spanId)}"` : ''}>${esc(label)}${tip ? ` ${tip}` : ''}</span>`;
+const fieldHead = (label, tip, spanId) => `<span${spanId ? ` id="${esc(spanId)}"` : ''}${tip ? ' class="hastip"' : ''}>${tip ? `<b class="fl">${esc(label)}</b>${tip}` : esc(label)}</span>`;
 const fieldTail = (hint, after) => (after || (hint ? `<small class="muted">${esc(hint)}</small>` : ''));
 export function textField({ label = '', id, name, value = '', placeholder, inputmode, type, hint = '', cls = '', hidden = false, aria, attr, tip, lid, spanId, after } = {}) {
   const inp = `<input${attrs({ id, name, type, inputmode, placeholder, autocomplete: 'off', 'aria-label': aria, ...(attr || {}) })} value="${esc(value)}">`;

@@ -6,6 +6,7 @@ The README keeps only the latest few entries; this file is the full record. Desi
 
 ## What's new in v16
 
+- **16.137:** Loan Planner amortization charts (`js/amort.js`): interest vs principal per payment, balance vs interest paid, repayment split bar, year-by-year table and plain notes; also on a loan account page with payments made marked. Field help: the round "?" becomes a chevron whose note floats over the form (no pointer events), labels with help never wrap, and `.two` rows align their boxes; tapping elsewhere closes the note. The help chevron no longer triggers the small hover bubble.
 - **16.136:** Receipt scanning: modern offline PaddleOCR reader (PP-OCRv6 det + rec through ONNX Runtime Web, in a worker). Reads Japanese and English more cleanly, joins name and price boxes into rows, fixes ¥2.227 into ¥2,227. Falls back to Tesseract if it cannot start (setting `ocrEngine` = `tesseract` forces the old one). Models live in a persistent `ocr-models-v1` cache so version updates do not re-download them.
 - **16.135:** Accounts get a Closing Date (an event like the opening) shown in the account history and the Archived tab; history and reports unchanged.
 - **16.134:** Clearer Error Log report (device, data size, right-before trail, merged freezes); faster Home and model screens.

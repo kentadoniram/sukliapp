@@ -195,14 +195,14 @@ function tipFor(el) { const r = el.getBoundingClientRect(); showTip(el.dataset.t
 document.addEventListener('pointerover', (e) => {
   if (e.pointerType !== 'mouse') return;
   const t = e.target.closest && e.target.closest('[data-tip]');
-  if (t) tipFor(t);
+  if (t && !t.classList.contains('tipbtn')) tipFor(t);   /* a help chevron opens its own box; its data-tip is only the key */
 });
 document.addEventListener('pointerout', (e) => { if (e.pointerType === 'mouse' && e.target.closest && e.target.closest('[data-tip]')) hideTip(); });
 document.addEventListener('pointerdown', (e) => {
   const sc = e.target.closest && e.target.closest('svg.scrub');
   if (sc) { scrub(sc, e); return; }
   const t = e.target.closest && e.target.closest('[data-tip]');
-  if (t && e.pointerType !== 'mouse' && !t.closest('[data-act]')) { tipFor(t); clearTimeout(tipTimer); tipTimer = setTimeout(hideTip, 2600); }
+  if (t && !t.classList.contains('tipbtn') && e.pointerType !== 'mouse' && !t.closest('[data-act]')) { tipFor(t); clearTimeout(tipTimer); tipTimer = setTimeout(hideTip, 2600); }
   else if (!t) hideTip();
 });
 document.addEventListener('pointermove', (e) => {

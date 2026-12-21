@@ -191,7 +191,7 @@ button { font: inherit; color: inherit; }
 .chip.more { border-style: dashed; color: var(--ink2); }
 
 /* ---------- forms ---------- */
-.field { display: grid; gap: var(--sp-2); margin: var(--sp-6) 0; }
+.field { display: grid; gap: var(--sp-2); margin: var(--sp-6) 0; position: relative; }
 
 .field > span { font-size: var(--fz-14); color: var(--ink2); font-weight: 550; }
 
@@ -1526,12 +1526,20 @@ textarea { resize: vertical; padding: var(--sp-4) var(--sp-5); line-height: 1.35
 @media (prefers-reduced-motion: reduce) { .fbflash { animation: none; filter: brightness(.9); }}
 
 /* v12ab: interest help */
-.tipbtn { width: var(--box-22); height: var(--box-22); min-height: var(--box-22); padding: 0; border-radius: 50%; border: var(--bw) solid var(--line); background: none; color: var(--line); font-size: var(--fz-13); font-weight: 700; line-height: var(--box-20); margin-left: var(--sp-1); vertical-align: middle; cursor: pointer; }
+.tipbtn { flex: none; width: var(--box-22); height: var(--box-22); min-height: var(--box-22); padding: 0; border-radius: 50%; border: 0; background: var(--tint); color: var(--ink2); margin-left: var(--sp-1); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: background var(--t-base), color var(--t-base); }
+.tipbtn::before { content: ''; width: var(--box-6); height: var(--box-6); margin-top: calc(var(--box-3) * -1); border: solid currentColor; border-width: 0 var(--bw-2) var(--bw-2) 0; transform: rotate(45deg); transition: transform var(--t-base), margin var(--t-base); }
 
 .tipbtn[aria-expanded=true] { background: var(--line); color: var(--line-ink); }
+.tipbtn[aria-expanded=true]::before { transform: rotate(225deg); margin-top: var(--box-3); }
 
 .tipbox { --cd-bg: var(--tint); display: block; margin: var(--sp-2) 0 var(--sp-0); padding: var(--cd-pad); border-radius: var(--cd-r); background: var(--cd-bg); border: var(--bw) solid var(--cd-bd); font-size: var(--fz-13); color: var(--ink); font-weight: 400; box-shadow: var(--cd-shadow); }
 
+.field > span.hastip, .two > .field > span { display: flex; align-items: center; min-height: var(--h-28); min-width: 0; }
+.field > span.hastip { white-space: nowrap; }
+.field > span.hastip .fl { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.field > span.hastip .fl::first-letter { text-transform: uppercase; }
+.field > .tipbox { position: absolute; left: 0; top: var(--h-28); z-index: var(--z-pop); width: min(var(--box-260), calc(100vw - var(--sp-8))); margin: 0; box-shadow: var(--sh-pop); pointer-events: none; }
+.two > .field:last-child > .tipbox { left: auto; right: 0; }
 .tiprow { display: flex; gap: var(--sp-1); align-items: center; }
 
 .icalc { border: var(--bw) dashed var(--rule); border-radius: var(--r-m); padding: var(--sp-2) var(--sp-4); margin: var(--sp-4) 0; }
@@ -1930,7 +1938,6 @@ img.rcpt[data-act] { cursor: zoom-in; }
 
 #acct-form .field > span { min-height: var(--h-28); display: flex; align-items: center; gap: var(--sp-2); }
 
-#acct-form .field > span .tipbtn { width: var(--box-22); height: var(--box-22); min-height: var(--box-22); font-size: var(--fz-13); line-height: var(--box-20); padding: 0; flex: none; }
 
 .mixed { color: var(--warn); }
 
@@ -2121,15 +2128,9 @@ body.simple .adv-only:not(.keep) { display: none !important; }
 
  .ivgroup > .coll > .collrow .collhead h2 { font-size: var(--fz-18); }
 
-#lp .two { align-items: end; gap: var(--sp-4); }
+#lp .two { align-items: start; gap: var(--sp-4); }
 
  #lp .two > .field { min-width: 0; margin: var(--sp-3) 0; }
-
- #lp .field > span { display: block; line-height: 1.25; }
-
- #lp .two .field > span { min-height: 2.5em; }
-
- #lp .field > span .tipbtn, #lp .field > span button { vertical-align: middle; }
 
 /* real (transparent) switches inside keypad keys, Save and + */
 .hsw-host { position: relative; }
@@ -4807,3 +4808,27 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 .gc-axis > :nth-child(2):not(:last-child) { text-align: center; }
 .gc-prog .gc-axis { align-items: baseline; }
 .gc-pct { font-size: var(--fz-16); color: var(--gink, var(--ink)); }
+
+/* loan payment charts */
+.amort h3 { margin: var(--sp-6) 0 var(--sp-2); }
+.amkey { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-5); font-size: var(--fz-13); color: var(--ink2); margin-bottom: var(--sp-2); }
+.amkey i, .calfacts i { display: inline-block; width: var(--box-10); height: var(--box-10); border-radius: var(--r-xs); margin-right: var(--sp-2); }
+.amchart .ami, .amsplit .ami, .amkey .ami, .calfacts .ami { fill: var(--bad); background: var(--bad); }
+.amchart .amp, .amsplit .amp, .amkey .amp, .calfacts .amp { fill: var(--line); background: var(--line); }
+.amkey .amb { background: var(--ink2); }
+.amkey .amd, .amsplit .amf, .calfacts .amf { background: var(--warn); }
+.amchart .amcol:not(.done) { opacity: .92; }
+.amchart .amcol.done { opacity: .45; }
+.amchart .aml { fill: none; stroke-width: var(--bw-2); stroke-linejoin: round; }
+.amchart .aml.bal { stroke: var(--ink2); }
+.amchart .aml.int { stroke: var(--bad); }
+.amchart .amx, .amchart .amnow { stroke: var(--ink2); stroke-dasharray: var(--bw-3) var(--bw-3); }
+.amchart .amnow { stroke: var(--line); }
+.amsplit { display: block; width: 100%; height: var(--box-18); border-radius: var(--r-ctl); background: var(--tint); margin-bottom: var(--sp-3); }
+.amsplit .amf { fill: var(--warn); }
+.amnote { margin: var(--sp-2) 0; font-size: var(--fz-13); color: var(--ink); }
+.amyear { margin: var(--sp-4) 0; }
+.amyear summary { cursor: pointer; font-weight: 600; color: var(--line); }
+.amyear table { width: 100%; border-collapse: collapse; font-size: var(--fz-13); margin-top: var(--sp-2); }
+.amyear th, .amyear td { padding: var(--sp-2) var(--sp-1); text-align: right; border-bottom: var(--bw) solid var(--rule); }
+.amyear th:first-child { text-align: left; }

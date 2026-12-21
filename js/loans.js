@@ -7,6 +7,7 @@ import { ACT, sheet, ic, esc, toast, confirmDialog } from './ui.js';
 import { isLiability } from './finance.js';
 import { pickAll } from './picker.js';
 import { loanCalc, smartKind, loanProgress } from './loancalc.js';
+import { amortHtml } from './amort.js';
 export { loanCalc, smartKind, loanProgress };
 // payments into a loan account (not the money you received from it), oldest first, in the loan's currency
 export const loanPayments = (db, a) => db.txs.filter((t) => !t.deleted && t.kind === 'transfer' && t.toAcct === a.id && !t.loan).sort((x, y) => (x.date < y.date ? -1 : 1)).map((t) => ({ date: t.date, amount: t.toAmount != null ? t.toAmount : t.amount }));
@@ -23,7 +24,7 @@ export function openLoanPlanner(pre = {}) {
     <p class="hint">See what a loan really costs before you take it. Nothing is saved until you press Record.</p>
     ${selectField({ label: 'What kind', name: 'kind', aria: null, optionsHtml: Object.entries(LOAN_KINDS).map(([k, l]) => `<option value="${k}" ${pre.kind === k ? 'selected' : ''}>${l}</option>`).join('') })}
     <div class="two">${textField({ label: 'Amount borrowed', tip: tipBtn('principal'), name: 'principal', inputmode: 'decimal', value: String(pre.principal || ''), placeholder: 'e.g. 500000' })}
-      ${textField({ label: 'Interest % a year', tip: `${tipBtn('rate')}${tipBtn('effective')}${tipBtn('addon')}`, name: 'rate', inputmode: 'decimal', value: String(pre.rate || ''), placeholder: 'e.g. 8.5' })}</div>
+      ${textField({ label: 'Interest % a year', tip: tipBtn('rate'), name: 'rate', inputmode: 'decimal', value: String(pre.rate || ''), placeholder: 'e.g. 8.5' })}</div>
     <div class="two">${textField({ label: 'Length (months)', tip: tipBtn('term'), name: 'months', inputmode: 'numeric', value: String(pre.months || ''), placeholder: 'e.g. 60' })}
       ${textField({ label: 'Due day of month', name: 'dueDay', inputmode: 'numeric', value: pre.dueDay || '', placeholder: '1–31' })}</div>
     <div class="two">${textField({ label: 'Upfront fees', name: 'fees', inputmode: 'decimal', value: pre.fees || '', placeholder: 'processing, other' })}
@@ -48,7 +49,8 @@ export function openLoanPlanner(pre = {}) {
     if (c.lateEach > 0) warn.push(`Each late payment adds about ${m2(c.lateEach)}; paying every installment late would add ${m2(c.lateAll)}. Late payments can also raise the interest and hurt your credit record.`);
     out.innerHTML = `<div class="facts three"><div><span>Monthly payment</span><b>${m2(c.monthly)}</b></div><div><span>Total interest</span><b class="cr">${m2(c.interest)}</b></div><div><span>Total you repay</span><b>${m2(c.totalPaid)}</b></div></div>
       <div class="facts three"><div><span>You receive</span><b class="cg">${m2(c.net)}</b></div><div><span>Fees upfront</span><b class="cr">${m2(c.fees)}</b></div><div><span>Real cost</span><b class="cr">${m2(c.cost)}</b></div></div>
-      ${warn.map((w) => `<p class="lpwarn">${ic('spark')} ${esc(w)}</p>`).join('')}`;
+      ${warn.map((w) => `<p class="lpwarn">${ic('spark')} ${esc(w)}</p>`).join('')}
+      ${amortHtml(v, m2, { fees: v.fees })}`;
   };
   form.addEventListener('input', draw); draw();
   s.el.querySelector('[data-close2]').onclick = () => s.close();
@@ -101,6 +103,7 @@ export function loanBox(db, a, money) {
   return `${uiCard({ kind: 'cardbox', tag: 'div', body: `<h3>${L ? esc(LOAN_KINDS[L.kind] || 'Loan') : 'Payments'}</h3>
     ${L ? `<ul class="calfacts"><li><span>Borrowed</span><b>${money(L.principal, a.cur)}</b></li><li><span>Received after fees</span><b>${money(L.net, a.cur)}</b></li><li><span>Monthly payment</span><b>${money(L.monthly, a.cur)}</b></li><li><span>Rate and length</span><b>${L.rate}% · ${L.months} months</b></li></ul>${(() => { const pr = loanProgress(L, loanPayments(db, a)); return pr.count ? `<h3 class="subh">Paid so far (${pr.count} ${pr.count === 1 ? 'payment' : 'payments'})</h3><ul class="calfacts"><li><span>Total paid</span><b>${money(pr.paid, a.cur)}</b></li><li><span>Of which interest (estimate)</span><b class="cr">${money(pr.interest, a.cur)}</b></li><li><span>Of which principal</span><b>${money(pr.principal, a.cur)}</b></li><li><span>Still owed (principal)</span><b>${money(pr.balance, a.cur)}</b></li><li><span>Payments left</span><b>about ${pr.paymentsLeft}</b></li></ul>` : '<p class="hint">Payments you record as transfers into this account are split into interest and principal here.</p>'; })()}` : ''}
     ${status}
+    ${L && L.principal > 0 && L.months > 0 ? `<details class="amyear"><summary>Payment charts: where the money goes</summary>${amortHtml(L, (v) => money(v, a.cur), { done: loanProgress(L, loanPayments(db, a)).count, fees: L.fees })}</details>` : ''}
     <div class="btnrow tight">${button({ label: 'Add interest, late fee or penalty', kind: 'ghost', size: 'sm', act: 'loan-charge', attr: { 'data-id': a.id } })}</div>` })}`;
 }
 

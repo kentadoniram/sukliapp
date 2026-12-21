@@ -66,9 +66,14 @@ export const TIPS = {
   tags: ['Tag or event', 'A tag groups entries from any category, for example a trip. Tag your dining out, hotel and train entries #Okinawa trip, then tap that tag in Entries to see the whole trip’s total. Pick one you used before or add a new one.'],
   debt: ['Interest on a debt', 'When this is on, Sukli adds an interest charge to what you owe once the deadline is reached and the amount is still unpaid. Each charge also counts as a financial loss.'],
 };
-export const tipBtn = (k) => (TIPS[k] ? `${button({ label: '?', kind: 'plain', cls: 'tipbtn', aria: `What is ${TIPS[k][0]}?`, attr: { 'data-tip': k, 'aria-expanded': 'false' } })}` : '');
+export const tipBtn = (k) => (TIPS[k] ? `${button({ html: '', kind: 'plain', cls: 'tipbtn', aria: `What is ${TIPS[k][0]}?`, attr: { 'data-tip': k, 'aria-expanded': 'false' } })}` : '');
 if (typeof document !== 'undefined') document.addEventListener('click', (e) => {
-  const b = e.target.closest && e.target.closest('.tipbtn'); if (!b) return;
+  const b = e.target.closest && e.target.closest('.tipbtn');
+  if (!b) {   /* a tap anywhere else closes a help popover (it floats over the form, so it would otherwise cover the next box) */
+    if (e.target.closest && e.target.closest('.tipbox')) return;
+    document.querySelectorAll('.field > .tipbox').forEach((x) => { const t = x.parentElement.querySelector('.tipbtn[aria-expanded=true]'); if (t) t.setAttribute('aria-expanded', 'false'); x.remove(); });
+    return;
+  }
   e.preventDefault(); e.stopPropagation();
   const anchor = b.closest('label.check') || b.closest('.field > span') || b.closest('.tiprow') || b.closest('label') || b.parentElement, on = b.getAttribute('aria-expanded') === 'true';
   const old = anchor.nextElementSibling; if (old && old.classList.contains('tipbox')) old.remove();
