@@ -77,6 +77,10 @@ for (const k of Object.keys(MORE)) for (const [g, names] of Object.entries(MORE[
 // groups offered as one-tap choices in the category form, even before they have any category
 export const suggestedGroups = (kind) => Object.keys(SUGGESTED[kind === 'income' ? 'income' : 'expense']);
 
+/* suggested category names for a group (matched without caring about capitals or &/and) */
+const gkey = (g) => String(g || '').toLowerCase().replace(/&/g, 'and').replace(/\s+/g, ' ').trim();
+export const suggestedCats = (kind, group) => { const src = SUGGESTED[kind === 'income' ? 'income' : 'expense'], k = Object.keys(src).find((g) => gkey(g) === gkey(group)); return k ? src[k] : []; };
+
 export function openSuggestions(kind0 = 'expense') {
   let kind = kind0 === 'income' ? 'income' : 'expense';
   const picked = new Set();   // "Group|Name"

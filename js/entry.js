@@ -4,7 +4,7 @@ import { allocateProportional } from './basics.js';
 import { TAX_PCT } from './taxrates.js';
 import { addCfg, KIND_META } from './addset.js';
 import { DAY_MS } from './time.js';
-import { suggestedGroups } from './catsuggest.js';
+import { suggestedGroups, suggestedCats } from './catsuggest.js';
 import { iconGroupsFull, catIcon, ICONS, ICON_KEYS, iconKeyOf, iconSvg, guessIcon } from './caticons.js';
 import { GICONS, GKEYS, gsvg, pickOwnImage, merchPic } from './pictures.js';
 import {
@@ -1617,9 +1617,11 @@ export function openCategoryForm({ id = null, kind = 'expense', group = '', name
   // pick an existing group or category with one tap, or just type a new one
   { const fm = s.el.querySelector('#catform'), gi = fm.g, ni = fm.n, ki = fm.k, cats = get().categories.filter((x) => !x.deleted && (x.kind === kind || x.kind === 'both' || (c && x.kind === c.kind)) && x.group !== 'Adjustments');
     const chip = (t, a, on) => button({ label: t, kind: 'chip', on, attr: a });
-    const drawG = () => { const q = gi.value.trim().toLowerCase(), list = groups.filter((g) => !q || g.toLowerCase().includes(q)); fm.querySelector('#gchips').innerHTML = list.length ? list.map((g) => chip(g, { 'data-g': g }, g.toLowerCase() === q)).join('') : (q ? `<small class="muted">New group “${esc(gi.value.trim())}” will be created.</small>` : ''); };
+    const drawG = () => { const q = gi.value.trim().toLowerCase(), mine = new Set(db.categories.filter((x) => !x.deleted && (x.kind === kind || x.kind === 'both')).map((x) => x.group)), list = groups.filter((g) => !q || g.toLowerCase().includes(q));
+      fm.querySelector('#gchips').innerHTML = list.length ? list.map((g) => button({ label: mine.has(g) ? g : `+ ${g}`, kind: 'chip', on: g.toLowerCase() === q, cls: mine.has(g) ? '' : 'more', attr: { 'data-g': g } })).join('') + (list.some((g) => !mine.has(g)) ? '<small class="muted">Dashed groups are suggestions. They are created only when you add the category.</small>' : '') : (q ? `<small class="muted">New group “${esc(gi.value.trim())}” will be created.</small>` : ''); };
     const drawN = () => { const g = gi.value.trim().toLowerCase(), q = ni.value.trim().toLowerCase(), list = cats.filter((x) => x.group.toLowerCase() === g && (!q || x.name.toLowerCase().includes(q))).sort((a, b) => a.name.localeCompare(b.name)); const exact = cats.some((x) => x.group.toLowerCase() === g && x.name.toLowerCase() === q);
-      fm.querySelector('#nchips').innerHTML = (g ? list.map((x) => chip(x.name, { 'data-n': x.name }, x.name.toLowerCase() === q)).join('') : '') + (q && g && !exact ? `<small class="muted">New category “${esc(ni.value.trim())}” will be created.</small>` : ''); };
+      const have = new Set(cats.filter((x) => x.group.toLowerCase() === g).map((x) => x.name.toLowerCase())), sug = g ? suggestedCats(c ? c.kind : kind, gi.value).filter((n) => !have.has(n.toLowerCase()) && (!q || n.toLowerCase().includes(q))) : [];
+      fm.querySelector('#nchips').innerHTML = (g ? list.map((x) => chip(x.name, { 'data-n': x.name }, x.name.toLowerCase() === q)).join('') : '') + sug.map((n) => button({ label: `+ ${n}`, kind: 'chip', cls: 'more', attr: { 'data-n': n } })).join('') + (sug.length ? '<small class="muted">Dashed names are suggestions. Tap one to fill the box.</small>' : '') + (q && g && !exact ? `<small class="muted">New category “${esc(ni.value.trim())}” will be created.</small>` : ''); };
     const STOP = new Set('the and for with from shop store mart payment pay paid new one two buy bought ' .split(' '));
     const drawK = () => { const box = fm.querySelector('#kchips'); if (!box) return; const have = new Set(ki.value.toLowerCase().split(/[,\n]/).map((w) => w.trim()).filter(Boolean)), cnt = new Map();
       for (const t of get().txs) { if (t.deleted || t.cat !== c.id || !t.name) continue; for (const w of new Set(String(t.name).toLowerCase().match(/[a-z\u00c0-\u024f\u3040-\u30ff\u4e00-\u9fff]{3,}/g) || [])) if (!STOP.has(w) && !have.has(w)) cnt.set(w, (cnt.get(w) || 0) + 1); }

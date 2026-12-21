@@ -4,6 +4,7 @@ import {
   BASE, HOME, homeFx, CUR, accountMap, balances, openDates, catMap, deltaFor, feeOf, findOrAddCategory, live, monthParts, partsBetween,
   nowStamp, rateFor, shiftMonth, stamp, thisMonth, daysInMonth, fmt,
   today, lastDay, p2, memoized } from './core.js';
+import { vary } from './wording.js';
 import { engineStamp } from './earn.js';
 import { sum } from './basics.js';
 import { DAY_MS, addDays } from './time.js';
@@ -690,8 +691,8 @@ function behaviorNotesNow(db, ym) {
   const cur = t(ym), prev = t(last);
   const inc = f.incomeAvg;
   // overspending against income
-  if (inc > 0 && f.total > inc) out.push({ tone: 'warn', text: `Forecast ${money(f.total)} is more than the ${money(inc)} that usually comes in. Trim about ${money(f.total - inc)} or expect to dip into savings.` });
-  else if (inc > 0) out.push({ tone: 'good', text: `Forecast leaves about ${money(inc - f.total)} (${Math.round((inc - f.total) / inc * 100)}% of usual income) unspent.` });
+  if (inc > 0 && f.total > inc) out.push({ tone: 'warn', text: vary(ym + 'over', `The forecast of ${money(f.total)} outruns the ${money(inc)} that usually arrives. Trimming about ${money(f.total - inc)} closes the gap; otherwise savings will cover it.`, `Spending is projected at ${money(f.total)} against usual income of ${money(inc)}. Closing the ${money(f.total - inc)} shortfall means cutting back or drawing on savings.`, `Outgoings look set to exceed income by about ${money(f.total - inc)} (${money(f.total)} forecast against ${money(inc)}). Ease off a little or plan to lean on your reserves.`) });
+  else if (inc > 0) out.push({ tone: 'good', text: vary(ym + 'under', `The forecast leaves about ${money(inc - f.total)} (${Math.round((inc - f.total) / inc * 100)}% of usual income) untouched.`, `Expect roughly ${money(inc - f.total)}, or ${Math.round((inc - f.total) / inc * 100)}% of usual income, to remain once the month is paid for.`, `On this forecast ${money(inc - f.total)} (${Math.round((inc - f.total) / inc * 100)}% of usual income) stays free for saving or a rainy day.`) });
   // streak of rising groups
   const rising = [];
   for (const g of f.by.keys()) {
@@ -699,29 +700,29 @@ function behaviorNotesNow(db, ym) {
     if (v[0] < v[1] && v[1] < v[2] && v[2] > 1000) rising.push({ g, from: v[0], to: v[2] });
   }
   rising.sort((a, b) => (b.to - b.from) - (a.to - a.from));
-  if (rising[0]) out.push({ tone: 'warn', text: `${rising[0].g} has gone up three months in a row (${money(rising[0].from)} → ${money(rising[0].to)}). Watch it.` });
+  if (rising[0]) out.push({ tone: 'warn', text: vary(ym + 'rise', `${rising[0].g} has crept up three months running (${money(rising[0].from)} → ${money(rising[0].to)}). Keep an eye on it before it becomes the new normal.`, `${rising[0].g} rose every month for three months (${money(rising[0].from)} → ${money(rising[0].to)}). Worth checking what changed.`, `Three straight increases in ${rising[0].g} (${money(rising[0].from)} → ${money(rising[0].to)}) suggest a habit forming. A quick review could stop the drift.`) });
   // evidence-based trend (replaces "three months in a row")
   const tr = categoryTrends(db, ym).find((x) => x.dir === 'up');
-  if (tr && !out.some((o) => o.text.startsWith(tr.g))) out.push({ tone: 'warn', text: `${tr.g} has been climbing by about ${money(tr.per)} a month over the last months (${tr.conf} confidence). That is a pattern, not a one-off.` });
+  if (tr && !out.some((o) => o.text.startsWith(tr.g))) out.push({ tone: 'warn', text: vary(ym + 'trend', `${tr.g} has been climbing by roughly ${money(tr.per)} a month lately (${tr.conf} confidence). That is a steady pattern, not a one-off.`, `A consistent upward drift of about ${money(tr.per)} a month shows in ${tr.g} (${tr.conf} confidence). Worth understanding what is behind it.`, `${tr.g} keeps edging higher, around ${money(tr.per)} each month (${tr.conf} confidence). It looks like a trend rather than a blip.`) });
   for (const g of habitGaps(db)) out.push(g);
   const co = correlations(db)[0];
-  if (co) out.push({ tone: 'note', text: co.rho < 0 ? `Over ${co.weeks} weeks, when you spend more on ${co.a} you tend to spend less on ${co.b}, and the other way round. A pattern in your entries, not a cause.` : `Over ${co.weeks} weeks, ${co.a} and ${co.b} tend to rise and fall together. A pattern in your entries, not a cause.` });
+  if (co) out.push({ tone: 'note', text: co.rho < 0 ? `Across ${co.weeks} weeks, a heavier week of ${co.a} tends to go with a lighter week of ${co.b}, and the other way round. It is a pattern in your entries, not a cause.` : `Across ${co.weeks} weeks, ${co.a} and ${co.b} tend to swell and shrink together. It is a pattern in your entries, not a cause.` });
   const rh = rhythm(db);
-  if (rh.weekendRatio != null && (rh.weekendRatio >= 1.5 || rh.weekendRatio <= 0.6)) out.push({ tone: 'note', text: `A typical weekend day costs ${money(rh.weekend)} against ${money(rh.weekday)} on a weekday (median of the last 12 weeks). This is a pattern in your entries, not a verdict.` });
+  if (rh.weekendRatio != null && (rh.weekendRatio >= 1.5 || rh.weekendRatio <= 0.6)) out.push({ tone: 'note', text: `A typical weekend day runs to ${money(rh.weekend)}, compared with ${money(rh.weekday)} on a weekday (median of the last 12 weeks). Just a pattern in your entries, not a verdict.` });
   if (rh.payday && rh.payday.before > 0 && rh.payday.after / rh.payday.before >= 1.3) out.push({ tone: 'note', text: `Spending in the week after payday (around the ${rh.payday.day}${[,'st','nd','rd'][rh.payday.day % 10 > 3 || (rh.payday.day % 100 >= 11 && rh.payday.day % 100 <= 13) ? 0 : rh.payday.day % 10] || 'th'}) is about ${(rh.payday.after / rh.payday.before).toFixed(1)}x the week before it. Setting savings aside first may help.` });
   // weekend / payday style spikes
   const byDay = new Map();
   for (const p of monthParts(db, last)) if (p.kind === 'expense') { const d = +p.t.date.slice(8, 10); byDay.set(d, (byDay.get(d) || 0) + p.v); }
   const dayVals = [...byDay.values()], avg = sum(dayVals) / Math.max(1, daysInMonth(last));
   const spikes = [...byDay.entries()].filter(([, v]) => v > avg * 4).length;
-  if (spikes >= 2) out.push({ tone: 'note', text: `${spikes} days last month were each over 4× your daily average. Planning big purchases for fewer days makes them easier to see.` });
+  if (spikes >= 2) out.push({ tone: 'note', text: `${spikes} days last month each topped four times your daily average. Grouping big purchases onto fewer days makes them easier to spot and plan for.` });
   // tip: biggest discretionary group
   const disc = [...f.by.entries()].filter(([g]) => /entertain|shop|personal|dining|travel|hobby/i.test(g)).sort((a, b) => b[1] - a[1])[0];
-  if (disc && disc[1] > 1000) out.push({ tone: 'note', text: `Tip: ${disc[0]} is your biggest flexible group (about ${money(disc[1])}). Cutting 10% frees ${money(disc[1] * 0.1)}.` });
+  if (disc && disc[1] > 1000) out.push({ tone: 'note', text: vary(ym + 'tip', `Tip: ${disc[0]} is your largest flexible group (about ${money(disc[1])}). Trimming just 10% frees ${money(disc[1] * 0.1)}.`, `Tip: of everything you can flex, ${disc[0]} weighs most at about ${money(disc[1])}. A modest 10% cut returns ${money(disc[1] * 0.1)} to you.`, `Tip: the easiest saving is probably ${disc[0]} (about ${money(disc[1])}). Shaving 10% would keep ${money(disc[1] * 0.1)} in your pocket.`) });
   // reward
-  if (prev.total > 0 && cur.total > 0 && cur.total < prev.total * 0.9 && ym !== thisMonth()) out.push({ tone: 'good', text: `Nice: spending fell ${Math.round((1 - cur.total / prev.total) * 100)}% from last month. Treat yourself to something small within the forecast.` });
+  if (prev.total > 0 && cur.total > 0 && cur.total < prev.total * 0.9 && ym !== thisMonth()) out.push({ tone: 'good', text: vary(ym + 'fell', `Well done: spending dropped ${Math.round((1 - cur.total / prev.total) * 100)}% from last month. You have earned a small treat within the forecast.`, `Nicely managed: outgoings are ${Math.round((1 - cur.total / prev.total) * 100)}% lower than last month. A modest reward is well deserved.`, `A ${Math.round((1 - cur.total / prev.total) * 100)}% drop in spending since last month is a real win. Celebrate with something small that fits the forecast.`) });
   const room = inc > 0 ? inc - f.total : 0;
-  if (room >= 1000) out.push({ tone: 'good', text: `Reward budget: if you keep to the forecast you could spend up to ${money(Math.min(room * 0.2, room))} on something you want and still stay positive.` });
+  if (room >= 1000) out.push({ tone: 'good', text: vary(ym + 'room', `Reward budget: stay within the forecast and you can set aside up to ${money(Math.min(room * 0.2, room))} for something you truly want, and still finish the month in the black.`, `Treat fund: sticking to the forecast leaves room for about ${money(Math.min(room * 0.2, room))} of guilt-free spending while staying positive.`, `You could enjoy up to ${money(Math.min(room * 0.2, room))} on something special if the month follows the forecast, with the balance still comfortably positive.`) });
   // smarter notes from your own history; the same few kinds of note never repeat, and warnings come first
   let smart = []; try { smart = smartNotes(db, ym, { f, sts: safeToSpend(db), rec: detectRecurring(db) }); } catch (e) { smart = []; }
   const rank = { warn: 0, good: 1, note: 2 };

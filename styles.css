@@ -1540,6 +1540,8 @@ textarea { resize: vertical; padding: var(--sp-4) var(--sp-5); line-height: 1.35
 .field > span.hastip .fl::first-letter { text-transform: uppercase; }
 .field > .tipbox { position: absolute; left: 0; top: var(--h-28); z-index: var(--z-pop); width: min(var(--box-260), calc(100vw - var(--sp-8))); margin: 0; box-shadow: var(--sh-pop); pointer-events: none; }
 .two > .field:last-child > .tipbox { left: auto; right: 0; }
+.pickchips > small { flex: 1 0 100%; }
+.pickchips .chip.more { background: none; }
 .tiprow { display: flex; gap: var(--sp-1); align-items: center; }
 
 .icalc { border: var(--bw) dashed var(--rule); border-radius: var(--r-m); padding: var(--sp-2) var(--sp-4); margin: var(--sp-4) 0; }
@@ -2907,6 +2909,8 @@ img.cimg { width: 100%; height: 100%; border-radius: inherit; object-fit: cover;
 
 .gdhead+.btnrow.tight,.btnrow.tight{flex-wrap:wrap}
 /* v12as: Investments one-line actions, graph beside the value, pie symbol */
+.btnrow.fit { flex-wrap: nowrap; gap: var(--sp-2); }
+.btnrow.fit > .btn { flex: 1 1 auto; min-width: 0; padding-inline: var(--sp-3); white-space: nowrap; }
 .btnrow.oneline { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: var(--sp-2); scrollbar-width: none; align-items: center; }
 
 .btnrow.oneline::-webkit-scrollbar{display:none}
