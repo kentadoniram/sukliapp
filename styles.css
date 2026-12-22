@@ -2917,6 +2917,9 @@ img.cimg { width: 100%; height: 100%; border-radius: inherit; object-fit: cover;
 /* v12as: Investments one-line actions, graph beside the value, pie symbol */
 .btnrow.fit { flex-wrap: nowrap; gap: var(--sp-2); }
 .btnrow.fit > .btn { flex: 1 1 auto; min-width: 0; padding-inline: var(--sp-3); white-space: nowrap; }
+.catgroups.compact .cattile > i, .catgroups.compact .cattile > small { display: none; }
+.catgroups.compact .chip.cattile { flex-direction: row; width: auto; min-height: 0; padding: var(--sp-2) var(--sp-4); white-space: normal; }
+.catbar { margin: var(--sp-3) 0; }
 .btnrow.oneline { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: var(--sp-2); scrollbar-width: none; align-items: center; }
 
 .btnrow.oneline::-webkit-scrollbar{display:none}

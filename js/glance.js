@@ -115,7 +115,7 @@ const wantNow = (db, c, today) => { if (!c.on || !live(db.txs).length) return fa
 const cardHtml = (g, i, n, c) => `<div class="glance ${g.tone}">
   <div class="gtop"><span class="gtopic">${ic(TOPIC_ICON[g.topic] || 'spark')} ${esc(TOPICS[g.topic])}</span><span class="gcount muted">${i + 1} of ${n}</span></div>
   <p class="ghead">${esc(g.headline)}</p>${g.sub ? `<p class="gsub">${esc(g.sub)}</p>` : ''}${c.charts && g.chart ? g.chart : ''}
-  <div class="btnrow">${button({ label: 'Got it', kind: 'primary', attr: { 'data-g': 'done' } })}${n > 1 ? button({ label: 'Another one', kind: 'ghost', attr: { 'data-g': 'next' } }) : ''}${g.go ? button({ label: g.goLabel || 'Open', kind: 'ghost', attr: { 'data-g': 'go', 'data-to': g.go } }) : ''}</div>
+  <div class="btnrow fit">${button({ label: 'Got it', kind: 'primary', attr: { 'data-g': 'done' } })}${n > 1 ? button({ label: 'Another one', kind: 'ghost', attr: { 'data-g': 'next' } }) : ''}${g.go ? button({ label: g.goLabel || 'Open', kind: 'ghost', attr: { 'data-g': 'go', 'data-to': g.go } }) : ''}</div>
   <div class="gfoot">${button({ label: `Stop showing: ${esc(KIND_LABEL[kindOf(g.id)] || 'this kind')}`, kind: 'link', attr: { 'data-g': 'mute', 'data-k': kindOf(g.id) } })}${button({ label: 'Quick Glance settings', kind: 'link', attr: { 'data-g': 'set' } })}</div></div>`;
 // Items not read yet: what the automatic Quick Glance would still offer (topics you left on, not stopped, not already shown in the last 3 days). The bell counts these; reading an item (it is marked when it appears) takes it off the count.
 export function glanceUnread(db, today = nowStamp().slice(0, 10)) {

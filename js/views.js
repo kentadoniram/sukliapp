@@ -338,7 +338,7 @@ function budgetInner(db) {
       inner = `${b ? `<div class="bprog"><div class="track"><div class="fill ${ov ? 'over' : r >= 0.8 ? 'warn' : ''}"${wStyle(Math.min(100, r * 100))}></div></div>
           <small>${money(x.v)} of ${money(b)} · ${Math.round(r * 100)}% used · ${ov ? money(x.v - b) + ' over' : money(b - x.v) + ' left'}</small></div>` : '<p class="hint">No budget for this group yet.</p>'}
         ${catBudgetLines(db, ym, x.key)}
-        <ul class="catlist">${subs.map(([id, v]) => `<li><span>${esc((cats.get(id) || { name: 'No category' }).name)} <small class="pct">${x.v ? Math.round(v / x.v * 100) : 0}%</small></span><b>${money(v)}</b></li>`).join('')}</ul>
+        <ul class="catgroups">${subs.map(([id, v]) => `<li><span>${esc((cats.get(id) || { name: 'No category' }).name)} <small class="pct">${x.v ? Math.round(v / x.v * 100) : 0}%</small></span><b>${money(v)}</b></li>`).join('')}</ul>
         <div class="btnrow left">${button({ label: 'See entries', kind: 'ghost', size: 'sm', act: 'grp', attr: { 'data-g': x.key, 'data-k': 'expense' } })}
           ${button({ html: `${b ? 'Change budget' : 'Set a monthly budget'}`, kind: 'ghost', size: 'sm', act: 'budget', attr: { 'data-g': x.key } })}${b ? `${button({ label: 'Remove', kind: 'ghost', size: 'sm', act: 'budget-clear', attr: { 'data-g': x.key } })}` : ''}</div>`;
     } else {
@@ -377,13 +377,39 @@ export function categories(db) {
     <div class="segm" role="group">${[['expense', 'Expense'], ['income', 'Income']].map(([v, l]) => `${button({ html: `${l}`, kind: 'plain', cls: `${kind === v ? 'on' : ''}`, act: 'catkind', pressed: kind === v, attr: { 'data-v': v } })}`).join('')}</div>
     ${button({ html: `+ New ${label} category`, kind: 'primary', cls: 'wide', act: 'cat-new' })}
     ${button({ label: 'Add Suggested Groups and Categories', kind: 'ghost', cls: 'wide', act: 'cat-suggest' })}
-    ${[...groups.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([g, cs]) => coll(`cg:${kind}:${g}`,
+    <div class="searchbar">${ic('search')}<input id="catq" type="search" placeholder="Search ${label} categories and groups" aria-label="Search categories" autocomplete="off"></div>
+    <div class="btnrow fit catbar">${button({ label: 'Collapse all', kind: 'ghost', size: 'sm', act: 'cat-fold', attr: { 'data-v': 'in' } })}${button({ label: 'Expand all', kind: 'ghost', size: 'sm', act: 'cat-fold', attr: { 'data-v': 'out' } })}${button({ label: 'Names only', kind: 'ghost', size: 'sm', act: 'cat-compact', pressed: !!ui.catCompact })}</div>
+    <p id="catnone" class="hint" hidden>No category or group matches that.</p>
+    <div class="catgroups${ui.catCompact ? ' compact' : ''}">${[...groups.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([g, cs]) => coll(`cg:${kind}:${g}`,
       `<i class="badge sm ghd"${bgStyle(groupColor(g))}>${groupLetter(g)}</i> <b class="ghn">${esc(g)}</b> <small class="muted">${cs.length}</small>`,
-      `<div class="chips cattiles">${cs.sort((a, b) => a.name.localeCompare(b.name)).map((c) => `${button({ html: `<i${bgStyle(groupColor(g))}>${catIcon(c)}</i><span>${esc(c.name)}${c.keywords ? '<small title="has keywords"> ✎</small>' : ''}</span><small>${used.get(c.id) || 0}</small>`, kind: 'chip', cls: 'cattile', act: 'cat-edit', attr: { 'data-id': c.id } })}`).join('')}
+      `<div class="chips cattiles">${cs.sort((a, b) => a.name.localeCompare(b.name)).map((c) => `${button({ html: `<i${bgStyle(groupColor(g))}>${catIcon(c)}</i><span>${esc(c.name)}${c.keywords ? '<small title="has keywords"> ✎</small>' : ''}</span><small>${used.get(c.id) || 0}</small>`, kind: 'chip', cls: 'cattile', act: 'cat-edit', attr: { 'data-id': c.id, 'data-n': `${c.name} ${c.keywords || ''}`.toLowerCase() } })}`).join('')}
         ${button({ html: `<i class="ghosti">+</i><span>Add</span>`, kind: 'chip', cls: 'more cattile', act: 'cat-new', attr: { 'data-g': g } })}</div>
         <div class="btnrow left oneline">${button({ label: 'Group picture', kind: 'link', size: 'sm', act: 'grp-icon', attr: { 'data-g': g } })}${button({ label: 'Rename group', kind: 'link', size: 'sm', act: 'cat-ren', attr: { 'data-g': g } })}${button({ label: 'Move categories', kind: 'link', size: 'sm', act: 'cat-move', attr: { 'data-g': g } })}${button({ label: 'Merge group', kind: 'link', size: 'sm', act: 'cat-mergegrp', attr: { 'data-g': g } })}${button({ label: 'Delete group', kind: 'link', size: 'sm', cls: 'neg', act: 'cat-delgroup', attr: { 'data-g': g } })}</div>`)).join('') || '<p class="empty">No categories yet.</p>'}
+    </div>
     <p class="hint">The small number is how many entries use a category. Tap one to rename it, move it to another group, edit its keywords or delete it. Keywords make the app guess it as you type.</p>`;
 }
+/* fold every group of this kind in or out; a search always shows the matches whatever the folding */
+ACT['cat-fold'] = (el) => {
+  const kind = ui.catKind || 'expense', fold = el.dataset.v === 'in';
+  for (const sec of document.querySelectorAll('.catgroups > section[data-sec^="cg:"]')) ui.collapsed[sec.dataset.sec] = fold;
+  try { localStorage.setItem('sukli-coll', JSON.stringify(ui.collapsed)); } catch { /* blocked */ }
+  window.dispatchEvent(new Event('sukli-render')); void kind;
+};
+ACT['cat-compact'] = () => { ui.catCompact = !ui.catCompact; try { localStorage.setItem('sukli-catcompact', ui.catCompact ? '1' : ''); } catch { /* blocked */ } window.dispatchEvent(new Event('sukli-render')); };
+try { ui.catCompact = !!localStorage.getItem('sukli-catcompact'); } catch { /* blocked */ }
+function filterCats(q) {
+  q = q.trim().toLowerCase(); let any = false;
+  for (const sec of document.querySelectorAll('.catgroups > section[data-sec^="cg:"]')) {
+    const g = (sec.querySelector('.ghn') || {}).textContent || '', gm = !q || g.toLowerCase().includes(q); let n = 0;
+    for (const t of sec.querySelectorAll('.cattile[data-n]')) { const m = gm || t.dataset.n.includes(q); t.hidden = !m; if (m) n++; }
+    const add = sec.querySelector('.cattile.more'); if (add) add.hidden = !!q;
+    const show = !q || gm || n > 0; sec.hidden = !show; any = any || show;
+    const closed = !!ui.collapsed[sec.dataset.sec] && !q, body = sec.querySelector(':scope > .collbody');
+    sec.classList.toggle('closed', closed); if (body) body.hidden = closed;
+  }
+  const none = document.getElementById('catnone'); if (none) none.hidden = !q || any;
+}
+if (typeof document !== 'undefined') document.addEventListener('input', (e) => { if (e.target && e.target.id === 'catq') filterCats(e.target.value); });
 ACT.catkind = (el) => { location.hash = `#/categories?k=${el.dataset.v}`; };
 ACT['cat-new'] = (el) => openCategoryForm({ kind: ui.catKind || 'expense', group: el.dataset.g || '' });
 ACT['cat-edit'] = (el) => openCategoryForm({ id: el.dataset.id, kind: ui.catKind || 'expense' });
