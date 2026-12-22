@@ -6,6 +6,7 @@ The README keeps only the latest few entries; this file is the full record. Desi
 
 ## What's new in v16
 
+- **16.141:** Add an Asset no longer says "Enter the platform and a ticker" when both are filled in. Full-width letters (ＢＮＢ) are converted, the message says which field is missing or too short, and the ticker is not rewritten while an IME is composing.
 - **16.140:** Entry: removed the automatic type guess while typing (switching is by tapping a suggestion only). Glance buttons use `.btnrow.fit`. Icons: tricycle redrawn, `shinkansen` added (caticons + pictures rules). Categories page: `#catq` search (`filterCats`), `cat-fold` collapse/expand all, `cat-compact` names-only mode (`sukli-catcompact`).
 - **16.139:** Entry: the "only one type matches, switch to it" guess runs once per typed name (`f._autoFor`), ending an endless renderSugg loop. Help chevrons: pointerup handling plus scrollIntoView. Pies: `pieLabels(..., hits)` makes percentages tappable; `pie-big` opens an enlarged pie sheet; legend dots shown in `.pielegend`.
 - **16.138:** Category form shows suggested categories and groups (dashed chips, `suggestedCats` in catsuggest.js); motorbike and tricycle icons redrawn; `.btnrow.fit` keeps button rows on one line (Owed to You), `oneline` used for Categories group actions and the Investments bar; `js/wording.js` `vary()` gives Outlook warnings, tips and rewards several phrasings, chosen by month so they stay stable within a month.

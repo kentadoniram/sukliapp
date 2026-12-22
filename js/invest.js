@@ -527,6 +527,8 @@ ACT['inv-platdel'] = async (el) => { const ex = el.dataset.ex; if (!(await confi
   commit((d) => { d.settings.platforms = (d.settings.platforms || []).filter((p) => canonPlatform(p).toLowerCase() !== ex.toLowerCase()); }); };
 // the lists in this form (platform chips, currencies) are helpers: odd saved data in one of them must never stop the form from opening
 const safe = (fn, fallback = '') => { try { return fn(); } catch (e) { return fallback; } };
+/* a ticker as stored: full-width letters from a Japanese keyboard become normal ones, */
+const tickerOf = (v) => String(v || '').normalize('NFKC').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10);
 export function addAsset(pre = {}) {
   const typeOpts = Object.entries(ASSET_TYPES).map(([k, l]) => `<option value="${k}" ${(pre.type || 'crypto') === k ? 'selected' : ''}>${l}</option>`).join('');
   const s = sheet(`<form id="ic">
@@ -556,7 +558,7 @@ export function addAsset(pre = {}) {
   const f = s.el.querySelector('#ic'), sync = () => { s.el.querySelector('#mk').hidden = f.type.value === 'crypto'; s.el.querySelector('#cgf').hidden = f.type.value !== 'crypto'; }; s.el.querySelectorAll('[data-plat]').forEach((b) => { b.onclick = () => { f.ex.value = b.dataset.plat; }; }); const np = s.el.querySelector('[data-newplat]'); if (np) np.onclick = async () => { const nm = await addPlatform(); if (nm) { f.ex.value = nm; const c = document.createElement('button'); c.type = 'button'; c.className = 'chip plat'; c.dataset.plat = nm; c.innerHTML = `<b>${esc(nm)}</b>`; c.onclick = () => { f.ex.value = nm; }; np.parentNode.appendChild(c); } }; f.type.onchange = sync; sync();
   s.el.querySelector('[data-x]').onclick = () => s.close();
   { // trading account explanation, coins already on this platform (one tap), shared details of a coin Sukli already knows, Live Price ID suggestion
-    const symOf = () => f.coin.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10), db0 = () => get();
+    const symOf = () => tickerOf(f.coin.value), db0 = () => get();
     const wal = () => { const h = s.el.querySelector('#wal-h'); if (h) h.textContent = WALLET_INFO[f.wallet.value] || 'One coin can sit in several trading accounts, each with its own balance.'; };
     const chips = () => { const el = s.el.querySelector('#tkchips'), p = f.ex.value.trim().toLowerCase(); if (!el) return; const have = [...new Set(db0().accounts.filter((a) => !a.deleted && p && (a.exchange || '').toLowerCase() === p && a.type !== 'card').map((a) => a.cur))].slice(0, 12);
       el.innerHTML = have.length ? `<p class="hint">Already on ${esc(f.ex.value.trim())}: tap a coin to add it to <b>${esc(f.wallet.value)}</b> too. It keeps its own balance there and shares its price.</p><div class="chips">${have.map((c) => `${button({ label: c, kind: 'chip', attr: { 'data-tk': c } })}`).join('')}</div>` : ''; };
@@ -567,15 +569,16 @@ export function addAsset(pre = {}) {
       if (note) { note.hidden = !where.length; note.textContent = where.length ? `${sym} is already set up (${[...new Set(where)].slice(0, 4).join(', ')}). Its name, price currency and live price ID are shared, so nothing is entered twice. This adds a separate ${sym} balance in the trading account you chose.` : ''; }
       const sg = suggestCg(sym); if (sg && (!f.cg.value.trim() || f.cg.dataset.auto === '1')) { f.cg.value = sg; f.cg.dataset.auto = '1'; if (cgh) cgh.textContent = `Suggested from the ticker: ${sg}. Change it only if the price looks wrong.`; }
       else if (!sg && f.cg.dataset.auto === '1') { f.cg.value = ''; f.cg.dataset.auto = ''; if (cgh) cgh.textContent = 'Looks the price up online on its own. Leave empty to set prices yourself.'; } };
-    f.coin.addEventListener('input', () => { const p = f.coin.selectionStart; f.coin.value = f.coin.value.toUpperCase(); try { f.coin.setSelectionRange(p, p); } catch (e) { /* not all fields allow it */ } known(); }); f.cg.addEventListener('input', () => { f.cg.dataset.auto = ''; });
+    f.coin.addEventListener('input', (ev) => { if (ev.isComposing) return; const p = f.coin.selectionStart; f.coin.value = f.coin.value.toUpperCase(); try { f.coin.setSelectionRange(p, p); } catch (e) { /* not all fields allow it */ } known(); }); f.cg.addEventListener('input', () => { f.cg.dataset.auto = ''; });
     f.wallet.addEventListener('change', () => { wal(); chips(); }); f.ex.addEventListener('input', chips); s.el.addEventListener('click', (e) => { const b = e.target.closest('[data-tk]'); if (b) { f.coin.value = b.dataset.tk; known(); } if (e.target.closest('[data-plat]')) setTimeout(chips, 0); });
     wal(); chips();
   }
-  f.onsubmit = async (e) => { e.preventDefault(); const exn0 = f.ex.value.trim(), raw = f.coin.value.trim().toUpperCase(), type = f.type.value, market = type === 'crypto' ? '' : f.market.value;
+  f.onsubmit = async (e) => { e.preventDefault(); const exn0 = String(f.ex.value).normalize('NFKC').trim(), raw = String(f.coin.value).normalize('NFKC').trim().toUpperCase(), type = f.type.value, market = type === 'crypto' ? '' : f.market.value;
     let sym = raw.replace(/[^A-Z0-9]/g, ''); if (/^\d/.test(sym)) sym = ((String(market || '').match(/^[A-Z]+/) || ['X'])[0].slice(0, 3)) + sym; sym = sym.slice(0, 10);
     const amt = parseFloat(String(f.amt.value).replace(/,/g, '')) || 0, paid = parseFloat(String(f.paid.value).replace(/,/g, '')) || 0, price = parseFloat(f.price.value) || 0, quote = f.quote.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '') || 'USD', dec = Math.min(12, Math.max(0, parseInt(f.dec.value, 10) || (type === 'crypto' ? 6 : 4)));
     let exn = canonPlatform(exn0);
-    if (!exn || sym.length < 2) { toast('Enter the platform and a ticker.'); return; }
+    if (!exn) { toast('Enter the platform or broker.'); f.ex.focus(); return; }
+    if (sym.length < 2) { toast(!raw ? 'Enter the ticker.' : sym ? 'The ticker needs at least 2 letters or numbers, for example BNB or 7203.' : 'The ticker needs letters or numbers from A to Z, for example BNB or 7203.'); f.coin.focus(); return; }
     const nr = nearPlatform(exn); if (nr && !(await confirmDialog(`Did you mean ${nr}? You typed ${exn}.`, `Yes, ${nr}`, false, `No, keep ${exn}`))) { /* keep what was typed */ } else if (nr) exn = nr;
     const wal = f.wallet.value || 'Spot';
     const have0 = get().accounts.find((a) => !a.deleted && a.cur === sym && (a.exchange || '').toLowerCase() === exn.toLowerCase() && (a.wallet || 'Spot').toLowerCase() === wal.toLowerCase());
