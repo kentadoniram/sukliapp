@@ -61,7 +61,7 @@ export function openCurrencyPicker(onPick, { title = 'Choose a currency', keep =
       ? (rest.length ? `<h3>Matches</h3><div class="rows plain">${rest.map(row).join('')}</div>` : '')
       : sect(rest) || `<h3>Others</h3>${letters.map((L) => `<h4 class="letter">${L}</h4><div class="rows plain">${rest.filter((c) => c[0] === L).map(row).join('')}</div>`).join('')}`;
     list.innerHTML = (f.length ? `<h3>${q ? 'Quick list matches' : 'Quick list'}</h3><div class="rows plain">${f.map(row).join('')}</div>` : '') + others +
-      (!f.length && !rest.length ? (/^[A-Za-z0-9]{2,10}$/.test(q) ? `${button({ html: `<i class="badge sm">+</i><span class="rmain"><strong>Add ${esc(q.toUpperCase())}</strong><small>Use it as your own currency or coin</small></span>`, kind: 'plain', cls: 'row cur', attr: { 'data-new': q.toUpperCase() } })}<p class="hint">Not in the list. Add it as your own coin or currency.</p>` : '<p class="empty">Nothing matches. Try the currency name, its code or the country.</p>') : '');
+      (!f.length && !rest.length ? (/^[A-Za-z][A-Za-z0-9]{0,9}$/.test(q) ? `${button({ html: `<i class="badge sm">+</i><span class="rmain"><strong>Add ${esc(q.toUpperCase())}</strong><small>Use it as your own currency or coin</small></span>`, kind: 'plain', cls: 'row cur', attr: { 'data-new': q.toUpperCase() } })}<p class="hint">Not in the list. Add it as your own coin or currency.</p>` : '<p class="empty">Nothing matches. Try the currency name, its code or the country.</p>') : '');
   };
   draw();
   s.el.querySelector('#curq').addEventListener('input', (e) => draw(e.target.value));

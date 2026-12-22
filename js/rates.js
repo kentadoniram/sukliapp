@@ -4,8 +4,8 @@ import { get, commitQuiet, allCurrencies, CRYPTO } from './core.js';
 import { dayIn, UTC } from './timezone.js';
 
 const FIAT_URL = 'https://open.er-api.com/v6/latest/USD';
-const COINS = { BTC: 'bitcoin', ETH: 'ethereum', BNB: 'binancecoin', SOL: 'solana', XRP: 'ripple', DOGE: 'dogecoin', TON: 'the-open-network', TRX: 'tron', ADA: 'cardano', LTC: 'litecoin', MATIC: 'matic-network', BGB: 'bitget-token' };
-const STABLE = ['USDT', 'USDC', 'DAI', 'FDUSD'];
+const COINS = { U: 'united-stables', BTC: 'bitcoin', ETH: 'ethereum', BNB: 'binancecoin', SOL: 'solana', XRP: 'ripple', DOGE: 'dogecoin', TON: 'the-open-network', TRX: 'tron', ADA: 'cardano', LTC: 'litecoin', MATIC: 'matic-network', BGB: 'bitget-token' };
+const STABLE = ['USDT', 'USDC', 'DAI', 'FDUSD', 'U'];
 export const RATE_CREDIT = 'Rates by Exchange Rate API (exchangerate-api.com) and CoinGecko';
 
 export const ratesStatus = { text: '', ok: null };

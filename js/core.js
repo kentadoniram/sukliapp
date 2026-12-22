@@ -28,7 +28,7 @@ const CUR0 = {
   PHP: { sym: '₱', dec: 2 }, JPY: { sym: '¥', dec: 0 }, USD: { sym: '$', dec: 2 }, USDT: { sym: '₮', dec: 2 },
   BTC: { sym: '₿', dec: 6 }, EUR: { sym: '€', dec: 2 },
 };
-export const CRYPTO = ['USDT', 'USDC', 'DAI', 'BTC', 'ETH', 'BNB', 'SOL', 'XRP', 'DOGE', 'TON', 'TRX', 'ADA', 'LTC', 'MATIC', 'FDUSD'];
+export const CRYPTO = ['USDT', 'USDC', 'DAI', 'BTC', 'ETH', 'BNB', 'SOL', 'XRP', 'DOGE', 'TON', 'TRX', 'ADA', 'LTC', 'MATIC', 'FDUSD', 'U'];
 function deriveCur(k) {
   if (CRYPTO.includes(k)) return { sym: k + ' ', dec: ['BTC', 'ETH'].includes(k) ? 6 : 2 };
   try {
@@ -40,14 +40,14 @@ function deriveCur(k) {
 }
 // reading any code (CUR.THB) works for every currency; Object.keys lists only those already read
 export const CUR = new Proxy({ ...CUR0 }, {
-  get(t, k) { if (typeof k === 'string' && !(k in t) && /^[A-Z][A-Z0-9]{1,9}$/.test(k)) t[k] = deriveCur(k); return t[k]; },
+  get(t, k) { if (typeof k === 'string' && !(k in t) && /^[A-Z][A-Z0-9]{0,9}$/.test(k)) t[k] = deriveCur(k); return t[k]; },
 });
 // coins and tokens (BBSOL, MNT as Mantle...) need more decimals than a fiat currency
 export function applyCurDec(settings) { for (const [c, d] of Object.entries((settings && settings.curDec) || {})) CUR[c].dec = d; }
 let ISO_SET;
 export function ensureCurrency(db, code) {
   code = String(code || '').trim().toUpperCase();
-  if (!/^[A-Z][A-Z0-9]{1,9}$/.test(code)) return false;
+  if (!/^[A-Z][A-Z0-9]{0,9}$/.test(code)) return false;
   if (!ISO_SET) { try { ISO_SET = new Set(Intl.supportedValuesOf('currency')); } catch { ISO_SET = new Set(); } }
   db.settings.curDec = db.settings.curDec || {};
   if (ISO_SET.has(code) || db.settings.curDec[code] || CUR[code].dec > 2) return false;
@@ -63,7 +63,7 @@ export function allCurrencies() {
 }
 export function curName(c) {
   const tk = state && state.settings && state.settings.tickers && state.settings.tickers[c]; if (tk && tk.name) return tk.name;
-  const crypto = { USDT: 'Tether', USDC: 'USD Coin', DAI: 'Dai', BTC: 'Bitcoin', ETH: 'Ethereum', BNB: 'BNB', SOL: 'Solana', XRP: 'XRP', DOGE: 'Dogecoin', TON: 'Toncoin', TRX: 'TRON', ADA: 'Cardano', LTC: 'Litecoin', MATIC: 'Polygon', FDUSD: 'First Digital USD' };
+  const crypto = { USDT: 'Tether', USDC: 'USD Coin', DAI: 'Dai', BTC: 'Bitcoin', ETH: 'Ethereum', BNB: 'BNB', SOL: 'Solana', XRP: 'XRP', DOGE: 'Dogecoin', TON: 'Toncoin', TRX: 'TRON', ADA: 'Cardano', LTC: 'Litecoin', MATIC: 'Polygon', FDUSD: 'First Digital USD', U: 'United Stables' };
   if (crypto[c]) return crypto[c];
   try { return new Intl.DisplayNames(['en'], { type: 'currency' }).of(c) || c; } catch { return c; }
 }
@@ -79,7 +79,7 @@ export const priv = {
 // a balance as the text to type into an amount box: no float noise, no trailing zeros (0.12345678, 1500)
 // Amounts are kept as exact decimals at the asset's own unit size (raw units = amount x 10^decimals, like lamports for SOL, 6 for USDC/USDT, 8 for BTC).
 // JavaScript numbers carry about 15 digits, so every amount and every balance is rounded to at most 9 decimals: no float dust is left behind, and "All" empties an account exactly.
-export const UNIT_DEC = { BTC: 8, LTC: 8, SOL: 9, USDT: 6, USDC: 6, FDUSD: 6, DAI: 9, ETH: 9, BNB: 9, XRP: 6, TRX: 6, TON: 9, DOGE: 8, ADA: 6, MATIC: 9 };
+export const UNIT_DEC = { BTC: 8, LTC: 8, SOL: 9, USDT: 6, USDC: 6, FDUSD: 6, DAI: 9, U: 6, ETH: 9, BNB: 9, XRP: 6, TRX: 6, TON: 9, DOGE: 8, ADA: 6, MATIC: 9 };
 export const unitDec = (cur) => (UNIT_DEC[cur] != null ? UNIT_DEC[cur] : CRYPTO.includes(cur) ? 9 : 6);
 export const r9 = (x) => { const v = Number((+x || 0).toFixed(9)); return Object.is(v, -0) ? 0 : v; };
 export const toRaw = (x, cur) => Math.round(r9(x) * Math.pow(10, unitDec(cur)));            // integer raw units

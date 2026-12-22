@@ -47,7 +47,7 @@ export function collateralChoices(db, platform) {
 }
 // every coin of this platform you could borrow (the coins the app knows, plus the platform's own); you do not need to own it
 export function loanCoins(db, platform) {
-  const low = (platform || '').toLowerCase(), set = new Set(['USDT', 'USDC', 'BTC', 'ETH', 'BNB', 'SOL', 'XRP', 'DOGE', 'TON', 'TRX', 'ADA', 'LTC', 'DAI', 'FDUSD']);
+  const low = (platform || '').toLowerCase(), set = new Set(['USDT', 'USDC', 'BTC', 'ETH', 'BNB', 'SOL', 'XRP', 'DOGE', 'TON', 'TRX', 'ADA', 'LTC', 'DAI', 'FDUSD', 'U']);
   for (const a of db.accounts) if (!a.deleted && a.type === 'crypto' && (a.exchange || '').toLowerCase() === low) set.add(a.cur);
   return [...set].filter((c) => c && c !== 'USD' && c !== 'JPY');
 }

@@ -31,7 +31,7 @@ export function openCost(a, q, p, got) {
   if (a.costHome > 0 && q > 0) { const qq = Math.max(0, q - ((got && got.get(a.id)) || 0)); return qq > 0 ? { cost: a.costHome, qty: qq } : { cost: 0, qty: 0 }; }
   return { cost: 0, qty: 0 };
 }
-const STABLE = new Set(['USD', 'USDT', 'USDC', 'DAI', 'FDUSD']);
+const STABLE = new Set(['USD', 'USDT', 'USDC', 'DAI', 'FDUSD', 'U']);
 export function tokenPerformance(db, book, accts, home) {
   const bal = balances(db), by = new Map(), ids = new Map();   // cur -> row, account id -> cur
   const row = (cur) => { if (!by.has(cur)) by.set(cur, { cur, qty: 0, value: 0, cost: 0, costQty: 0, unreal: 0, realized: 0, soldCost: 0, earned: 0, income: 0, fees: 0, trades: 0, first: '', platforms: new Set(), accounts: [] }); return by.get(cur); };

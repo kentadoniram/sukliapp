@@ -21,9 +21,12 @@ with sync_playwright() as p:
         if not done: pg.evaluate("document.querySelector('#ic [data-x]').click()"); pg.wait_for_timeout(400)
         return done, t
     d, t = run('Binance', 'ＢＮＢ'); check('full-width ticker saves: ' + t, d)
-    d, t = run('ＳＢＩ', 'F'); check('one-letter ticker explains: ' + t, (not d) and '2' in t)
+    d, t = run('ＳＢＩ', 'F'); check('one-letter ticker saves: ' + t, d)
     d, t = run('Interactive Brokers', 'NVDA'); check('new stock ticker saves: ' + t, d)
     d, t = run('', 'ETH'); check('empty platform keeps the form open', not d)
     d, t = run('Binance', 'トヨタ'); check('non-latin ticker explains: ' + t, (not d) and 'ticker' in t.lower())
+    d, t = run('Binance', 'U'); check('United Stables (U) saves: ' + t, d)
+    u = pg.evaluate("import('./js/core.js').then(c=>{const db=c.get();return {n:c.curName('U'),cg:(db.settings.tickers.U||{}).cgId,acc:db.accounts.filter(a=>a.cur==='U'&&!a.deleted).length}})")
+    check('U has its name, price id and accounts: %s' % u, u['n'] == 'United Stables' and u['cg'] == 'united-stables' and u['acc'] > 0)
     b.close()
 print(ok, 'passed', fail, 'failed'); sys.exit(1 if fail else 0)
