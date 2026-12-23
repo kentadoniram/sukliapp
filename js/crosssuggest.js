@@ -1,6 +1,6 @@
 // New entry: suggestions that ignore the Income / Expense / Transfer tab you are on. Typing "bdo" while on Income can offer the
 // Transfer you usually make from BDO to GCash. Matches names (case-insensitive, from the start of a word first) and account names,
-// then ranks by how often and how recently you made that entry. Only repeated entries (twice or more) are offered, so one-offs stay quiet.
+// then ranks by how often and how recently you made that entry. Only repeated entries (twice or more) are offered, so one-offs stay quiet until their whole name is typed.
 import { canon } from './textnorm.js';
 import { DAY_MS } from './time.js';
 
@@ -24,8 +24,9 @@ export function crossSuggest(db, text, curKind, limit = 3, now = Date.now()) {
   }
   const out = [];
   for (const g of groups.values()) {
-    if (g.n < 2) continue;
-    const k = canon(g.name), i = k.indexOf(q), from = top(g.acct), to = top(g.to);
+    const k = canon(g.name);
+    if (g.n < 2 && k !== q) continue;   // a one-off is offered only when you type its whole name
+    const i = k.indexOf(q), from = top(g.acct), to = top(g.to);
     const nameHit = i === 0 ? 1000 : i > 0 && k[i - 1] === ' ' ? 600 : i > 0 && q.length >= 3 ? 150 : 0;
     const acctHit = an(from).includes(q) || an(to).includes(q) ? 450 : 0;   // "bdo" also finds transfers from or to your BDO account
     if (!nameHit && !acctHit) continue;

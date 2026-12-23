@@ -1,4 +1,4 @@
-"""v16.146: a paid bill is no longer overdue (listed bills, card leftovers, loans paid early); help chevrons open in place."""
+"""v16.146: a paid bill is no longer overdue (listed bills, card leftovers, loans paid early); help chevrons float."""
 import sys
 from playwright.sync_api import sync_playwright
 CSV = sys.argv[1] if len(sys.argv) > 1 else '/home/claude/Transactions.csv'
@@ -32,11 +32,16 @@ with sync_playwright() as p:
     pg.evaluate("import('/js/accpage.js').then(m=>m.openAccount(null))"); pg.wait_for_selector('.sheet .tipbtn'); pg.wait_for_timeout(2500)
     before = pg.evaluate("(()=>{const t=document.querySelector('.sheet .tipbtn');t.scrollIntoView({block:'center'});const f=t.closest('.field');const two=f.parentElement;return [two.className, two.getBoundingClientRect().height]})()")
     pg.wait_for_timeout(300); pg.locator('.sheet .tipbtn').first.tap(); pg.wait_for_timeout(600)
-    info = pg.evaluate("(()=>{const b=document.querySelector('.sheet .tipbox');if(!b)return null;const next=b.nextElementSibling;const r=b.getBoundingClientRect(),n=next&&next.getBoundingClientRect();return {pos:getComputedStyle(b).position,w:r.width,h:r.height,under:!n||n.top>=r.bottom-1}})()")
-    check('the note takes its own room %s' % info, info and info['pos'] == 'static' and info['h'] > 20 and info['under'])
+    h1 = pg.evaluate("document.querySelector('.sheet .tipbtn').closest('.field').parentElement.getBoundingClientRect().height")
+    info = pg.evaluate("(()=>{const d=document.querySelector('.tipbox');if(!d)return null;const r=d.getBoundingClientRect();return {pos:getComputedStyle(d).position,inside:r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight,h:r.height}})()")
+    check('the note floats inside the screen %s' % info, info and info['pos'] == 'fixed' and info['inside'] and info['h'] > 20)
+    check('nothing is pushed', abs(h1 - before[1]) < 1)
     pg.screenshot(path='/tmp/pp/t1.png')
     pg.locator('.sheet .tipbtn').first.tap(); pg.wait_for_timeout(900)
-    check('tapping again closes it', pg.locator('.sheet .tipbox').count() == 0)
+    check('the chevron closes it', pg.locator('.tipbox').count() == 0)
+    pg.locator('.sheet .tipbtn').first.tap(); pg.wait_for_timeout(1000)
+    pg.locator('.sheet h2').first.tap(); pg.wait_for_timeout(400)
+    check('a tap outside closes it', pg.locator('.tipbox').count() == 0)
     check('no page errors %s' % errs, not errs)
     b.close()
 print(ok, 'passed', fail, 'failed'); sys.exit(1 if fail else 0)

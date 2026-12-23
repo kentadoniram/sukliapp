@@ -31,7 +31,8 @@ function loanDue(db, a, today) {
   const L = a.loan, dd = +(a.dueDay || (L && L.dueDay)) || 0; if (!dd) return { due: null, days: null, overdue: false };
   const [y, m] = today.split('-').map(Number);
   let due = dstr(y, m, dd), overdue = false;
-  if (due < today) { if (paidFor(db, a, due)) due = m === 12 ? dstr(y + 1, 1, dd) : dstr(y, m + 1, dd); else overdue = true; }
+  if (paidFor(db, a, due)) due = m === 12 ? dstr(y + 1, 1, dd) : dstr(y, m + 1, dd);   // paid: on to next month, so no reminder stays behind
+  else if (due < today) overdue = true;
   return { due, days: Math.round((new Date(due) - new Date(today)) / DAY_MS), overdue };
 }
 

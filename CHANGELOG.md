@@ -6,6 +6,7 @@ The README keeps only the latest few entries; this file is the full record. Desi
 
 ## What's new in v16
 
+- **16.147:** Suggestions no longer hide a name typed in full (hidden only after you take it); one-offs of other types show on a full-name match. Paid loans and cards without a statement day move to the next due date. Help notes float and close on outside tap.
 - **16.146:** Listed bills are cleared by a matching recorded payment (name and about the amount). Card overdue ignores sub-centavo leftovers. Loan payments up to 20 days early count. Help chevrons expand in place (under the row for two-column fields).
 - **16.145:** Budget pie slices open a short window that leaves the pie in view (no more jumping to the row). Split Equally rows redesigned. Fixed the budget's category list losing its layout since 16.140.
 - **16.144:** New entry: type buttons enlarged, Debt/Lent shrunk, "Not sure which category?" groups in one row, quick-pick instruction line removed and spacing tightened.

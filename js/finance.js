@@ -312,7 +312,10 @@ export function cardBilling(db, a, bal0, asOf = today()) {
       due = a.dueDay > a.stmtDay ? dstr(sy, sm, a.dueDay) : (sm === 12 ? dstr(sy + 1, 1, a.dueDay) : dstr(sy, sm + 1, a.dueDay));
     } else {
       due = dstr(y, m, a.dueDay);
-      if (due < asOf) due = m === 12 ? dstr(y + 1, 1, a.dueDay) : dstr(y, m + 1, a.dueDay);
+      const next = () => (+due.slice(5, 7) === 12 ? dstr(+due.slice(0, 4) + 1, 1, a.dueDay) : dstr(+due.slice(0, 4), +due.slice(5, 7) + 1, a.dueDay));
+      if (due < asOf) due = next();
+      const from = addDay(due, -20);   // no statement day: a payment made for this due date moves the reminder to the next one
+      if (db.txs.some((t) => !t.deleted && t.kind === 'transfer' && t.toAcct === a.id && t.date.slice(0, 10) >= from && t.date.slice(0, 10) <= asOf)) due = next();
     }
     days = Math.round((new Date(due) - new Date(asOf)) / DAY_MS);
   }

@@ -67,34 +67,42 @@ export const TIPS = {
   debt: ['Interest on a debt', 'When this is on, Sukli adds an interest charge to what you owe once the deadline is reached and the amount is still unpaid. Each charge also counts as a financial loss.'],
 };
 export const tipBtn = (k) => (TIPS[k] ? `${button({ html: '', kind: 'plain', cls: 'tipbtn', aria: `What is ${TIPS[k][0]}?`, attr: { 'data-tip': k, 'aria-expanded': 'false' } })}` : '');
-/* open or close the help note of one chevron. The note takes its own room and pushes what follows down;
-   beside another box (two fields in a row) it goes under the whole row, so the boxes stay level */
-const sideBySide = (el) => { const c = getComputedStyle(el); return (c.display === 'grid' && c.gridTemplateColumns.split(' ').length > 1) || (c.display === 'flex' && c.flexDirection === 'row'); };
+/* open or close the help note of one chevron. It floats over the form and moves nothing; the chevron or a tap outside closes it */
 function closeTip(b) { b.setAttribute('aria-expanded', 'false'); if (b._tip) b._tip.remove(); b._tip = null; }
+const closeTips = () => document.querySelectorAll('.tipbtn[aria-expanded=true]').forEach(closeTip);
+function placeTip(b) {
+  const d = b._tip; if (!d) return;
+  if (!d.isConnected || !b.isConnected) { closeTip(b); return; }
+  const r = b.getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight, w = d.offsetWidth, h = d.offsetHeight;
+  const under = r.bottom + 6 + h <= vh - 8 || r.top < h + 14;
+  d.style.left = `${Math.max(8, Math.min(r.right - w, vw - w - 8))}px`;
+  d.style.top = `${under ? r.bottom + 6 : r.top - h - 6}px`;
+}
 function toggleTip(b) {
   const on = b.getAttribute('aria-expanded') === 'true';
-  const scope = b.closest('form, .sheet');
-  document.querySelectorAll('.tipbtn[aria-expanded=true]').forEach((x) => { if (x.closest('form, .sheet') === scope) closeTip(x); });
+  closeTips();
   if (on) return;
-  let at = b.closest('label.check') || b.closest('.field > span') || b.closest('.tiprow') || b.closest('label') || b.parentElement;
-  const field = b.closest('.field, label');
-  if (field && field.parentElement && sideBySide(field.parentElement)) at = field.parentElement;
-  const t = TIPS[b.dataset.tip], d = document.createElement('div'); d.className = 'tipbox'; d.setAttribute('role', 'note'); d.innerHTML = '<b></b><span></span>'; d.firstChild.textContent = t[0]; d.lastChild.textContent = ' ' + t[1];
-  at.after(d); b._tip = d; b.setAttribute('aria-expanded', 'true');
-  requestAnimationFrame(() => { const r = d.getBoundingClientRect(); if (r.bottom > window.innerHeight - 110 || r.top < 0) d.scrollIntoView({ block: 'center', behavior: 'smooth' }); });   /* a note below the last visible box would hide behind the Save bar */
+  const t = TIPS[b.dataset.tip], d = document.createElement('div'); d.className = 'tipbox float'; d.setAttribute('role', 'note'); d.innerHTML = '<b></b><span></span>'; d.firstChild.textContent = t[0]; d.lastChild.textContent = ' ' + t[1];
+  document.body.appendChild(d); b._tip = d; b.setAttribute('aria-expanded', 'true'); placeTip(b);
 }
+const moveTips = (e) => { if (e && e.target instanceof Element && e.target.classList.contains('tipbox')) return; document.querySelectorAll('.tipbtn[aria-expanded=true]').forEach(placeTip); };
 /* touch: act on lift-off, like the suggestion rows: the installed phone app can swallow the click that follows a tap */
 let tipDone = 0, tipDown = null;
 if (typeof document !== 'undefined') {
   document.addEventListener('pointerdown', (e) => { const b = e.pointerType !== 'mouse' && e.target.closest && e.target.closest('.tipbtn'); tipDown = b ? { b, x: e.clientX, y: e.clientY } : null; }, true);
   document.addEventListener('pointercancel', () => { tipDown = null; }, true);
+  document.addEventListener('scroll', moveTips, true); window.addEventListener('resize', moveTips);
   document.addEventListener('pointerup', (e) => { const d = tipDown; tipDown = null; if (!d) return; const b = e.target.closest && e.target.closest('.tipbtn'); if (b !== d.b || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 10) return; tipDone = Date.now(); toggleTip(b); }, true);
   document.addEventListener('click', (e) => {
   const b = e.target.closest && e.target.closest('.tipbtn');
-    if (!b) return;
+    if (!b) {   /* a tap outside closes it (not the stray click a phone sends right after opening) */
+      if (!(e.target.closest && e.target.closest('.tipbox')) && Date.now() - tipDone > 700) closeTips();
+      return;
+    }
     if (Date.now() - tipDone < 700) { e.preventDefault(); e.stopPropagation(); return; }   /* the tap was already handled on lift-off */
     e.preventDefault(); e.stopPropagation(); toggleTip(b);
   }, true);
+  window.addEventListener('hashchange', closeTips); document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeTips(); });
 }
 
 // ---- small calculator: fill in any box and the others follow; missing pieces are named ----

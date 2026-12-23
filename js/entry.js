@@ -801,12 +801,13 @@ export function openEntry(opts = {}) {
   function renderSugg() {
     const el = $f('sugg');
     let list;
+    const done = existing ? f.name.trim() : (f._picked || '');   // hidden only once you took it: typing a saved name in full still offers it, with its account and amount
     if (f.kind === 'transfer') {
       const q = f.name.trim().toLowerCase();
       const am = accountMap(get());
-      list = q ? transferHints(get()).names.filter((x) => x.name.toLowerCase().includes(q) && x.name !== f.name.trim()).sort((a, b) => b.n - a.n).slice(0, 5)
+      list = q ? transferHints(get()).names.filter((x) => x.name.toLowerCase().includes(q) && x.name !== done).sort((a, b) => b.n - a.n).slice(0, 5)
         .map((x) => ({ name: x.name, n: x.n, route: `${(am.get(x.from) || {}).name || '?'} → ${(am.get(x.to) || {}).name || '?'}` })) : [];
-    } else { list = suggest(modelFor(f.kind), f.name, 5).filter((x) => x.name !== f.name.trim()); if (list.length < 4) list = list.concat(nameHints(f.name, f.kind, list.map((x) => x.name).concat([f.name.trim()]), 4 - list.length)); }   // only hide a suggestion that is exactly what is typed: "Gu" still offers "GU"
+    } else { list = suggest(modelFor(f.kind), f.name, 5).filter((x) => x.name !== done); if (list.length < 4) list = list.concat(nameHints(f.name, f.kind, list.map((x) => x.name).concat([f.name.trim()]), 4 - list.length)); }   // only hide a suggestion that is exactly what is typed: "Gu" still offers "GU"
     /* entries of the other two types that match. One with the same name as a suggestion of this type is kept (never hidden), and goes first when you made it at least as often: "BDO → Maribank" is a transfer even if it was once an expense */
     const all = existing ? [] : crossSuggest(get(), f.name, f.kind, 40), mine = (x) => list.find((y) => !y.kn && y.name === x.name);
     const twins = all.filter(mine), cross = twins.concat(all.filter((x) => !mine(x) && !list.some((y) => y.name === x.name && !y.kn)).slice(0, 3)); el._cross = cross;
@@ -1072,6 +1073,7 @@ export function openEntry(opts = {}) {
     el.innerHTML = c.map((x) => compareCard(get(), f.name.trim(), x.name)).join('') + (c.length ? '' : rel.map((x) => `<p class="relhint muted">Related to <b>${esc(x.name)}</b>${x.cat ? ` (${esc(x.cat)})` : ''}, ${Math.round(x.w * 100)}% close. It keeps its own category.</p>`).join(''));
   }
   function applyPick(name) {
+    f._picked = name;
     f.name = name; $f('f-what').value = name;
     if (f.kind === 'transfer') {
       const h = transferHints(get()).names.find((x) => x.name.toLowerCase() === name.toLowerCase());
@@ -1098,7 +1100,7 @@ export function openEntry(opts = {}) {
     if (!x) return;
     const nm = f.name;
     form.querySelector(`#seg [data-e=kind][data-v="${x.kind}"]`)?.click();
-    f.name = x.name; $f('f-what').value = x.name;
+    f.name = f._picked = x.name; $f('f-what').value = x.name;
     const ok = (id) => id && acctOf(id) && !acctOf(id).archived;
     if (x.kind === 'transfer') {
       if (ok(x.acct)) { f.acct = x.acct; f.acctTouched = true; }

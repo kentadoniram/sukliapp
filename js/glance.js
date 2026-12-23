@@ -37,7 +37,7 @@ function avg30(db, today) {
 function cardDue(db, today) {
   const bal = balances(db), out = [];
   for (const a of live(db.accounts)) { if (a.type !== 'card' || a.archived || !(a.dueDay > 0)) continue; let b; try { b = cardBilling(db, a, bal.get(a.id) || 0, today); } catch { continue; }
-    if (!b.due || b.days == null || b.days > 10 || !(b.dueAmount > 0) && !b.overdue) continue;
+    if (!b.due || b.days == null || b.days > 10 || !(b.dueAmount > 0.005) && !b.overdue) continue;
     const pays = live(db.txs).filter((t) => t.kind === 'transfer' && t.toAcct === a.id).map((t) => +t.date.slice(8, 10)).slice(-6);
     const usual = pays.length >= 3 ? Math.round(median(pays)) : null, dd = +b.due.slice(8, 10);
     const when = b.days < 0 ? `${-b.days} day${b.days === -1 ? '' : 's'} overdue` : b.days === 0 ? 'due today' : `due in ${b.days} day${b.days === 1 ? '' : 's'} (${niceDate(b.due)})`;

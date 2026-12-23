@@ -21,9 +21,9 @@ with sync_playwright() as p:
     # 2 chevron help opens on a tap and the note is on screen
     pg.keyboard.press('Escape'); pg.evaluate("(async()=>{const m=await import('/js/accpage.js');const c=await import('/js/core.js');m.openAccount(c.get().accounts[0].id)})()"); pg.wait_for_selector('#acct-form')
     b=pg.locator('#acct-form .tipbtn').first; b.scroll_into_view_if_needed(); b.tap(); pg.wait_for_timeout(300)
-    ok('help opens on a touch tap', b.get_attribute('aria-expanded')=='true' and pg.locator('#acct-form .tipbox').count()==1)
-    ok('the note is inside the screen', pg.evaluate("(()=>{const r=document.querySelector('#acct-form .tipbox').getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight})()"))
-    b.tap(); pg.wait_for_timeout(200); ok('a second tap closes it', pg.locator('#acct-form .tipbox').count()==0)
+    ok('help opens on a touch tap', b.get_attribute('aria-expanded')=='true' and pg.locator('.tipbox').count()==1)
+    ok('the note is inside the screen', pg.evaluate("(()=>{const r=document.querySelector('.tipbox').getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight})()"))
+    b.tap(); pg.wait_for_timeout(200); ok('a second tap closes it', pg.locator('.tipbox').count()==0)
     # 3 pie
     pg.keyboard.press('Escape'); pg.evaluate("document.querySelectorAll('.sheet [data-no],.sheet .x').forEach(e=>e.click())")
     pg.evaluate("(async()=>{const c=await import('/js/core.js');c.commit(d=>{const k=Object.keys(d).find(x=>Array.isArray(d[x])&&d[x].length>1000);d[k].filter(t=>String(t.date).startsWith('2025-06')).forEach((t,i)=>d[k].push({...t,id:'z'+i,date:'2026-12-'+String(t.date).slice(8)}))})})()"); pg.wait_for_timeout(1200)

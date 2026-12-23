@@ -1545,13 +1545,14 @@ textarea { resize: vertical; padding: var(--sp-4) var(--sp-5); line-height: 1.35
 
 .tipbox { --cd-bg: var(--tint); display: block; margin: var(--sp-2) 0 var(--sp-0); padding: var(--cd-pad); border-radius: var(--cd-r); background: var(--cd-bg); border: var(--bw) solid var(--cd-bd); font-size: var(--fz-13); color: var(--ink); font-weight: 400; box-shadow: var(--cd-shadow); }
 
+.tipbox.float { position: fixed; z-index: var(--z-top); width: min(var(--box-260), calc(100vw - var(--sp-8))); max-height: 45vh; overflow: auto; margin: 0; box-shadow: var(--sh-pop); }
+
 .field > span.hastip, .two > .field > span { display: flex; align-items: center; min-height: var(--h-28); min-width: 0; }
 .field > span.hastip { white-space: nowrap; }
 .field > span.hastip .fl { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .field > span.hastip .fl::first-letter { text-transform: uppercase; }
 .pickchips > small { flex: 1 0 100%; }
 .pickchips .chip.more { background: none; }
-.tiprow { display: flex; gap: var(--sp-1); align-items: center; }
 
 .icalc { border: var(--bw) dashed var(--rule); border-radius: var(--r-m); padding: var(--sp-2) var(--sp-4); margin: var(--sp-4) 0; }
 
