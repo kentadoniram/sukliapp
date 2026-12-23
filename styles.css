@@ -1549,8 +1549,6 @@ textarea { resize: vertical; padding: var(--sp-4) var(--sp-5); line-height: 1.35
 .field > span.hastip { white-space: nowrap; }
 .field > span.hastip .fl { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .field > span.hastip .fl::first-letter { text-transform: uppercase; }
-.field > .tipbox { position: absolute; left: 0; top: var(--h-28); z-index: var(--z-pop); width: min(var(--box-260), calc(100vw - var(--sp-8))); margin: 0; box-shadow: var(--sh-pop); pointer-events: none; }
-.two > .field:last-child > .tipbox { left: auto; right: 0; }
 .pickchips > small { flex: 1 0 100%; }
 .pickchips .chip.more { background: none; }
 .tiprow { display: flex; gap: var(--sp-1); align-items: center; }

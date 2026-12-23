@@ -319,7 +319,7 @@ export function cardBilling(db, a, bal0, asOf = today()) {
   const limit = a.limit > 0 ? a.limit : 0;
   return {
     owed, limit, avail: limit ? limit - owed : null, used: limit ? Math.min(100, Math.round(owed / limit * 100)) : null,
-    stmt, nextStmt, owedAtStmt, paid, dueAmount, due, days, overdue: !!(due && days < 0 && dueAmount > 0),
+    stmt, nextStmt, owedAtStmt, paid, dueAmount, due, days, overdue: !!(due && days < 0 && dueAmount > 0.005),
   };
 }
 export const cardInfo = (db, a, bal) => cardBilling(db, a, bal);

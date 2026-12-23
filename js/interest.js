@@ -67,15 +67,21 @@ export const TIPS = {
   debt: ['Interest on a debt', 'When this is on, Sukli adds an interest charge to what you owe once the deadline is reached and the amount is still unpaid. Each charge also counts as a financial loss.'],
 };
 export const tipBtn = (k) => (TIPS[k] ? `${button({ html: '', kind: 'plain', cls: 'tipbtn', aria: `What is ${TIPS[k][0]}?`, attr: { 'data-tip': k, 'aria-expanded': 'false' } })}` : '');
-/* open or close the help note of one chevron */
+/* open or close the help note of one chevron. The note takes its own room and pushes what follows down;
+   beside another box (two fields in a row) it goes under the whole row, so the boxes stay level */
+const sideBySide = (el) => { const c = getComputedStyle(el); return (c.display === 'grid' && c.gridTemplateColumns.split(' ').length > 1) || (c.display === 'flex' && c.flexDirection === 'row'); };
+function closeTip(b) { b.setAttribute('aria-expanded', 'false'); if (b._tip) b._tip.remove(); b._tip = null; }
 function toggleTip(b) {
-  const anchor = b.closest('label.check') || b.closest('.field > span') || b.closest('.tiprow') || b.closest('label') || b.parentElement, on = b.getAttribute('aria-expanded') === 'true';
-  const old = anchor.nextElementSibling; if (old && old.classList.contains('tipbox')) old.remove();
-  document.querySelectorAll('.tipbtn[aria-expanded=true]').forEach((x) => { if (x !== b && x.closest('form, .sheet') === b.closest('form, .sheet')) { x.setAttribute('aria-expanded', 'false'); const a2 = x.closest('label.check') || x.closest('.field > span') || x.closest('.tiprow') || x.closest('label') || x.parentElement; const n2 = a2 && a2.nextElementSibling; if (n2 && n2.classList.contains('tipbox')) n2.remove(); } });
-  b.setAttribute('aria-expanded', String(!on));
-  if (!on) { const t = TIPS[b.dataset.tip], d = document.createElement('div'); d.className = 'tipbox'; d.setAttribute('role', 'note'); d.innerHTML = '<b></b><span></span>'; d.firstChild.textContent = t[0]; d.lastChild.textContent = ' ' + t[1]; anchor.after(d); }
-  const box = b.closest('label, form, .sheet') && document.querySelector('.field > .tipbox, .tipbox');
-  if (!on && box) requestAnimationFrame(() => { const r = box.getBoundingClientRect(), vh = window.innerHeight; if (r.bottom > vh - 110 || r.top < 0) box.scrollIntoView({ block: 'center', behavior: 'smooth' }); });   /* a note below the last visible box would hide behind the Save bar */
+  const on = b.getAttribute('aria-expanded') === 'true';
+  const scope = b.closest('form, .sheet');
+  document.querySelectorAll('.tipbtn[aria-expanded=true]').forEach((x) => { if (x.closest('form, .sheet') === scope) closeTip(x); });
+  if (on) return;
+  let at = b.closest('label.check') || b.closest('.field > span') || b.closest('.tiprow') || b.closest('label') || b.parentElement;
+  const field = b.closest('.field, label');
+  if (field && field.parentElement && sideBySide(field.parentElement)) at = field.parentElement;
+  const t = TIPS[b.dataset.tip], d = document.createElement('div'); d.className = 'tipbox'; d.setAttribute('role', 'note'); d.innerHTML = '<b></b><span></span>'; d.firstChild.textContent = t[0]; d.lastChild.textContent = ' ' + t[1];
+  at.after(d); b._tip = d; b.setAttribute('aria-expanded', 'true');
+  requestAnimationFrame(() => { const r = d.getBoundingClientRect(); if (r.bottom > window.innerHeight - 110 || r.top < 0) d.scrollIntoView({ block: 'center', behavior: 'smooth' }); });   /* a note below the last visible box would hide behind the Save bar */
 }
 /* touch: act on lift-off, like the suggestion rows: the installed phone app can swallow the click that follows a tap */
 let tipDone = 0, tipDown = null;
@@ -85,11 +91,7 @@ if (typeof document !== 'undefined') {
   document.addEventListener('pointerup', (e) => { const d = tipDown; tipDown = null; if (!d) return; const b = e.target.closest && e.target.closest('.tipbtn'); if (b !== d.b || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 10) return; tipDone = Date.now(); toggleTip(b); }, true);
   document.addEventListener('click', (e) => {
   const b = e.target.closest && e.target.closest('.tipbtn');
-  if (!b) {   /* a tap anywhere else closes a help popover (it floats over the form, so it would otherwise cover the next box) */
-    if (e.target.closest && e.target.closest('.tipbox')) return;
-    document.querySelectorAll('.field > .tipbox').forEach((x) => { const t = x.parentElement.querySelector('.tipbtn[aria-expanded=true]'); if (t) t.setAttribute('aria-expanded', 'false'); x.remove(); });
-    return;
-  }
+    if (!b) return;
     if (Date.now() - tipDone < 700) { e.preventDefault(); e.stopPropagation(); return; }   /* the tap was already handled on lift-off */
     e.preventDefault(); e.stopPropagation(); toggleTip(b);
   }, true);

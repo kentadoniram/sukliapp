@@ -24,13 +24,14 @@ const addDay = (s, n) => { const [y, m, d] = s.split('-').map(Number), x = new D
 const monthsText = (n) => (n >= 12 ? `${Math.floor(n / 12)} yr${Math.floor(n / 12) > 1 ? 's' : ''}${n % 12 ? ` ${n % 12} mo` : ''}` : `${n} mo`);
 const whenText = (n) => { const d = new Date(); d.setMonth(d.getMonth() + n); return d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }); };
 
+/* paid for this due date: any payment from 20 days before it on, so paying early (even at the end of the month before) counts */
+export const paidFor = (db, a, due) => { const from = addDay(due, -20); return db.txs.some((t) => !t.deleted && t.kind === 'transfer' && t.toAcct === a.id && !t.loan && t.date.slice(0, 10) >= from); };
 // next payment date of a loan from its due day (this month's if it is still to come or still unpaid, else next month's)
 function loanDue(db, a, today) {
   const L = a.loan, dd = +(a.dueDay || (L && L.dueDay)) || 0; if (!dd) return { due: null, days: null, overdue: false };
   const [y, m] = today.split('-').map(Number);
-  const paid = db.txs.some((t) => !t.deleted && t.kind === 'transfer' && t.toAcct === a.id && !t.loan && t.date.slice(0, 7) === today.slice(0, 7));
   let due = dstr(y, m, dd), overdue = false;
-  if (due < today) { if (paid) due = m === 12 ? dstr(y + 1, 1, dd) : dstr(y, m + 1, dd); else overdue = true; }
+  if (due < today) { if (paidFor(db, a, due)) due = m === 12 ? dstr(y + 1, 1, dd) : dstr(y, m + 1, dd); else overdue = true; }
   return { due, days: Math.round((new Date(due) - new Date(today)) / DAY_MS), overdue };
 }
 

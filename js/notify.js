@@ -10,7 +10,7 @@ import { cardReminders } from './finance.js';
 import { debtList } from './debts.js';
 import { owedList } from './owed.js';
 import { goalOutlook } from './goalcheck.js';
-import { billDues, safeToSpend } from './safe.js';
+import { billDues, openBills, safeToSpend } from './safe.js';
 import { loansOf, termDays } from './cryptoloan.js';
 import { glanceUnread, showGlance } from './glance.js';
 import { backupDue } from './backup.js';
@@ -46,7 +46,7 @@ export function notifications(db, today = nowStamp().slice(0, 10)) {
   guard(() => { const rank = { late: 0, risk: 1, behind: 2 };
     for (const g of live(db.goals || [])) { if (g.reachedAck) continue; const o = goalOutlook(db, g, today); if (!(o.level in rank)) continue;
       add({ id: `goal:${g.id}:${o.level}`, kind: 'goal', tone: o.level === 'late' ? 'over' : 'warn', urgency: rank[o.level] + 1, title: `${g.name} is ${o.level === 'late' ? 'past its date' : o.level === 'risk' ? 'at risk' : 'behind'}`, text: (o.lines && o.lines[0]) || 'Check the goal.', go: '#/savings', goLabel: 'Open savings' }); } });
-  guard(() => { for (const b of db.settings.bills || []) { const x = billDues(b, today, win)[0]; if (!x) continue; const days = dayN(x.due) - dayN(today);
+  guard(() => { for (const b of openBills(db, today)) { const x = billDues(b, today, win)[0]; if (!x) continue; const days = dayN(x.due) - dayN(today);
     add({ id: `bill:${b.id}:${x.due}`, kind: 'bill', tone: x.overdue ? 'over' : 'due', urgency: x.overdue ? 0 : days <= 1 ? 1 : 2, title: `${b.name} ${when(days, x.overdue)}`, text: `${M(x.amount)}. Due ${niceDate(x.due)}.`, fn: 'bills-open', goLabel: 'Open bills' }); } });
   guard(() => { const s = safeToSpend(db); if (s.committed > 0.5 && s.safe < 0) add({ id: 'safe', kind: 'safe', tone: 'over', urgency: 1, title: 'Safe to Spend is below zero', text: `You hold ${M(s.money)} but ${M(s.committed)} is already owed, so ${M(-s.safe)} is missing.`, fn: 'safe-info', goLabel: 'See why' }); });
   guard(() => { if (backupDue(db, new Date(), true)) add({ id: 'backup:' + new Date().toISOString().slice(0, 10), kind: 'backup', tone: 'warn', urgency: 3, title: 'Time to back up', text: 'Save a copy of your data.', fn: 'export-json', goLabel: 'Download backup' }); });

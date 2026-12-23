@@ -1,7 +1,7 @@
 // Safe to spend: the money you hold in cash, bank and e-wallet accounts, minus what is already committed
 // (everything owed on credit cards, plus loan and installment payments due in the next 30 days).
 // Nothing here changes an entry. It only tells the truth about what is left to spend.
-import { get, commit, stamp, uid, balances, homeFx, fmt, HOME, nowStamp, moneyR as money } from './core.js';
+import { factorFor, get, commit, stamp, uid, balances, homeFx, fmt, HOME, nowStamp, moneyR as money } from './core.js';
 import { DAY_MS } from './time.js';
 import { isLiability } from './finance.js';
 import { debtList } from './debts.js';
@@ -20,6 +20,24 @@ export function billDues(b, today, days = 30) {
   while (due && dnum(due) <= end && left > 0 && guard++ < 60) { out.push({ due, overdue: dnum(due) < dnum(today), amount: +b.amount || 0 }); if (b.every !== 'month') break; due = addMonth(due); left--; }
   return out;
 }
+/* a listed bill you already paid by recording it: an expense or transfer carrying the bill's name, for about its amount, from 10 days before the due date on.
+   Returns the bill moved on to its next unpaid date (with paidOn), or null when nothing is left to pay. Nothing is saved. */
+const plain = (s) => String(s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+export function settledBill(db, b, today) {
+  const want = plain(b.name); if (want.length < 3 || !(b.amount > 0)) return b;
+  const pays = db.txs.filter((t) => !t.deleted && (t.kind === 'expense' || t.kind === 'transfer') && String(t.date).slice(0, 10) <= today && ` ${plain(t.name)} `.includes(` ${want} `) && Math.abs(t.amount * factorFor(db, t) - b.amount) <= b.amount * 0.25).sort((x, y) => (x.date < y.date ? -1 : 1));
+  let due = b.due, left = b.left > 0 ? b.left : 0, paidOn = '', i = 0;
+  for (;;) {
+    const from = dnum(due) - 10, to = b.every === 'month' ? dnum(addMonth(due)) - 10 : Infinity;
+    while (i < pays.length && dnum(pays[i].date) < from) i++;
+    if (!(i < pays.length && dnum(pays[i].date) < to)) break;
+    paidOn = String(pays[i].date).slice(0, 10); i++;
+    if (b.every !== 'month' || (left && !--left)) return null;
+    due = addMonth(due);
+  }
+  return paidOn ? { ...b, due, left, paidOn } : b;
+}
+export const openBills = (db, today) => ((db.settings || {}).bills || []).map((b) => settledBill(db, b, today)).filter(Boolean);
 export function safeToSpend(db) {
   const bal = balances(db); let money = 0;
   for (const a of db.accounts || []) {
@@ -37,7 +55,7 @@ export function safeToSpend(db) {
     const soon = d.overdue || (d.days != null && d.days <= 30);
     if (soon && d.min > 0) items.push({ name: d.name, kind: 'Payment due within 30 days', amount: Math.min(d.min, d.owed) });
   }
-  for (const b of (db.settings || {}).bills || []) { const ds = billDues(b, today); if (ds.length) items.push({ name: b.name, kind: ds.length > 1 ? `${b.left > 0 ? 'Installment' : 'Bill'}, ${ds.length} payments due within 30 days` : `${b.left > 0 ? `Installment (${b.left} left)` : 'Bill'} due ${ds[0].due}${ds[0].overdue ? ' (overdue)' : ''}`, amount: ds.reduce((q, x) => q + x.amount, 0) }); }
+  for (const b of openBills(db, today)) { const ds = billDues(b, today); if (ds.length) items.push({ name: b.name, kind: ds.length > 1 ? `${b.left > 0 ? 'Installment' : 'Bill'}, ${ds.length} payments due within 30 days` : `${b.left > 0 ? `Installment (${b.left} left)` : 'Bill'} due ${ds[0].due}${ds[0].overdue ? ' (overdue)' : ''}`, amount: ds.reduce((q, x) => q + x.amount, 0) }); }
   const committed = items.reduce((s, x) => s + x.amount, 0);
   let reserve = 0, daysLeft = 0; try { const o = needsOutlook(db); if (o) { reserve = o.reserve; daysLeft = o.daysLeft; } } catch { /* no estimate */ }
   return { money, committed, items, safe: money - committed, reserve, daysLeft, afterNeeds: money - committed - reserve };
@@ -59,9 +77,9 @@ ACT['safe-cards'] = (el) => { commit((d) => { d.settings.safeCards = el.dataset.
 // the list the person keeps: what is still to pay (a bill) or paid in parts (an installment, a buy-now-pay-later plan)
 ACT['bills-open'] = () => {
   closeCur();
-  const db = get(), today = nowStamp().slice(0, 10), list = [...(db.settings.bills || [])].sort((a, b) => (a.due < b.due ? -1 : 1));
-  cur = sheet(`<p class="hint">List what you still have to pay: an unpaid bill, or an installment or buy-now-pay-later plan. Payments due in the next 30 days are taken off Safe to Spend. Sukli does not pay anything; tap Paid when you pay it.</p>
-    ${list.length ? `<ul class="calfacts billlist">${list.map((b) => `<li><span><b>${esc(b.name)}</b><br><small class="muted">${money(b.amount)} · ${b.every === 'month' ? `every month${b.left > 0 ? `, ${b.left} left` : ''}` : 'once'} · next ${esc(b.due)}${b.due < today ? ' (overdue)' : ''}</small></span>
+  const db = get(), today = nowStamp().slice(0, 10), list = openBills(db, today).sort((a, b) => (a.due < b.due ? -1 : 1));
+  cur = sheet(`<p class="hint">List what you still have to pay: an unpaid bill, or an installment or buy-now-pay-later plan. Payments due in the next 30 days are taken off Safe to Spend. Sukli does not pay anything. A payment you record with the same name and about the same amount counts by itself; otherwise tap Paid.</p>
+    ${list.length ? `<ul class="calfacts billlist">${list.map((b) => `<li><span><b>${esc(b.name)}</b><br><small class="muted">${money(b.amount)} · ${b.every === 'month' ? `every month${b.left > 0 ? `, ${b.left} left` : ''}` : 'once'} · next ${esc(b.due)}${b.due < today ? ' (overdue)' : ''}${b.paidOn ? ` · paid ${esc(b.paidOn)}` : ''}</small></span>
       <span class="aprbtns">${button({ label: 'Paid', kind: 'link', act: 'bill-paid', v: b.id })}${button({ label: 'Edit', kind: 'link', act: 'bill-edit', v: b.id })}${button({ label: 'Remove', kind: 'danger-link', act: 'bill-del', v: b.id })}</span></li>`).join('')}</ul>` : '<p class="muted">Nothing listed yet.</p>'}
     <div class="btnrow">${button({ label: 'Add a Bill or Installment', kind: 'primary', act: 'bill-edit', v: '' })}</div>`, { title: 'Bills and Installments' });
 };
@@ -82,6 +100,7 @@ ACT['bill-edit'] = (el) => {
     sh.close(); ACT['bills-open'](); };
 };
 ACT['bill-paid'] = (el) => { commit((d) => { const l = d.settings.bills || [], b = l.find((x) => x.id === el.dataset.v); if (!b) return;
+  const now = settledBill(d, b, nowStamp().slice(0, 10)); if (now && now !== b) { b.due = now.due; if (b.left > 0) b.left = now.left; }   /* first move past what your entries already paid */
   if (b.every !== 'month') { d.settings.bills = l.filter((x) => x !== b); return; }
   b.due = addMonth(b.due); if (b.left > 0) { b.left--; if (b.left === 0) d.settings.bills = l.filter((x) => x !== b); } }); toast('Marked as paid.'); ACT['bills-open'](); };
 ACT['bill-del'] = async (el) => { const b = (get().settings.bills || []).find((x) => x.id === el.dataset.v); if (!b) return; if (!(await confirmDialog(`Remove ${b.name} from the list?`, 'Remove', true))) return; commit((d) => { d.settings.bills = (d.settings.bills || []).filter((x) => x.id !== b.id); }); ACT['bills-open'](); };
