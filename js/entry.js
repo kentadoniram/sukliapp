@@ -807,10 +807,15 @@ export function openEntry(opts = {}) {
       list = q ? transferHints(get()).names.filter((x) => x.name.toLowerCase().includes(q) && x.name !== f.name.trim()).sort((a, b) => b.n - a.n).slice(0, 5)
         .map((x) => ({ name: x.name, n: x.n, route: `${(am.get(x.from) || {}).name || '?'} → ${(am.get(x.to) || {}).name || '?'}` })) : [];
     } else { list = suggest(modelFor(f.kind), f.name, 5).filter((x) => x.name !== f.name.trim()); if (list.length < 4) list = list.concat(nameHints(f.name, f.kind, list.map((x) => x.name).concat([f.name.trim()]), 4 - list.length)); }   // only hide a suggestion that is exactly what is typed: "Gu" still offers "GU"
-    const cross = existing ? [] : crossSuggest(get(), f.name, f.kind, 3).filter((x) => !list.some((y) => y.name === x.name && !y.kn)); el._cross = cross;   // entries of the other two types that match what is typed
+    /* entries of the other two types that match. One with the same name as a suggestion of this type is kept (never hidden), and goes first when you made it at least as often: "BDO → Maribank" is a transfer even if it was once an expense */
+    const all = existing ? [] : crossSuggest(get(), f.name, f.kind, 40), mine = (x) => list.find((y) => !y.kn && y.name === x.name);
+    const twins = all.filter(mine), cross = twins.concat(all.filter((x) => !mine(x) && !list.some((y) => y.name === x.name && !y.kn)).slice(0, 3)); el._cross = cross;
     el.hidden = !list.length && !cross.length; const wf = $f('f-what'); if (wf) wf.setAttribute('aria-expanded', String(!el.hidden));
-    const an = (id) => (acctOf(id) || {}).name || '';
-    el.innerHTML = list.map((x) => button({ kind: 'plain', e: 'pick', v: x.name, html: `${esc(x.name)} ${x.kn ? '' : `<small>${x.route ? esc(x.route) + ' · ' : (an(x.acct) ? esc(an(x.acct)) + ' · ' : '')}${x.n}×</small>`}` })).join('') + cross.map((x, i) => button({ kind: 'plain', e: 'pickx', v: String(i), html: `${esc(x.name)} <small>${x.kindName} · ${x.kind === 'transfer' ? esc(an(x.acct) + ' → ' + an(x.toAcct)) : an(x.acct) ? esc(an(x.acct)) : ''} · ${x.n}×</small>` })).join('');
+    const an = (id) => (acctOf(id) || {}).name || '', kindName = { expense: 'Expense', income: 'Income', transfer: 'Transfer' }[f.kind];
+    const own = (x) => button({ kind: 'plain', e: 'pick', v: x.name, html: `${esc(x.name)} ${x.kn ? '' : `<small>${twins.some((t) => t.name === x.name) ? kindName + ' · ' : ''}${x.route ? esc(x.route) + ' · ' : (an(x.acct) ? esc(an(x.acct)) + ' · ' : '')}${x.n}×</small>`}` });
+    const other = (x) => button({ kind: 'plain', e: 'pickx', v: String(cross.indexOf(x)), html: `${esc(x.name)} <small>${x.kindName} · ${x.kind === 'transfer' ? esc(an(x.acct) + ' → ' + an(x.toAcct)) : an(x.acct) ? esc(an(x.acct)) : ''} · ${x.n}×</small>` });
+    const first = twins.filter((x) => x.n >= mine(x).n);
+    el.innerHTML = first.map(other).join('') + list.map(own).join('') + cross.filter((x) => !first.includes(x)).slice(0, 3).map(other).join('');
   }
   // while typing: guess the account you usually pay that name with (shown highlighted until you choose one yourself)
   function suggestAcct() {
@@ -1236,7 +1241,7 @@ export function openEntry(opts = {}) {
   form.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-e]');
     if (!b) return;
-    if (Date.now() - sgDone < 600 && b.dataset.e !== 'pick') return;   // the synthesized click after a touch pick lands on whatever moved up under the finger
+    if (e.isTrusted && Date.now() - sgDone < 600 && b.dataset.e !== 'pick') return;   // the synthesized click after a touch pick lands on whatever moved up under the finger (a click the form makes itself, to switch type, still counts)
     const v = b.dataset.v;
     switch (b.dataset.e) {
       case 'internal': { const a = acctOf(f.acct), id = existing ? existing.id : '', ok = existing && (existing.internal || true);

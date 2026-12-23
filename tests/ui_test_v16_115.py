@@ -40,8 +40,8 @@ with sync_playwright() as p:
     # 2 pickers in one row
     pg.goto('http://localhost:8123/#/home'); pg.wait_for_timeout(600)
     pg.evaluate("(async()=>{const m=await import('/js/acctpicker.js'),c=await import('/js/core.js');c.commit(d=>{d.accounts.forEach((a,i)=>{if(i%4==0)a.exchange='Binance';if(i%4==1)a.exchange='Bybit'})});m.openAccountPicker({title:'From'},()=>{})})()"); pg.wait_for_selector('.pickfilters',timeout=5000); pg.wait_for_timeout(300)
-    r=pg.evaluate("(()=>{const a=document.querySelector('#platfilter').closest('label').getBoundingClientRect(),b=document.querySelector('#curfilter').closest('label').getBoundingClientRect();return [a.top,b.top,a.height,b.height,a.right,b.left,b.right,window.innerWidth]})()")
-    ok('platform and currency selectors share one row', abs(r[0]-r[1])<1 and abs(r[2]-r[3])<1 and r[4]<=r[5]+1 and r[6]<=r[7])
+    r=pg.evaluate("(()=>{const a=document.querySelector('#kindfilter').closest('label').getBoundingClientRect(),b=document.querySelector('#curfilter').closest('label').getBoundingClientRect();return [a.top,b.top,a.height,b.height,a.right,b.left,b.right,window.innerWidth]})()")
+    ok('category and currency selectors share one row', abs(r[0]-r[1])<1 and abs(r[2]-r[3])<1 and r[4]<=r[5]+1 and r[6]<=r[7])
     pg.keyboard.press('Escape'); pg.evaluate("document.querySelectorAll('.scrim').forEach(x=>x.remove())")
     # icons
     ic=pg.evaluate("""(async()=>{const m=await import('/js/caticons.js'),mo=await import('/js/moreicons.js'),pc=await import('/js/pictures.js');

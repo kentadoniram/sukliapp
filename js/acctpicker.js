@@ -12,6 +12,9 @@ import { sheet, esc } from './ui.js';
 import { button, selectField } from './components.js';
 import { isLiability, isOwed } from './finance.js';
 
+// the filter over the account list: what kind of place the money is in (an exchange account holding coins is Crypto)
+const KINDS = [['crypto', 'Crypto'], ['bank', 'Banks'], ['ewallet', 'E-wallets'], ['card', 'Credit cards'], ['cash', 'Cash'], ['invest', 'Investments'], ['other', 'Loans and others']];
+const kindOf = (a) => (a.type === 'ic' ? 'ewallet' : a.type === 'asset' ? 'invest' : KINDS.some(([k]) => k === a.type) ? a.type : 'other');
 // one account row, the same in the entry account list and in the Buy/Sell/Convert tree
 export const acctRow = (a, { selected = '', skip = '', bal = balances(get()) } = {}) =>
   `${button({ kind: 'plain', cls: 'row cur', disabled: a.id === skip, attr: { 'data-id': a.id, ...(a.id === skip ? { 'aria-disabled': 'true' } : {}) }, html: `<i class="badge sm ${platformOf(a) && !a.icon ? 'coinbadge' : ''}" style="background:${platformOf(a) && !a.icon && assetIcon(a, get().settings.tickers || {}).coin ? 'transparent' : groupColor(a.type)}">${platformOf(a) ? assetIcon(a, get().settings.tickers || {}).html : acctPic(a)}</i><span class="rmain"><strong>${esc(platformOf(a) ? accDot(a) : a.name)}${a.id === selected ? ' ✓' : ''}</strong><small>${a.id === skip ? 'Already chosen on the other side' : esc(typeNames[a.type] || a.type) + ' · ' + a.cur + (a.exchange ? ' · ' + esc(accLabel({ exchange: a.exchange, wallet: a.wallet, name: '' }).replace(/^ · /, '')) : '')}</small></span><span class="ramt"><b class="${(bal.get(a.id) || 0) < 0 ? 'neg' : ''}">${esc(fmt(bal.get(a.id) || 0, a.cur, { force: !priv.on }))}</b><small>balance</small></span>` })}`;
@@ -19,18 +22,18 @@ export function openAccountPicker({ selected = '', skip = '', cur = '', only = '
   const db = get(), bal = balances(db);
   const list = db.accounts.filter((a) => !a.deleted && (!a.archived || a.id === selected) && (!isEarnAcct(a) || a.id === selected) && (!spot || a.id === selected || a.id === skip || isSpotAcct(a)) && (!only || (only === 'debt' ? isLiability(a) : only === 'owed' ? isOwed(a) : !isLiability(a) && !isOwed(a))));   // the account on the other side stays in the list (greyed), so it never looks missing
   const curs = [...new Set(list.map((a) => a.cur))];
-  let chip = cur && curs.includes(cur) ? cur : '', plat = '';
-  const plats = [...new Set(list.filter((a) => a.exchange).map((a) => a.exchange))].sort((x, y) => x.localeCompare(y)), others = list.some((a) => !a.exchange);
-  const platSel = plats.length ? selectField({ id: 'platfilter', cls: 'curfilter', aria: 'Platform', optionsHtml: `<option value="">All platforms</option>${plats.map((x) => `<option value="${esc(x)}">${esc(x)}</option>`).join('')}${others ? '<option value="\u0001">Banks, cash and others</option>' : ''}` }) : '';
+  let chip = cur && curs.includes(cur) ? cur : '', kind = '';
+  const kinds = KINDS.filter(([k]) => list.some((a) => kindOf(a) === k));
+  const kindSel = kinds.length > 1 ? selectField({ id: 'kindfilter', cls: 'curfilter', aria: 'Category', optionsHtml: `<option value="">All categories</option>${kinds.map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('')}` }) : '';
   const s = sheet(`<input type="search" id="acq" class="search" data-noclear="1" placeholder="Search account, type or currency" autocomplete="off" autofocus>
-    ${platSel || curs.length > 1 ? `<div class="pickfilters">${platSel}${curs.length > 1 ? curFilter(curs, chip) : ''}</div>` : ''}
+    ${kindSel || curs.length > 1 ? `<div class="pickfilters">${kindSel}${curs.length > 1 ? curFilter(curs, chip) : ''}</div>` : ''}
     ${add ? `${button({ label: `+ ${add.label}`, kind: 'ghost', cls: 'wide addnew', attr: { 'data-addnew': true } })}` : ''}<div id="aclist"></div>`, { title, cls: 'pickfix' });
-  { const cf = s.el.querySelector('#curfilter'); if (cf) enhanceSelect(cf, { title: 'Currency' }); const pf = s.el.querySelector('#platfilter'); if (pf) enhanceSelect(pf, { title: 'Platform' }); }   // the app's own list, not the phone's
+  { const cf = s.el.querySelector('#curfilter'); if (cf) enhanceSelect(cf, { title: 'Currency' }); const kf = s.el.querySelector('#kindfilter'); if (kf) enhanceSelect(kf, { title: 'Category' }); }   // the app's own list, not the phone's
   const draw = () => {
     const q = s.el.querySelector('#acq').value.trim().toLowerCase();
     { const cf = s.el.querySelector('#curfilter'); if (cf) cf.value = q ? '' : chip; }
-    const inPlat = (a) => !plat || (plat === '\u0001' ? !a.exchange : a.exchange === plat);
-    const hit = list.filter((a) => inPlat(a) && (q ? `${a.name} ${accLabel(a)} ${typeNames[a.type] || a.type} ${a.cur} ${a.exchange || ''} ${a.wallet || ''}`.toLowerCase().includes(q) : !chip || a.cur === chip));
+    const inKind = (a) => !kind || kindOf(a) === kind;
+    const hit = list.filter((a) => inKind(a) && (q ? `${a.name} ${accLabel(a)} ${typeNames[a.type] || a.type} ${a.cur} ${a.exchange || ''} ${a.wallet || ''}`.toLowerCase().includes(q) : !chip || a.cur === chip));
     const invFirst = INV(db.accounts.find((a) => a.id === selected)) || INV(db.accounts.find((a) => a.id === skip)) || /^#\/invest/.test(location.hash);
     const order = invFirst ? ['bank', 'cash', 'ewallet', 'ic', ...Object.keys(typeNames).filter((k) => !['bank', 'cash', 'ewallet', 'ic'].includes(k))] : Object.keys(typeNames), groups = new Map();
     const gk = (a) => (a.exchange ? `\u0001${a.exchange}` : a.type);   // by platform first (its assets listed together, whatever the wallet), the account type for the rest
@@ -41,7 +44,7 @@ export function openAccountPicker({ selected = '', skip = '', cur = '', only = '
     s.el.querySelector('#aclist').innerHTML = html || '<p class="empty">No account matches. Try another name or currency.</p>';
   };
   s.el.querySelector('#acq').addEventListener('input', draw);
-  s.el.addEventListener('change', (e) => { if (e.target.id === 'curfilter') { chip = e.target.value; draw(); } if (e.target.id === 'platfilter') { plat = e.target.value; draw(); } });
+  s.el.addEventListener('change', (e) => { if (e.target.id === 'curfilter') { chip = e.target.value; draw(); } if (e.target.id === 'kindfilter') { kind = e.target.value; draw(); } });
   s.el.addEventListener('click', (e) => {
     if (e.target.closest('[data-addnew]')) { s.close(); add.run(); return; }
     const r = e.target.closest('[data-id]'); if (r) { s.close(); onPick(r.dataset.id); }

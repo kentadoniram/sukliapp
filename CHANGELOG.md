@@ -6,6 +6,7 @@ The README keeps only the latest few entries; this file is the full record. Desi
 
 ## What's new in v16
 
+- **16.143:** Fixed: a touch tap on a suggestion of another type filled the fields but did not switch the type. A same-named Transfer is now offered above the Expense when it is the more frequent one. Account picker: "All platforms" is replaced by "All categories".
 - **16.142:** Add an Asset accepts one-letter tickers. U (United Stables) is treated as a stablecoin, like USDT and USDC, with its CoinGecko live price.
 - **16.141:** Add an Asset no longer says "Enter the platform and a ticker" when both are filled in. Full-width letters (ＢＮＢ) are converted, the message says which field is missing or too short, and the ticker is not rewritten while an IME is composing.
 - **16.140:** Entry: removed the automatic type guess while typing (switching is by tapping a suggestion only). Glance buttons use `.btnrow.fit`. Icons: tricycle redrawn, `shinkansen` added (caticons + pictures rules). Categories page: `#catq` search (`filterCats`), `cat-fold` collapse/expand all, `cat-compact` names-only mode (`sukli-catcompact`).

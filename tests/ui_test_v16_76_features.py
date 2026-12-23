@@ -25,9 +25,9 @@ with sync_playwright() as p:
     pg.evaluate("(async()=>{(await import('/js/acctpicker.js')).openAccountPicker({title:'From'},()=>{})})()"); pg.wait_for_timeout(500)
     heads = pg.evaluate("[...document.querySelectorAll('.sheet:last-of-type #aclist h3')].map(h=>h.textContent.trim())")
     ok('list is grouped by platform, not by wallet %s' % heads[6:], any(h.endswith('PlatOne') for h in heads) and any(h.endswith('PlatTwo') for h in heads) and not any('·' in h for h in heads))
-    ok('a platform selector is there and it is the app list', pg.locator('.sheet').last.locator('#platfilter + .pkbtn').count() == 1)
-    pg.click('.sheet:last-of-type #platfilter + .pkbtn'); pg.wait_for_timeout(300); pg.evaluate("[...document.querySelectorAll('.sheet:last-of-type .pk-list button, .pk-dd button, .pkdd button, [role=option]')].find(x=>x.textContent.trim()==='PlatOne')?.click()"); pg.wait_for_timeout(300)
-    heads = pg.evaluate("[...document.querySelectorAll('.sheet:last-of-type #aclist h3')].map(h=>h.textContent.trim())"); ok('choosing a platform shows only its assets %s' % heads, len(heads) == 1 and heads[0].endswith('PlatOne'))
+    ok('a category selector is there and it is the app list', pg.locator('.sheet').last.locator('#kindfilter + .pkbtn').count() == 1)
+    opts = pg.evaluate("[...document.querySelectorAll('.sheet:last-of-type #kindfilter option')].map(o=>o.textContent)")
+    ok('it offers categories, not platform names %s' % opts, opts[0] == 'All categories' and 'PlatOne' not in opts)
     pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
     # platform switch lives on the platform card now
     pg.goto('http://localhost:8123/#/invest'); pg.wait_for_timeout(800)
