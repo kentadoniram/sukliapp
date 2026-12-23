@@ -6,6 +6,7 @@ The README keeps only the latest few entries; this file is the full record. Desi
 
 ## What's new in v16
 
+- **16.145:** Budget pie slices open a short window that leaves the pie in view (no more jumping to the row). Split Equally rows redesigned. Fixed the budget's category list losing its layout since 16.140.
 - **16.144:** New entry: type buttons enlarged, Debt/Lent shrunk, "Not sure which category?" groups in one row, quick-pick instruction line removed and spacing tightened.
 - **16.143:** Fixed: a touch tap on a suggestion of another type filled the fields but did not switch the type. A same-named Transfer is now offered above the Expense when it is the more frequent one. Account picker: "All platforms" is replaced by "All categories".
 - **16.142:** Add an Asset accepts one-letter tickers. U (United Stables) is treated as a stablecoin, like USDT and USDC, with its CoinGecko live price.

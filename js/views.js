@@ -244,16 +244,25 @@ ACT['nf-budget'] = (el) => {
   if (location.hash === '#/budget') render(); else location.hash = '#/budget';
   setTimeout(() => { const d = ui.pie && document.querySelector(`details.pierow[data-k="${CSS.escape(ui.pie)}"]`); if (d) { d.open = true; d.scrollIntoView({ block: 'center', behavior: 'smooth' }); } }, 300);
 };
-ACT.slice = (el) => {
-  ui.pie = ui.pie === el.dataset.k ? '' : el.dataset.k;
-  const svg = document.querySelector('svg.donut:not(.sm)');
-  if (!svg) { render(); return; }
+/* draw the chosen slice (or none) on the budget pie */
+function paintPie(svg) {
   const sl = [...svg.querySelectorAll('.slice[data-k]')], sel = sl.find((c) => c.dataset.k === ui.pie);
   sl.forEach((c) => { c.classList.toggle('sel', c === sel); c.classList.toggle('dim', !!sel && c !== sel); c.setAttribute('stroke-width', c === sel ? 34 : 28); });
   const tx = svg.querySelectorAll('text.dl, text.dv');
   if (tx.length === 3) { tx[0].textContent = sel ? sel.dataset.label : svg.dataset.l0; tx[1].textContent = sel ? sel.dataset.val : svg.dataset.v0; tx[2].textContent = sel ? sel.dataset.pct + '% of outflow' : svg.dataset.m0; }
-  document.querySelectorAll('details.pierow').forEach((d) => { d.open = !!sel && d.dataset.k === ui.pie; });
-  if (sel) { const d = document.querySelector(`details.pierow[data-k="${CSS.escape(ui.pie)}"]`); if (d) { const r = d.getBoundingClientRect(); if (r.top < 60 || r.bottom > innerHeight) d.scrollIntoView({ block: 'nearest' }); } }
+  return sel;
+}
+/* a slice (or warning) opens a short window at the bottom: the pie stays where it is, with the slice marked */
+ACT.slice = (el) => {
+  ui.pie = el.dataset.k;
+  const svg = document.querySelector('svg.donut:not(.sm)');
+  if (!svg) { render(); return; }
+  const sel = paintPie(svg), row = document.querySelector(`details.pierow[data-k="${CSS.escape(ui.pie)}"]`);
+  if (!sel || !row) return;
+  const box = svg.getBoundingClientRect();
+  if (box.top < 0 || box.bottom > innerHeight * 0.55) window.scrollBy(0, box.top - 60);   // only when the window would cover the pie (or a warning far above it was tapped)
+  const s = sheet(`<p class="hint">${esc(sel.dataset.val)} · ${esc(sel.dataset.pct)}% of outflow</p>${row.querySelector('.pbody').innerHTML}`, { title: sel.dataset.label, cls: 'peek', onClose: () => { ui.pie = ''; if (svg.isConnected) paintPie(svg); } });
+  s.el.addEventListener('click', (e) => { const act = e.target.closest('[data-act]'); if (act && act.dataset.act !== 'grp') s.close(); });   // changing the budget redraws the page, so this window goes first
 };
 document.addEventListener('change', (e) => { const el = e.target.closest && e.target.closest('select[data-bscope]'); if (el) { ui.bscope = el.value; render(); } });
 // switching By group / By category redraws only the pie block, not the whole screen (no flicker, the scroll position and open cards stay)
@@ -338,7 +347,7 @@ function budgetInner(db) {
       inner = `${b ? `<div class="bprog"><div class="track"><div class="fill ${ov ? 'over' : r >= 0.8 ? 'warn' : ''}"${wStyle(Math.min(100, r * 100))}></div></div>
           <small>${money(x.v)} of ${money(b)} · ${Math.round(r * 100)}% used · ${ov ? money(x.v - b) + ' over' : money(b - x.v) + ' left'}</small></div>` : '<p class="hint">No budget for this group yet.</p>'}
         ${catBudgetLines(db, ym, x.key)}
-        <ul class="catgroups">${subs.map(([id, v]) => `<li><span>${esc((cats.get(id) || { name: 'No category' }).name)} <small class="pct">${x.v ? Math.round(v / x.v * 100) : 0}%</small></span><b>${money(v)}</b></li>`).join('')}</ul>
+        <ul class="catlist">${subs.map(([id, v]) => `<li><span>${esc((cats.get(id) || { name: 'No category' }).name)} <small class="pct">${x.v ? Math.round(v / x.v * 100) : 0}%</small></span><b>${money(v)}</b></li>`).join('')}</ul>
         <div class="btnrow left">${button({ label: 'See entries', kind: 'ghost', size: 'sm', act: 'grp', attr: { 'data-g': x.key, 'data-k': 'expense' } })}
           ${button({ html: `${b ? 'Change budget' : 'Set a monthly budget'}`, kind: 'ghost', size: 'sm', act: 'budget', attr: { 'data-g': x.key } })}${b ? `${button({ label: 'Remove', kind: 'ghost', size: 'sm', act: 'budget-clear', attr: { 'data-g': x.key } })}` : ''}</div>`;
     } else {

@@ -1436,6 +1436,11 @@ html.kb .scrim { inset: auto; left: 0; right: 0; top: var(--vvt, 0px); height: v
 .bsrow .usual{white-space:nowrap}
 
 /* pick lists keep a fixed height: the search box and the currency chips stay where they are however many rows match */
+/* a window that leaves what is above it in view */
+.sheet.peek { max-height: 42vh; max-height: 42dvh; }
+
+.scrim:has(> .peek) { background: transparent; }
+
 .sheet.pickfix{height:min(88vh,var(--box-680));height:min(88dvh,var(--box-680))}
 
 .sheet.pickfix .sheet-body{display:flex;flex-direction:column;min-height:0;overflow:hidden}
@@ -2325,6 +2330,16 @@ body.simple .adv-only:not(.keep) { display: none !important; }
  .oh-down { color: var(--amber-dark); }
 
 .othmode .chip.on { background: var(--accent); color: var(--on-color); }
+
+.othmode { display: flex; gap: var(--sp-2); }
+
+.othmode .chip { flex: 1 1 0; justify-content: center; min-width: 0; padding-inline: var(--sp-1); }
+
+.othrow.eq select.oth-who, .othrow.eq .oth-who + .pkbtn { flex: 1 1 0; }
+
+.othshare { align-self: center; white-space: nowrap; }
+
+.othshare:empty { display: none; }
 
 .oth-err { color: var(--bad-fixed); }
 
