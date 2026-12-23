@@ -324,7 +324,6 @@ export function openEntry(opts = {}) {
       if (f.qtab === 'usual') { const isT = isTransportCat(db2.categories); names = rankRouteNames(db2, isT, freqNames(db2, 90, 14, f.kind), hourOf(f.date)).slice(0, 6).map((n) => ({ name: n })); }
       else if (f.qtab === 'recent') names = recentNames(m, 6);
       chips = names.map((x) => `${button({ html: `${esc(x.name)}${x.amount ? ` <small>${esc(fmt(x.amount, a ? a.cur : HOME, { force: !priv.on }).replace(/\.00$/, ''))}</small>` : ''}`, kind: 'chip', e: 'pick', attr: { 'data-v': x.name } })}`).join('');
-      hint = 'Tap one to fill in the name, amount, account and category.';
     }
     el.innerHTML = `<div class="qptabs" role="tablist" aria-label="Quick picks">${tabs.map(([v, l]) => `${button({ html: `${l}`, kind: 'plain', cls: `qtab ${f.qtab === v ? 'on' : ''}`, e: 'qtab', attr: { 'role': 'tab', 'aria-selected': f.qtab === v, 'data-v': v } })}`).join('')}</div>
       <div class="chips ${f.kind === 'transfer' ? 'qpone' : ''}">${chips || ''}</div><span class="qphint">${hint}</span>`;

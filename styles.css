@@ -1568,7 +1568,7 @@ textarea { resize: vertical; padding: var(--sp-4) var(--sp-5); line-height: 1.35
 #namefield { position: relative; }
 
 #namefield .sugg { position: absolute; left: 0; right: 0; top: 100%; z-index: var(--z-8); margin-top: var(--sp-0); box-shadow: var(--sh-pop); }
-.qp { display: grid; gap: var(--sp-2); margin: var(--sp-1) 0 var(--sp-3); align-content: start; }
+.qp { display: grid; gap: var(--sp-1); margin: 0 0 var(--sp-1); align-content: start; }
 
 .qp .chips { display: flex; flex-wrap: nowrap; overflow-x: auto; min-height: var(--h-36); scrollbar-width: none; }
 
@@ -2048,11 +2048,13 @@ img.rcpt[data-act] { cursor: zoom-in; }
 .segbox .segloan button:last-child { --kc: var(--k-lent); }
 .segbox .segloan button:not(.on) { color: var(--ink); background: var(--paper); }
 .segbox .segloan button.on { background: var(--kc); color: var(--k-ink); }
+.segbox .kindseg > button { min-height: var(--h-52); font-size: var(--fz-16); font-weight: 700; }
+
 .segbox .kindseg button.on { background: var(--kc); color: var(--k-ink); }
 
-.segbox .segloan button { border: var(--bw-2) solid var(--kc); border-radius: var(--r-ctl); flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-0); padding: var(--sp-2) var(--sp-1); min-height: var(--h-52); line-height: 1.2; }
+.segbox .segloan button { border: var(--bw-2) solid var(--kc); border-radius: var(--r-ctl); flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: var(--sp-0) var(--sp-1); min-height: var(--h-36); font-size: var(--fz-13); line-height: 1.15; }
 
-.segbox .segloan button small { display: block; font-weight: 500; font-size: var(--fz-12); }
+.segbox .segloan button small { display: block; font-weight: 500; font-size: var(--fz-11); }
 
 .segsub { margin: 0 0 var(--sp-3); display: flex; gap: var(--sp-3); flex-wrap: wrap; }
 
@@ -2689,11 +2691,11 @@ img.coin.coinimg { display: inline-block; width: 1.3em; height: 1.3em; border-ra
 .othrow .iconbtn { align-self: center; flex: none; }
 
 /* 15.2: group names are plain weight, never cut in the middle of a word, headers aligned on one line */
-.chips.grptiles { grid-template-columns: repeat(auto-fill, minmax(var(--box-92), 1fr)); gap: var(--sp-3) var(--sp-1); }
+.chips.grptiles { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; align-items: flex-start; gap: var(--sp-1); padding-block: var(--sp-1); }
 
 .grptiles .chip.cattile > span { font-weight: 400; font-size: var(--fz-12); line-height: 1.15; white-space: normal; overflow-wrap: normal; word-break: keep-all; hyphens: none; text-align: center; min-width: 0; }
 
-.grptiles .chip.cattile { font-size: var(--fz-11); min-width: 0; padding-inline: var(--sp-0); }
+.grptiles .chip.cattile { flex: 0 0 var(--box-92); font-size: var(--fz-11); min-width: 0; padding-inline: var(--sp-0); }
 
 .catgroup h3 { margin-bottom: var(--sp-3); border-bottom: var(--bw-2) solid var(--rule); padding-bottom: var(--sp-1); letter-spacing: .01em; font-weight: 500; gap: var(--sp-4); align-items: center; display: flex; font-size: var(--fz-16); }
 
