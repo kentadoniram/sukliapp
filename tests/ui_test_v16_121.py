@@ -25,8 +25,8 @@ with sync_playwright() as p:
     ok('period chooser has four options', pg.locator('.cfpick [data-v]').count()==4)
     for m in ['year','quarter']:
         mode(m); v=pg.evaluate("[...document.querySelectorAll('.cfstrip b')].map(e=>e.textContent.trim())")
-        ok(f'{m}: net income = income - expenses', len(v)==3 and abs((num(v[0])-num(v[1]))-num(v[2]))<1.01)
-        ok(f'{m}: trend and breakdowns shown', pg.locator('svg.chart').count()>=1 and 'Income Breakdown' in pg.inner_text('#view') and 'Expense Breakdown' in pg.inner_text('#view'))
+        ok(f'{m}: net income = income - expenses', len(v)==4 and abs((num(v[0])-num(v[1]))-num(v[2]))<1.01)
+        ok(f'{m}: trend and breakdowns shown', pg.locator('svg.chart').count()>=1 and 'Income by Source' in pg.inner_text('#view') and 'Spending by Group' in pg.inner_text('#view'))
     mode('year'); y=pg.evaluate("[...document.querySelectorAll('.cfstrip b')].map(e=>e.textContent.trim())")
     pg.click('[data-act=cf-step][data-d="-1"]'); pg.wait_for_timeout(400)
     ok('year arrows move the period', pg.inner_text('.cfnav b')=='2025')

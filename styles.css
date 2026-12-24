@@ -575,7 +575,7 @@ input:focus, select:focus, textarea:focus { outline: var(--bw-2) solid var(--lin
 
 .pierow summary::-webkit-details-marker { display: none; }
 
-.pierow .dot2, .pielegend .dot2, .pvhead .dot2 { width: var(--box-14); height: var(--box-14); border-radius: 50%; flex: none; }
+.pierow .dot2, .pielegend .dot2, .pvhead .dot2, .brl .dot2 { width: var(--box-14); height: var(--box-14); border-radius: 50%; flex: none; }
 
 .pierow .pl { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 
@@ -4872,3 +4872,28 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 .amyear table { width: 100%; border-collapse: collapse; font-size: var(--fz-13); margin-top: var(--sp-2); }
 .amyear th, .amyear td { padding: var(--sp-2) var(--sp-1); text-align: right; border-bottom: var(--bw) solid var(--rule); }
 .amyear th:first-child { text-align: left; }
+
+/* Cash Flow: headline tiles, the money bridge and the trend */
+.cfstrip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); margin: var(--sp-2) 0 0; }
+.cftile { display: grid; gap: var(--sp-1); align-content: start; text-align: left; min-width: 0; padding: var(--card-pad); background: var(--card-bg); border: var(--bw) solid var(--card-bd); border-radius: var(--r-l); box-shadow: var(--card-shadow); color: var(--ink); font: inherit; }
+.cftile > span { font-size: var(--fz-13); color: var(--ink2); }
+.cftile b { font-size: var(--fz-18); overflow-wrap: anywhere; }
+.cftile small { font-size: var(--fz-12); }
+.cfspark { width: 100%; height: var(--box-22); fill: none; stroke: var(--in); stroke-width: var(--bw-2); }
+.cfspark.out { stroke: var(--ink2); }
+.cfspark polyline { vector-effect: non-scaling-stroke; }
+.bridge { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-3); }
+.bridge li.end { border-top: var(--bw) solid var(--rule); padding-top: var(--sp-3); font-weight: 700; }
+.brrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-1) var(--sp-3); align-items: center; width: 100%; padding: 0; text-align: left; background: none; border: 0; color: inherit; font: inherit; }
+.brl { display: flex; align-items: center; gap: var(--sp-3); min-width: 0; }
+.brv { text-align: right; white-space: nowrap; }
+.brbar { grid-column: 1 / -1; width: 100%; height: var(--box-8); }
+.brbar .zero { stroke: var(--rule); vector-effect: non-scaling-stroke; }
+.brbar .trackr { fill: var(--tint); }
+.brd { text-align: right; }
+.cftrend .gridline { stroke: var(--rule); }
+.cftrend .inbar { fill: var(--in); }
+.cftrend .outbar, .legend i.k.bar { fill: var(--ink2); background: var(--ink2); opacity: .55; }
+.cftrend .run { fill: none; stroke: var(--line); stroke-width: var(--bw-2); stroke-linejoin: round; }
+.legend i.k.run { background: var(--line); }
+.hideearn { margin: var(--sp-3) 0; font-size: var(--fz-14); }

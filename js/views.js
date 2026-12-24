@@ -14,7 +14,8 @@ import { PIES, openPie } from './pieview.js';
 import { pace, totals, trend, baselineMonths } from './insights.js';
 import { tabIds, ui, hdr, backHdr, monthNav, strip, money, row, gbar, coll, trendChart, budgetOf, pieLabels, openGroupDetail } from './screens.js';
 import { openEntry, openCategoryForm } from './entry.js';
-import { cfMode, cfPicker, cfBody } from './cashperiod.js';
+import { cfMode, cfPicker, cfRange, cfBody } from './cashperiod.js';
+import { partsBetween } from './core.js';
 import { forecastNext, behaviorNotes, detectRecurring, nextLog, accuracy, safeToSpend, monthlySeries } from './finance.js';
 import { reminderBanner } from './accpage.js';
 import { alertPct, budgetAlerts, budgetStatus, classCard, isOver, raiseAdvice } from './budgetsetup.js';
@@ -144,30 +145,15 @@ function netChart(list, sel, click = true) {
 // Cash flow window
 // =====================================================================
 export function cashflow(db) {
-  const ym = ui.month;
-  const st = { income: 0, spent: 0 };
-  Object.assign(st, monthStat(db, ym));
-  const net = st.income - st.spent;
-  const dt = dayTotals(db, ym);
-  const moved = sum([...dt.values()].map((x) => x.tr));
-  const p = pace(db, ym);
-  const tr = trend(db, ym, 12);
-  const rate = st.income > 0 ? Math.round(net / st.income * 100) : null;
+  const ym = ui.month, range = cfRange(), am = accountMap(db), acc = new Map();
   // per account, in base currency
-  const acc = new Map(), am = accountMap(db);
-  for (const q of monthParts(db, ym)) { const x = acc.get(q.t.acct) || { i: 0, o: 0 }; if (q.kind === 'income') x.i += q.v; else x.o += q.v; acc.set(q.t.acct, x); }
+  for (const q of partsBetween(db, range.from, range.to)) { const x = acc.get(q.t.acct) || { i: 0, o: 0 }; if (q.kind === 'income') x.i += q.v; else x.o += q.v; acc.set(q.t.acct, x); }
   const accRows = [...acc.entries()].map(([id, x]) => ({ id, name: (am.get(id) || { name: '?' }).name, ...x })).sort((a, b) => (b.i + b.o) - (a.i + a.o));
-  if (cfMode() !== 'month') return `${monthNav('Cash Flow')}${cfPicker()}${cfBody(db)}`;   // quarter, year or custom range
-  return `${monthNav()}${cfPicker()}${strip({ income: st.income, spent: st.spent })}
-    <section><div class="facts four2">
-      <div><span>Kept</span><b>${rate === null ? '—' : rate + '%'}</b></div>
-      <div><span>Net per day</span><b>${R(net / (p.day || 1))}</b></div>
-      <div><span>Moved between accounts</span><b>${R(moved)}</b></div></div></section>
-    ${coll('c-net', 'Net Income by Month', `${netChart(tr, ym)}<p class="legend"><i class="k inc"></i>Kept <i class="k neg"></i>Overspent · tap a month</p>`)}
-    ${coll('c-in', 'Biggest Cash Inflows', groupRows(db, ym, 'income', 5))}
-    ${coll('c-out', 'Biggest Cash Outflows', groupRows(db, ym, 'expense', 5))}
-    ${coll('c-acc', 'By Account', accRows.length ? `<div class="rows plain">${accRows.map((r) => `${button({ html: `<span class="rmain"><strong>${esc(r.name)}</strong><small><span class="in">+${money(r.i)}</span> · <span class="neg">−${money(r.o)}</span></small></span>
-      <span class="ramt"><b class="${r.i - r.o < 0 ? 'neg' : 'in'}">${money(r.i - r.o)}</b></span>`, kind: 'plain', cls: 'row acctflow', act: 'acct-flow', attr: { 'data-id': r.id } })}`).join('')}</div><p class="hint">Entries in each account, valued in ${BASE}. Tap one to see them.</p>` : '<p class="empty">No entries this month.</p>')}`;
+  const month = cfMode() === 'month';
+  const history = month ? coll('c-net', 'Last 12 Months', `${netChart(trend(db, ym, 12), ym)}<p class="legend"><i class="k inc"></i>Kept <i class="k neg"></i>Overspent · tap a month</p>`) : '';
+  const accounts = coll('c-acc', 'By Account', accRows.length ? `<div class="rows plain">${accRows.map((r) => `${button({ html: `<span class="rmain"><strong>${esc(r.name)}</strong><small><span class="in">+${money(r.i)}</span> · <span class="neg">−${money(r.o)}</span></small></span>
+      <span class="ramt"><b class="${r.i - r.o < 0 ? 'neg' : 'in'}">${money(r.i - r.o)}</b></span>`, kind: 'plain', cls: 'row acctflow', act: 'acct-flow', attr: { 'data-id': r.id } })}`).join('')}</div><p class="hint">Entries in each account, valued in ${BASE}. Tap one to see them.</p>` : '<p class="empty">No entries in this period.</p>');
+  return `${month ? monthNav() : monthNav('Cash Flow')}${cfPicker()}${cfBody(db, { history, accounts })}`;
 }
 ACT['acct-flow'] = (el) => { ui.acct = el.dataset.id; ui.filter = 'all'; ui.q = ''; ui.limit = 120; location.hash = '#/ledger'; render(); };
 

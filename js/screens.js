@@ -71,7 +71,7 @@ import { rollingSummary, rollingAvg, dailySpend, dailyAverages, today as todaySt
 import './namemap.js';
 
 import { bgStyle, leftStyle, pcStyle, selStyle } from './dyn.js';
-export const ui = { month: thisMonth(), tag: '', q: '', filter: 'all', acct: '', from: '', to: '', cat: '', daysOff: new Set(), limit: 120, selecting: false, sel: new Set(), by: 'group', collapsed: (() => { try { return JSON.parse(localStorage.getItem('sukli-coll') || '{}'); } catch { return {}; } })() };
+export const ui = { month: thisMonth(), tag: '', q: '', filter: 'all', acct: '', from: '', to: '', cat: '', daysOff: new Set(), limit: 120, hideEarn: (() => { try { return localStorage.getItem('sukli-hideearn') === '1'; } catch { return false; } })(), selecting: false, sel: new Set(), by: 'group', collapsed: (() => { try { return JSON.parse(localStorage.getItem('sukli-coll') || '{}'); } catch { return {}; } })() };
 
 // collapsible section: tap the heading to fold it away (remembered on this device)
 export function coll(id, title, body, extra = '', lite = false) {   // lite: a plain collapsible heading inside a card, not a card of its own
@@ -758,7 +758,8 @@ function ledgerRows(db) {
   const q = ui.q.trim().toLowerCase();
   // interest and crypto earn that came to nothing (0, or too small to show) are not worth a row: they stay saved but are not listed
   const earnCat = new Set(db.categories.filter((c) => !c.deleted && c.group === 'Earn').map((c) => c.id));
-  let list = sortedTxs(db).filter((t) => !(t.kind === 'income' && (t.auto || t.invIncome || earnCat.has(t.cat)) && !/[1-9]/.test(fmt(t.amount, t.cur, { force: true }))));
+  const earned = (t) => t.kind === 'income' && !!(t.earnDay || t.auto || t.invIncome || earnCat.has(t.cat));
+  let list = sortedTxs(db).filter((t) => !(earned(t) && (ui.hideEarn || !/[1-9]/.test(fmt(t.amount, t.cur, { force: true })))));
   const ranged = !!(ui.from || ui.to);
   if (ranged) list = list.filter((t) => (!ui.from || t.date.slice(0, 10) >= ui.from) && (!ui.to || t.date.slice(0, 10) <= ui.to));
   if (ui.tag) list = list.filter((t) => hasTag(t, ui.tag));
@@ -894,6 +895,7 @@ export function ledger(db) {
       <select id="acctfilter" aria-label="Account filter"><option value="">All accounts</option>${db.accounts.filter((a) => !a.deleted).sort((a, b) => a.name.localeCompare(b.name)).map((a) => `<option value="${a.id}" ${ui.acct === a.id ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select>
       <label class="fcat"><select id="lf-cat" aria-label="Category filter">${catOptions(db)}</select></label>
       ${button({ label: 'Clear all', kind: 'ghost', size: 'sm', act: 'f-clear' })}</div>
+    <label class="check hideearn"><input type="checkbox" id="lf-earn" ${ui.hideEarn ? 'checked' : ''}> Hide interest and crypto earned</label>
     ${tagBar(db)}
     <p class="hint filterhint" id="filterhint">${filterHint()}</p>
     <div id="selbar-wrap">${selBar()}</div>
@@ -932,6 +934,8 @@ export function bindLedger() {
   if (q) q.oninput = () => { ui.q = q.value; ui.limit = 120; document.getElementById('ledger-list').innerHTML = ledgerRows(get()); };
   const a = document.getElementById('acctfilter');
   if (a) a.onchange = () => { ui.acct = a.value; document.getElementById('ledger-list').innerHTML = ledgerRows(get()); };
+  const h = document.getElementById('lf-earn');
+  if (h) h.onchange = () => { ui.hideEarn = h.checked; try { localStorage.setItem('sukli-hideearn', h.checked ? '1' : '0'); } catch { /* blocked */ } ui.limit = 120; ledgerRefresh(); };
   for (const [id, k] of [['lf-cat', 'cat']]) { const e = document.getElementById(id); if (e) e.onchange = () => { ui[k] = e.value; ui.limit = 120; ledgerRefresh(); }; }
 }
 

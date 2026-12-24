@@ -104,8 +104,8 @@ with sync_playwright() as p:
     pg.wait_for_timeout(300); ok('over-budget warning banner', pg.locator('.warnrow.over').count()>=1)
     pg.screenshot(path=S+'v4-budget-warn.png')
     # 5 cash flow
-    pg.goto('http://localhost:8123/index.html#/cashflow'); pg.wait_for_selector('.strip')
-    t=pg.inner_text('#view'); ok('cash flow window', all(w in t for w in ['Net Income by Month','By Account','Biggest Cash Outflows']))
+    pg.goto('http://localhost:8123/index.html#/cashflow'); pg.wait_for_selector('.cfstrip')
+    t=pg.inner_text('#view'); ok('cash flow window', all(w in t for w in ['Last 12 Months','By Account','Spending by Group']))
     pg.locator('[data-act=acct-flow]').first.click(); pg.wait_for_timeout(300); ok('account row opens entries', pg.evaluate("location.hash")=='#/ledger')
     # categories page: edit/add/delete
     pg.goto('http://localhost:8123/index.html#/categories?k=expense'); pg.wait_for_selector('[data-act=cat-new]')
