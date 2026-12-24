@@ -2,6 +2,7 @@
 import { itemSummary, itemCountText } from './itemsummary.js';
 import { addCfg, startKind, KIND_META, START_CHOICES } from './addset.js';
 import { sum } from './basics.js';
+import { PIES } from './pieview.js';
 import { button, textField, selectField, seg, areaSwitch, areaLabels, areaTitle, card as uiCard } from './components.js';
 import { catIcon } from './caticons.js';
 import { softDelete, appMode, reimbKeep, money } from './core.js';
@@ -560,17 +561,6 @@ export function pieLabels(shares, { cx = 70, cy = 70, r = 52, hw = 13, min = 0.0
   return L.map((l) => { const x = cx + l.side * colX, ex = cx + l.side * (r + hw + 8);
     return `<g class="pie-lab${hits[l.si] ? ' tap' : ''}" ${hits[l.si] || ''}>${hits[l.si] ? `<rect class="pie-hit" x="${(l.side > 0 ? x : x - 32).toFixed(1)}" y="${(l.y - 9).toFixed(1)}" width="32" height="18"/>` : ''}<polyline class="pie-lead" points="${l.a0[0].toFixed(1)},${l.a0[1].toFixed(1)} ${l.a1[0].toFixed(1)},${l.a1[1].toFixed(1)} ${(l.side > 0 ? Math.max(ex, l.a1[0]) : Math.min(ex, l.a1[0])).toFixed(1)},${l.y.toFixed(1)} ${x.toFixed(1)},${l.y.toFixed(1)}" fill="none"/><circle class="pie-dot" cx="${l.a0[0].toFixed(1)}" cy="${l.a0[1].toFixed(1)}" r="2"/><text class="slice-pct" x="${(x + l.side * 3).toFixed(1)}" y="${(l.y + 3.8).toFixed(1)}" text-anchor="${l.side > 0 ? 'start' : 'end'}">${l.sh < 0.01 ? '<1' : Math.round(l.sh * 100)}%</text></g>`; }).join('');
 }
-// the last pie drawn on Home, kept so "Enlarge" can draw the same slices bigger
-const BIG = {};
-ACT['pie-big'] = (el) => {
-  const g = BIG[el.dataset.v]; if (!g) return; const { title, slices, total, den, center, hit } = g, C = 2 * Math.PI * 52, pct = (v) => (den ? Math.round((v / den) * 100) : 0); let acc = 0;
-  const arcs = slices.map((x) => { const len = den ? (x.v / den) * C : 0, d = Math.max(0, len - 1.2), el = `<circle class="slice" ${hit(x)} data-tip="${esc(`${x.g}: ${money(x.v)} (${pct(x.v)}%)`)}" cx="70" cy="70" r="52" fill="none" stroke="${groupColor(x.other ? 'Others' : x.g)}" stroke-width="26" stroke-dasharray="${d.toFixed(2)} ${(C - d).toFixed(2)}" stroke-dashoffset="${(-acc).toFixed(2)}" transform="rotate(-90 70 70)"></circle>`; acc += len; return el; }).join('');
-  const labels = pieLabels(slices.map((x) => (den ? x.v / den : 0)), undefined, slices.map(hit));
-  const s = sheet(`<svg class="donut lg" viewBox="-46 -16 232 172" role="img" aria-label="${esc(title)}">${arcs}${labels}<text x="70" y="68" text-anchor="middle" class="dl">${esc(center[1])}</text><text x="70" y="86" text-anchor="middle" class="dv">${esc(center[0])}</text></svg>
-    <ul class="pielegend big">${slices.map((x) => `<li>${button({ kind: 'plain', ...(hit(x) ? { act: x.other ? 'went-mode' : 'grp', attr: x.other ? { 'data-v': 'bars' } : { 'data-g': x.g, 'data-k': 'expense' } } : {}), html: `<i class="dot2"${bgStyle(groupColor(x.other ? 'Others' : x.g))}></i><span class="pl">${esc(x.g)}</span><b class="pp">${pct(x.v)}%</b><small>${money(x.v)}</small>` })}</li>`).join('')}</ul>
-    <p class="hint tap">Tap a slice, a percentage or a name to see what is inside.</p><div class="btnrow">${button({ label: 'Close', kind: 'primary', attr: { 'data-x': true } })}</div>`, { title, wide: true });
-  s.el.querySelector('[data-x]').onclick = () => s.close();
-};
 // Where it went: bars or a pie with the share on its right (a device choice)
 const wentMode = () => { try { return localStorage.getItem('sukli-went') === 'pie' ? 'pie' : 'bars'; } catch { return 'bars'; } };
 // switching Bars/Pie replaces only this card, not the whole screen, so nothing else on Home flashes
@@ -581,16 +571,33 @@ ACT['went-mode'] = (el) => {
   window.dispatchEvent(new Event('sukli-render'));
 };
 const wentToggle = () => `<div class="segm" role="group" aria-label="Show as">${[['bars', 'Bars'], ['pie', 'Pie']].map(([v, l]) => `${button({ html: `${l}`, kind: 'plain', cls: `${wentMode() === v ? 'on' : ''}`, act: 'went-mode', pressed: wentMode() === v, attr: { 'data-v': v } })}`).join('')}</div>`;
-function wentPie(all, total) {
-  const top = all.slice(0, 7), rest = all.slice(7).reduce((a, [, v]) => a + v, 0), slices = top.map(([g, v]) => ({ g, v })); if (rest > 0) slices.push({ g: 'Everything else', v: rest, other: true });
+// what is inside one spending group this month: its categories, and the way to the entries
+function groupInside(g) {
+  const db = get(), cats = catMap(db), parts = monthParts(db, ui.month).filter((p) => p.kind === 'expense' && p.group === g);
+  const by = [...parts.reduce((m, p) => m.set(p.cat || 'none', (m.get(p.cat || 'none') || 0) + p.v), new Map()).entries()].sort((a, b) => b[1] - a[1]), tot = sum(by.map(([, v]) => v));
+  return `<ul class="calfacts">${by.map(([id, v]) => `<li><span>${esc((cats.get(id) || { name: 'No category' }).name)} <small class="muted">${tot ? Math.round((v / tot) * 100) : 0}%</small></span><b>${money(v)}</b></li>`).join('')}</ul>
+    <div class="btnrow left">${button({ label: `See the ${parts.length} ${parts.length === 1 ? 'entry' : 'entries'}`, kind: 'ghost', size: 'sm', act: 'grp', attr: { 'data-g': g, 'data-k': 'expense' } })}</div>`;
+}
+// the pie slices of a month's groups: the biggest ones, then one "Everything else" that lists what it holds
+function groupSlices(all, keep) {
+  const rest = all.slice(keep), v = sum(rest.map(([, x]) => x));
+  const slices = all.slice(0, keep).map(([g, x]) => ({ key: g, label: g, v: x, color: groupColor(g) }));
+  if (v > 0) slices.push({ key: '_other', label: 'Everything else', v, color: groupColor('Others'), rest });
+  return slices;
+}
+const sliceInside = (x) => (x.rest ? `<ul class="calfacts">${x.rest.map(([g, v]) => `<li>${button({ kind: 'plain', cls: 'rowbtn', act: 'grp', attr: { 'data-g': g, 'data-k': 'expense' }, html: `<span>${esc(g)}</span><b>${money(v)}</b>` })}</li>`).join('')}</ul>` : groupInside(x.key));
+// the small pie on a Home card: the whole drawing is one button that opens the enlarged view
+function smallPie(id, label, slices, den, track, center, tip) {
   const C = 2 * Math.PI * 52; let acc = 0;
-  const arcs = slices.map((x) => { const len = total ? (x.v / total) * C : 0, d = Math.max(0, len - 1.5);
-    const el = `<circle class="slice" data-act="${x.other ? 'went-mode' : 'grp'}" ${x.other ? 'data-v="bars"' : `data-g="${esc(x.g)}" data-k="expense"`} data-tip="${esc(`${x.g}: ${money(x.v)} (${total ? Math.round((x.v / total) * 100) : 0}%)`)}" cx="70" cy="70" r="52" fill="none" stroke="${groupColor(x.other ? 'Others' : x.g)}" stroke-width="26" stroke-dasharray="${d.toFixed(2)} ${(C - d).toFixed(2)}" stroke-dashoffset="${(-acc).toFixed(2)}" transform="rotate(-90 70 70)"></circle>`;
-    acc += len; return el; }).join('');
-  const hit = (x) => (x.other ? 'data-act="went-mode" data-v="bars"' : `data-act="grp" data-g="${esc(x.g)}" data-k="expense"`), labels = pieLabels(slices.map((x) => (total ? x.v / total : 0)), undefined, slices.map(hit));
-  BIG.went = { title: 'Where It Went', slices, total, den: total, center: ['Spent', compact(total, '')], hit };
-  return `<div class="wentpie"><svg class="donut sm" viewBox="-46 -16 232 172" role="img" aria-label="Where the money went">${arcs}${labels}<text x="70" y="68" text-anchor="middle" class="dl">Spent</text><text x="70" y="86" text-anchor="middle" class="dv">${esc(compact(total, ''))}</text></svg>
-    <ul class="pielegend">${slices.map((x) => `<li>${button({ kind: 'plain', act: x.other ? 'went-mode' : 'grp', attr: x.other ? { 'data-v': 'bars' } : { 'data-g': x.g, 'data-k': 'expense' }, html: `<i class="dot2"${bgStyle(groupColor(x.other ? 'Others' : x.g))}></i><span class="pl">${esc(x.g)}</span><b class="pp">${total ? Math.round((x.v / total) * 100) : 0}%</b><small>${money(x.v)}</small>` })}</li>`).join('')}</ul></div><div class="btnrow left">${button({ label: 'Enlarge the pie', kind: 'ghost', size: 'sm', act: 'pie-big', attr: { 'data-v': 'went' } })}</div><p class="hint tap">Tap a slice, a percentage or a name for the detail.</p>`;
+  const arcs = slices.map((x) => { const len = den ? (x.v / den) * C : 0, d = Math.max(0, len - 1.5);
+    const el = `<circle class="slice" data-tip="${esc(`${x.label}: ${money(x.v)} (${tip(x.v)})`)}" cx="70" cy="70" r="52" fill="none" stroke="${x.color}" stroke-width="26" stroke-dasharray="${d.toFixed(2)} ${(C - d).toFixed(2)}" stroke-dashoffset="${(-acc).toFixed(2)}" transform="rotate(-90 70 70)"></circle>`; acc += len; return el; }).join('');
+  return `<svg class="donut sm" viewBox="-46 -16 232 172" role="button" tabindex="0" data-act="pie-open" data-v="${id}" aria-label="${esc(label)}">${track ? track(acc, C) : ''}${arcs}${pieLabels(slices.map((x) => (den ? x.v / den : 0)))}${center}</svg>`;
+}
+function wentPie(all, total) {
+  const slices = groupSlices(all, 7), pct = (v) => (total ? Math.round((v / total) * 100) : 0);
+  PIES.went = () => ({ title: 'Where It Went', slices, den: total, base: total, center: [compact(total, ''), 'Spent'], of: 'of everything spent', detail: sliceInside });
+  return `<div class="wentpie">${smallPie('went', 'Where the money went. Enlarge the pie', slices, total, null, `<text x="70" y="68" text-anchor="middle" class="dl">Spent</text><text x="70" y="86" text-anchor="middle" class="dv">${esc(compact(total, ''))}</text>`, (v) => `${pct(v)}%`)}
+    <ul class="pielegend">${slices.map((x) => `<li>${button({ kind: 'plain', act: 'pie-open', attr: { 'data-v': 'went', 'data-k': x.key }, html: `<i class="dot2"${bgStyle(x.color)}></i><span class="pl">${esc(x.label)}</span><b class="pp">${pct(x.v)}%</b><small>${money(x.v)}</small>` })}</li>`).join('')}</ul></div><p class="hint tap">Tap the pie to enlarge it and see each part.</p>`;
 }
 
 const esc0 = (t) => String(t);
@@ -1488,19 +1495,16 @@ export function projIncome(db, ym) {
 function projPie(db) {
   const ym = ui.month, out = totals(db, ym), pi = projIncome(db, ym), inc = pi.v, spent = out.total;
   if (!(inc > 0)) return coll('h-proj', 'Spending vs Expected Income', `<p class="empty">No income yet.</p>${button({ label: 'Set my expected monthly income', kind: 'ghost', act: 'proj-set' })}`);
-  const all = [...out.by.entries()].sort((a, b) => b[1] - a[1]), top = all.slice(0, 6), rest = all.slice(6).reduce((a, [, v]) => a + v, 0);
-  const slices = top.map(([g, v]) => ({ g, v })); if (rest > 0) slices.push({ g: 'Everything else', v: rest, other: true });
-  const left = inc - spent, over = left < 0, den = Math.max(inc, spent), C = 2 * Math.PI * 52; let acc = 0;
-  const arcs = slices.map((x) => { const len = (x.v / den) * C, d = Math.max(0, len - 1.2);
-    const el = `<circle class="slice" ${x.other ? '' : `data-act="grp" data-g="${esc(x.g)}" data-k="expense"`} data-tip="${esc(`${x.g}: ${money(x.v)} (${Math.round((x.v / inc) * 100)}% of expected income)`)}" cx="70" cy="70" r="52" fill="none" stroke="${groupColor(x.other ? 'Others' : x.g)}" stroke-width="26" stroke-dasharray="${d.toFixed(2)} ${(C - d).toFixed(2)}" stroke-dashoffset="${(-acc).toFixed(2)}" transform="rotate(-90 70 70)"></circle>`; acc += len; return el; }).join('');
-  const hit = (x) => (x.other ? '' : `data-act="grp" data-g="${esc(x.g)}" data-k="expense"`), labels = pieLabels(slices.map((x) => x.v / den), undefined, slices.map(hit));
-  BIG.proj = { title: 'Spending vs Expected Income', slices, total: spent, den, center: [`${Math.round((spent / inc) * 100)}%`, 'of income'], hit };
-  const track = over ? '' : `<circle cx="70" cy="70" r="52" fill="none" stroke="var(--rule)" stroke-width="26" stroke-dasharray="${Math.max(0, (left / den) * C - 1.2).toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-acc).toFixed(2)}" transform="rotate(-90 70 70)"></circle>`;
+  const slices = groupSlices([...out.by.entries()].sort((a, b) => b[1] - a[1]), 6);
+  const left = inc - spent, over = left < 0, den = Math.max(inc, spent);
+  const whole = over || !(left > 0) ? slices : [...slices, { key: '_left', label: 'Left', v: left, color: 'var(--rule)', free: true }];
+  PIES.proj = () => ({ title: 'Spending vs Expected Income', slices: whole, den, base: inc, center: [`${Math.round((spent / inc) * 100)}%`, 'of income'], of: 'of expected income',
+    detail: (x) => (x.free ? `<p class="hint">Of the ${money(inc)} you expect this month, ${money(spent)} is spent, so this much is still free.</p>` : sliceInside(x)) });
+  const track = over ? null : (acc, C) => `<circle cx="70" cy="70" r="52" fill="none" stroke="var(--rule)" stroke-width="26" stroke-dasharray="${Math.max(0, (left / den) * C - 1.2).toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-acc).toFixed(2)}" transform="rotate(-90 70 70)"></circle>`;
   const pct = Math.round((spent / inc) * 100);
-  return coll('h-proj', 'Spending vs Expected Income', `<div class="wentpie"><svg class="donut sm" viewBox="-46 -16 232 172" role="img" aria-label="${pct}% of expected income spent">${track}${arcs}${labels}<text x="70" y="68" text-anchor="middle" class="dv">${pct}%</text><text x="70" y="85" text-anchor="middle" class="dl">${over ? 'over income' : 'spent'}</text></svg>
+  return coll('h-proj', 'Spending vs Expected Income', `<div class="wentpie">${smallPie('proj', `${pct}% of expected income spent. Enlarge the pie`, slices, den, track, `<text x="70" y="68" text-anchor="middle" class="dv">${pct}%</text><text x="70" y="85" text-anchor="middle" class="dl">${over ? 'over income' : 'spent'}</text>`, (v) => `${Math.round((v / inc) * 100)}% of expected income`)}
     <ul class="pielegend"><li><div class="pj"><span>Expected income</span><b>${money(inc)}</b></div></li><li><div class="pj"><span>Came in so far</span><b>${money(pi.got)}</b></div></li><li><div class="pj"><span>Spent</span><b>${money(spent)}</b></div></li><li><div class="pj ${over ? 'bad' : ''}"><span>${over ? 'Over by' : 'Left'}</span><b>${money(Math.abs(left))}</b></div></li></ul></div>
-    <div class="btnrow left">${button({ label: 'Enlarge the pie', kind: 'ghost', size: 'sm', act: 'pie-big', attr: { 'data-v': 'proj' } })}</div>
-    <p class="hint">${pi.own ? 'Using the income you set.' : pi.typ ? `Expected income is your usual month (middle of your last ${Math.min(3, [1, 2, 3, 4, 5, 6].filter((i) => totals(db, shiftMonth(ym, -i), 'income').total > 0).length)} months with income)${pi.got > pi.typ ? ', raised to what already came in' : ''}.` : 'No earlier months to go on, so this is what came in so far.'} Tap a slice for what is in it. ${button({ label: 'Set my own', kind: 'link', act: 'proj-set' })}</p>`);
+    <p class="hint">${pi.own ? 'Using the income you set.' : pi.typ ? `Expected income is your usual month (middle of your last ${Math.min(3, [1, 2, 3, 4, 5, 6].filter((i) => totals(db, shiftMonth(ym, -i), 'income').total > 0).length)} months with income)${pi.got > pi.typ ? ', raised to what already came in' : ''}.` : 'No earlier months to go on, so this is what came in so far.'} Tap the pie to enlarge it. ${button({ label: 'Set my own', kind: 'link', act: 'proj-set' })}</p>`);
 }
 ACT['proj-set'] = async () => {
   const cur = (get().settings || {}).projIncome || '';

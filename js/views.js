@@ -10,8 +10,9 @@ import {
   get, commit, stamp, fmt, compact, BASE, HOME, monthParts, dayTotals, daysInMonth, shiftMonth, thisMonth, monthLabel, dayLabel, nowStamp,
   reviewCount, catMap, accountMap, groupColor, groupLetter, sortedTxs,
 } from './core.js';
+import { PIES, openPie } from './pieview.js';
 import { pace, totals, trend, baselineMonths } from './insights.js';
-import { tabIds, ui, hdr, backHdr, monthNav, strip, money, row, gbar, coll, trendChart, budgetOf, pieLabels } from './screens.js';
+import { tabIds, ui, hdr, backHdr, monthNav, strip, money, row, gbar, coll, trendChart, budgetOf, pieLabels, openGroupDetail } from './screens.js';
 import { openEntry, openCategoryForm } from './entry.js';
 import { cfMode, cfPicker, cfBody } from './cashperiod.js';
 import { forecastNext, behaviorNotes, detectRecurring, nextLog, accuracy, safeToSpend, monthlySeries } from './finance.js';
@@ -244,25 +245,10 @@ ACT['nf-budget'] = (el) => {
   if (location.hash === '#/budget') render(); else location.hash = '#/budget';
   setTimeout(() => { const d = ui.pie && document.querySelector(`details.pierow[data-k="${CSS.escape(ui.pie)}"]`); if (d) { d.open = true; d.scrollIntoView({ block: 'center', behavior: 'smooth' }); } }, 300);
 };
-/* draw the chosen slice (or none) on the budget pie */
-function paintPie(svg) {
-  const sl = [...svg.querySelectorAll('.slice[data-k]')], sel = sl.find((c) => c.dataset.k === ui.pie);
-  sl.forEach((c) => { c.classList.toggle('sel', c === sel); c.classList.toggle('dim', !!sel && c !== sel); c.setAttribute('stroke-width', c === sel ? 34 : 28); });
-  const tx = svg.querySelectorAll('text.dl, text.dv');
-  if (tx.length === 3) { tx[0].textContent = sel ? sel.dataset.label : svg.dataset.l0; tx[1].textContent = sel ? sel.dataset.val : svg.dataset.v0; tx[2].textContent = sel ? sel.dataset.pct + '% of outflow' : svg.dataset.m0; }
-  return sel;
-}
-/* a slice (or warning) opens a short window at the bottom: the pie stays where it is, with the slice marked */
+/* a warning opens the enlarged pie with its group already chosen */
 ACT.slice = (el) => {
-  ui.pie = el.dataset.k;
-  const svg = document.querySelector('svg.donut:not(.sm)');
-  if (!svg) { render(); return; }
-  const sel = paintPie(svg), row = document.querySelector(`details.pierow[data-k="${CSS.escape(ui.pie)}"]`);
-  if (!sel || !row) return;
-  const box = svg.getBoundingClientRect();
-  if (box.top < 0 || box.bottom > innerHeight * 0.55) window.scrollBy(0, box.top - 60);   // only when the window would cover the pie (or a warning far above it was tapped)
-  const s = sheet(`<p class="hint">${esc(sel.dataset.val)} · ${esc(sel.dataset.pct)}% of outflow</p>${row.querySelector('.pbody').innerHTML}`, { title: sel.dataset.label, cls: 'peek', onClose: () => { ui.pie = ''; if (svg.isConnected) paintPie(svg); } });
-  s.el.addEventListener('click', (e) => { const act = e.target.closest('[data-act]'); if (act && act.dataset.act !== 'grp') s.close(); });   // changing the budget redraws the page, so this window goes first
+  const k = el.dataset.k, view = PIES.budget && PIES.budget();
+  if (view && view.slices.some((x) => x.key === k)) openPie(view, k); else openGroupDetail(k, 'expense', ui.month);
 };
 document.addEventListener('change', (e) => { const el = e.target.closest && e.target.closest('select[data-bscope]'); if (el) { ui.bscope = el.value; render(); } });
 // switching By group / By category redraws only the pie block, not the whole screen (no flicker, the scroll position and open cards stay)
@@ -320,16 +306,28 @@ function budgetInner(db) {
     slices = [...out.by.entries()].sort((a, b) => b[1] - a[1]).map(([g, v]) => ({ key: g, label: g, v, color: g }));
   }
   const sel = slices.find((x) => x.key === ui.pie);
+  // what the enlarged pie shows (worked out now, while the "Spending from" choice applies)
+  const parts = monthParts(db, ym).filter((q) => q.kind === 'expense');
+  const catName = (id) => (cats.get(id) || { name: 'No category' }).name;
+  const rest = by === 'category' ? [...parts.reduce((m, q) => m.set(q.cat || 'none', (m.get(q.cat || 'none') || 0) + q.v), new Map()).entries()].sort((a, b) => b[1] - a[1]).slice(9) : [];
+  const inside = (x) => {
+    if (by === 'group') { const body = document.querySelector(`details.pierow[data-k="${CSS.escape(x.key)}"] .pbody`); return body ? body.innerHTML : ''; }
+    if (x.key === '_other') return `<ul class="calfacts">${rest.map(([id, v]) => `<li><span>${esc(catName(id))}</span><b>${money(v)}</b></li>`).join('')}</ul>`;
+    const mine = parts.filter((q) => (q.cat || 'none') === x.key).sort((a, b) => b.v - a.v), shown = mine.slice(0, 8);
+    return `<ul class="calfacts">${shown.map((q) => `<li><span>${esc(q.t.name || catName(x.key))} <small class="muted">${esc(q.t.date.slice(5, 10))}</small></span><b>${money(q.v)}</b></li>`).join('')}</ul><p class="hint">${mine.length > shown.length ? `The ${shown.length} biggest of ${mine.length} entries.` : `${mine.length} ${mine.length === 1 ? 'entry' : 'entries'}.`}</p>`;
+  };
+  const view = { title: 'Spending Split', den: total, base: total, center: [compact(total, ''), 'Cash outflow'], of: 'of outflow', detail: inside, slices: slices.map((x) => ({ key: x.key, label: x.label, v: x.v, color: groupColor(x.color) })) };
+  PIES.budget = () => view;
   const C = 2 * Math.PI * 64;
   let acc = 0;
   const arcs = slices.map((x) => {
     const len = total ? x.v / total * C : 0, d = Math.max(0, len - 1.6);
-    const el = `<circle data-tip="${esc(`${x.label}: ${money(x.v)} (${total ? Math.round(x.v / total * 100) : 0}%)`)}" class="slice ${sel ? (sel === x ? 'sel' : 'dim') : ''}" cx="90" cy="90" r="64" fill="none" stroke="${groupColor(x.color)}" stroke-width="${sel === x ? 34 : 28}" stroke-dasharray="${d} ${C - d}" stroke-dashoffset="${-acc}" transform="rotate(-90 90 90)" data-act="slice" data-k="${esc(x.key)}" data-label="${esc(x.label)}" data-val="${esc(money(x.v))}" data-pct="${total ? Math.round(x.v / total * 100) : 0}" role="button" tabindex="0" aria-label="${esc(x.label)} ${total ? Math.round(x.v / total * 100) : 0}%"><title>${esc(x.label)}: ${money(x.v)}</title></circle>`;
+    const el = `<circle data-tip="${esc(`${x.label}: ${money(x.v)} (${total ? Math.round(x.v / total * 100) : 0}%)`)}" class="slice ${sel ? (sel === x ? 'sel' : 'dim') : ''}" cx="90" cy="90" r="64" fill="none" stroke="${groupColor(x.color)}" stroke-width="${sel === x ? 34 : 28}" stroke-dasharray="${d} ${C - d}" stroke-dashoffset="${-acc}" transform="rotate(-90 90 90)" data-k="${esc(x.key)}"></circle>`;
     acc += len; return el;
   }).join('');
   const pcts = total ? pieLabels(slices.map((x) => x.v / total), { cx: 90, cy: 90, r: 64, hw: 17 }) : '';
   const donut = total
-    ? `<svg class="donut" viewBox="-30 -10 240 200" role="img" aria-label="Spending split" data-l0="Cash outflow" data-v0="${esc(money(total))}" data-m0="${esc(monthLabel(ym).split(' ')[0])}">${arcs}${pcts}
+    ? `<svg class="donut" viewBox="-30 -10 240 200" role="button" tabindex="0" data-act="pie-open" data-v="budget" aria-label="Spending split. Enlarge the pie">${arcs}${pcts}
         <text x="90" y="84" text-anchor="middle" class="dl">${esc(sel ? sel.label : 'Cash outflow')}</text>
         <text x="90" y="104" text-anchor="middle" class="dv">${sel ? money(sel.v) : money(total)}</text>
         <text x="90" y="121" text-anchor="middle" class="dl">${sel ? Math.round(sel.v / total * 100) + '% of outflow' : monthLabel(ym).split(' ')[0]}</text></svg>`
@@ -362,7 +360,7 @@ function budgetInner(db) {
     ${needsCard(db, ym) ? coll('b-needs', 'Daily Needs Outlook', needsCard(db, ym)) : ''}
     ${coll('b-class', 'Needs, Wants and Luxury', classCard(db, ym) || '<p class="hint">Nothing spent in this month yet.</p>')}
     <div id="bpie"><section class="seg-wrap"><div class="segm" role="group" aria-label="Split by">${[['group', 'By group'], ['category', 'By category']].map(([v, l]) => `${button({ html: `${l}`, kind: 'plain', cls: `${by === v ? 'on' : ''}`, act: 'pieby', pressed: by === v, attr: { 'data-v': v } })}`).join('')}</div>
-      ${donut}${total ? '<p class="hint center">Tap a slice or a row for the detail.</p>' : ''}</section>
+      ${donut}${total ? '<p class="hint center">Tap the pie to enlarge it, or a row for the detail.</p>' : ''}</section>
     <section>${slices.map(rowFor).join('')}</section></div>`;
 }
 

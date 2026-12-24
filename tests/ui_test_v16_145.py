@@ -1,4 +1,4 @@
-"""v16.145: Budget pie slices open a short window without jumping the page; the Split Equally rows are filled and show each share."""
+"""v16.145: The Budget pie details (see v16.148 for the enlarged view); the Split Equally rows are filled and show each share."""
 import sys
 from playwright.sync_api import sync_playwright
 CSV = sys.argv[1] if len(sys.argv) > 1 else '/home/claude/Transactions.csv'
@@ -16,20 +16,11 @@ with sync_playwright() as p:
     pg.evaluate("(async()=>{const c=await import('/js/core.js'),t=new Date().toISOString().slice(0,7);c.commit(d=>{const old=d.txs.filter(x=>x.date.startsWith('2025-06'));for(const x of old)d.txs.push({...x,id:c.uid(),date:t+x.date.slice(7)})})})()")
     pg.goto('http://localhost:8123/#/budget'); pg.wait_for_selector('svg.donut .slice'); pg.wait_for_timeout(5000)
     pg.evaluate("document.querySelector('svg.donut:not(.sm)').scrollIntoView({block:'start'}); window.scrollBy(0,-70)"); pg.wait_for_timeout(400)
-    y0 = pg.evaluate("scrollY")
-    pg.evaluate("document.querySelector('svg.donut .slice[data-k]').dispatchEvent(new MouseEvent('click',{bubbles:true}))"); pg.wait_for_selector('.sheet.peek'); pg.wait_for_timeout(600)
-    check('the page does not move', abs(pg.evaluate("scrollY") - y0) < 2)
-    r = pg.evaluate("[document.querySelector('svg.donut:not(.sm)').getBoundingClientRect().bottom, document.querySelector('.sheet.peek').getBoundingClientRect().top]")
-    check(f'the window sits below the pie {r}', r[0] <= r[1] + 30)
-    check('the category list is laid out (name left, amount right)', pg.evaluate("[...document.querySelectorAll('.sheet.peek .catlist li')].every(l=>l.querySelector('b').getBoundingClientRect().left - l.querySelector('span').getBoundingClientRect().right > 8)"))
-    check('the slice stays marked', pg.locator('svg.donut .slice.sel').count() == 1)
+    pg.evaluate("document.querySelector('svg.donut .slice[data-k]').dispatchEvent(new MouseEvent('click',{bubbles:true}))"); pg.wait_for_selector('.sheet.pieview'); pg.wait_for_timeout(600)
+    pg.locator('.sheet.pieview .slice').first.dispatch_event('click'); pg.wait_for_timeout(400)
+    check('the category list is laid out (name left, amount right)', pg.evaluate("[...document.querySelectorAll('.sheet.pieview .catlist li')].length>0&&[...document.querySelectorAll('.sheet.pieview .catlist li')].every(l=>l.querySelector('b').getBoundingClientRect().left - l.querySelector('span').getBoundingClientRect().right > 8)"))
     check('no row was opened behind it', pg.locator('#bpie details.pierow[open]').count() == 0)
-    pg.screenshot(path='/tmp/pp/b1.png')
-    pg.click('.sheet.peek [data-close]'); pg.wait_for_timeout(500)
-    check('closing clears the mark', pg.locator('svg.donut .slice.sel').count() == 0 and pg.locator('.sheet.peek').count() == 0)
-    pg.evaluate("document.querySelector('svg.donut .slice[data-k]').dispatchEvent(new MouseEvent('click',{bubbles:true}))"); pg.wait_for_selector('.sheet.peek'); pg.wait_for_timeout(500)
-    pg.click('.sheet.peek [data-act=budget]'); pg.wait_for_timeout(900)
-    check('set a budget still opens its dialog', pg.locator('.sheet input[type=number]').count() == 1 and pg.locator('.sheet.peek').count() == 0)
+    pg.click('.sheet.pieview [data-close]'); pg.wait_for_timeout(500)
     check('no page errors %s' % errs, not errs)
     b.close()
 print(ok, 'passed', fail, 'failed'); sys.exit(1 if fail else 0)

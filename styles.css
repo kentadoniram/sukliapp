@@ -575,7 +575,7 @@ input:focus, select:focus, textarea:focus { outline: var(--bw-2) solid var(--lin
 
 .pierow summary::-webkit-details-marker { display: none; }
 
-.pierow .dot2, .pielegend .dot2 { width: var(--box-14); height: var(--box-14); border-radius: 50%; flex: none; }
+.pierow .dot2, .pielegend .dot2, .pvhead .dot2 { width: var(--box-14); height: var(--box-14); border-radius: 50%; flex: none; }
 
 .pierow .pl { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 
@@ -1045,8 +1045,6 @@ html.kb .scrim { inset: auto; left: 0; right: 0; top: var(--vvt, 0px); height: v
 
 .defer { min-height: 0; }
 
- .donut.sm .slice { cursor: pointer; }
-
  .donut.sm .dl { font-size: var(--fz-10); fill: var(--ink2); }
 
  .donut.sm .dv { font-size: var(--fz-16); font-weight: 700; fill: var(--ink); }
@@ -1242,7 +1240,21 @@ html.kb .scrim { inset: auto; left: 0; right: 0; top: var(--vvt, 0px); height: v
 
 .pie-hit { fill: transparent; pointer-events: all; }
 .pie-lab.tap { cursor: pointer; }
-.donut.lg { width: 100%; height: auto; aspect-ratio: 232 / 172; margin: var(--sp-2) auto var(--sp-4); }
+.donut.lg { width: 100%; height: auto; aspect-ratio: 232 / 172; max-height: 40vh; max-height: 40dvh; margin: 0 auto; }
+.donut.lg .slice { transition: opacity var(--t-base), stroke-width var(--t-base); }
+.donut[data-act] { cursor: pointer; }
+.sheet.pieview { height: 92vh; height: 92dvh; }
+.pvbox { flex: 1; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); }
+.pvside { overflow: auto; min-height: 0; border-top: var(--bw) solid var(--rule); }
+.pvhead { display: flex; align-items: center; gap: var(--sp-3); margin: var(--sp-4) 0 0; }
+.pvsum { margin: 0 0 var(--sp-3); }
+.pvdetail .catlist { margin-left: 0; }
+@media (min-width: 720px), (orientation: landscape) and (max-height: 560px) {
+  .sheet.wide.pieview { max-width: calc(var(--box-680) + var(--box-260)); }
+  .pvbox { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: var(--sp-6); }
+  .donut.lg { height: 100%; max-height: 100%; }
+  .pvside { border-top: 0; border-left: var(--bw) solid var(--rule); padding-left: var(--sp-5); }
+}
 .donut.lg .slice-pct { font-size: var(--fz-13); }
 .pielegend.big button { min-height: var(--box-44); font-size: var(--fz-14); }
 .pielegend.big .pp { font-size: var(--fz-14); }
@@ -1437,13 +1449,13 @@ html.kb .scrim { inset: auto; left: 0; right: 0; top: var(--vvt, 0px); height: v
 
 /* pick lists keep a fixed height: the search box and the currency chips stay where they are however many rows match */
 /* a window that leaves what is above it in view */
-.sheet.peek { max-height: 42vh; max-height: 42dvh; }
 
-.scrim:has(> .peek) { background: transparent; }
+
+
 
 .sheet.pickfix{height:min(88vh,var(--box-680));height:min(88dvh,var(--box-680))}
 
-.sheet.pickfix .sheet-body{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.sheet.pickfix .sheet-body,.sheet.pieview .sheet-body{display:flex;flex-direction:column;min-height:0;overflow:hidden}
 
 .pickfix .search,.pickfix .curfilter,.pickfix .pickfilters,.pickfix .pk-add,.pickfix .pk-addq{flex:none}
 

@@ -1,4 +1,4 @@
-# v16.139: no endless type switching when typing BDO; chevron help on touch; enlarged tappable pie
+# v16.139: no endless type switching when typing BDO; chevron help on touch; tap the pie to enlarge it
 import time
 from playwright.sync_api import sync_playwright
 res=[]
@@ -28,11 +28,12 @@ with sync_playwright() as p:
     pg.keyboard.press('Escape'); pg.evaluate("document.querySelectorAll('.sheet [data-no],.sheet .x').forEach(e=>e.click())")
     pg.evaluate("(async()=>{const c=await import('/js/core.js');c.commit(d=>{const k=Object.keys(d).find(x=>Array.isArray(d[x])&&d[x].length>1000);d[k].filter(t=>String(t.date).startsWith('2025-06')).forEach((t,i)=>d[k].push({...t,id:'z'+i,date:'2026-12-'+String(t.date).slice(8)}))})})()"); pg.wait_for_timeout(1200)
     pg.evaluate("(()=>{const h=document.querySelector('.collhead[data-id=\"h-out\"]');if(h)h.click()})()"); pg.wait_for_timeout(1200)
-    ok('Home pie percentages are tappable', pg.locator('.wentpie .pie-lab.tap').count()>=3)
-    pg.locator('[data-act=pie-big]').first.scroll_into_view_if_needed(); pg.locator('[data-act=pie-big]').first.tap(); pg.wait_for_timeout(600)
-    ok('Enlarge opens a bigger pie', pg.locator('.sheet .donut.lg').count()==1)
+    ok('Home pie is one tappable drawing', pg.locator('svg.donut[data-v=went] .pie-lab').count()>=3)
+    pg.evaluate("document.querySelectorAll('.collbody[hidden]').forEach(e=>e.hidden=false)"); pg.wait_for_timeout(400)
+    pg.locator('svg.donut[data-v=went]').scroll_into_view_if_needed(); pg.locator('svg.donut[data-v=went]').tap(); pg.wait_for_timeout(600)
+    ok('tapping the pie opens a bigger one', pg.locator('.sheet .donut.lg').count()==1)
     ok('legend rows are at least 44px tall', pg.evaluate("[...document.querySelectorAll('.sheet .pielegend.big button')].every(b=>b.getBoundingClientRect().height>=43)"))
     pg.locator('.sheet .pie-lab.tap').first.dispatch_event('click'); pg.wait_for_timeout(600)
-    ok('tapping a percentage opens that group', pg.locator('.sheet').count()==2)
+    ok('tapping a percentage shows that group beside the pie', pg.locator('.sheet').count()==1 and pg.locator('.sheet .pvhead').count()==1)
     ok('no page errors', not errs); print(errs[:2])
 print(sum(res),'/',len(res)); raise SystemExit(0 if all(res) else 1)

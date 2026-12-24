@@ -9,6 +9,7 @@ import { inMarketTab, marketBar } from './market.js';
 import { isCoin, coinIcon, flagOf, assetIcon } from './curpicker.js';
 import { enhanceSelect, pickAll, pickerList } from './picker.js';
 import { tipBtn } from './interest.js';
+import { openPie } from './pieview.js';
 import { DETAIL, selectBtn, rowBtn } from './investdetail.js';
 import { oddsBlock } from './probview.js';
 import { addDays } from './rolling.js';
@@ -16,7 +17,7 @@ import { INV_RANGES } from './config.js';
 import { priceDay, platformDay, zoneFor, zoneLabel } from './timezone.js';
 import { groupColor, compact, qtyText, WALLETS, WALLET_INFO, walletOf, accLabel, get, commit, uid, stamp, balances, homeFx, fmt, HOME, CUR, CRYPTO, curName, rateFor, nowStamp, today, findOrAddCategory, factorFor, allCurrencies, ensureCurrency } from './core.js';
 import { ACT, sheet, ic, esc, toast, promptDialog, confirmDialog } from './ui.js';
-import { hdr, backHdr, coll, pieLabels, ui, investCard, t1seg } from './screens.js';
+import { hdr, backHdr, coll, ui, investCard, t1seg } from './screens.js';
 import { openAccountDetail, openAccount } from './accpage.js';
 import { tradeBook } from './tradecalc.js';
 import { pendingReview } from './tradereview.js';
@@ -264,27 +265,17 @@ function distribution(db, mode) {
   const out = [...groups.values()].sort((x, y) => y.v - x.v); out.neg = negSum; return out;
 }
 ACT['inv-pie'] = () => {
-  const db = get(); setInvCur(db); let mode = gmode(), sel = '';
-  const s = sheet('<div id="ivp"></div>', { title: 'Where Your Money Is', wide: true });
-  const draw = () => {
-    const all = distribution(db, mode), total = all.reduce((t, x) => t + x.v, 0), box = s.el.querySelector('#ivp');
-    const top = all.slice(0, 8), rest = all.slice(8), slices = top.map((x, i) => ({ ...x, c: mode === 'platform' ? platColor(x.name) : PIE_COLORS[i % PIE_COLORS.length] }));
-    if (rest.length) slices.push({ name: 'Everything else', v: rest.reduce((t, x) => t + x.v, 0), list: rest.flatMap((x) => x.list), c: PIE_COLORS[8], other: true });
-    const pct = (v) => (total ? (v / total * 100).toFixed(2) : "0.00"), C = 2 * Math.PI * 52; let acc = 0;
-    const arcs = slices.map((x) => { const len = total ? (x.v / total) * C : 0, d = Math.max(0, len - 1.5);
-      const el = `<circle class="slice ${sel === x.name ? 'picked' : ''}" data-pk="${esc(x.name)}" data-tip="${esc(`${x.name}: ${money(x.v)} (${pct(x.v)}%)`)}" cx="70" cy="70" r="52" fill="none" stroke="${x.c}" stroke-width="${sel === x.name ? 32 : 26}" stroke-dasharray="${d.toFixed(2)} ${(C - d).toFixed(2)}" stroke-dashoffset="${(-acc).toFixed(2)}" transform="rotate(-90 70 70)"></circle>`; acc += len; return el; }).join('');
-    const labels = pieLabels(slices.map((x) => (total ? x.v / total : 0)), undefined, slices.map((x) => `data-pk="${esc(x.name)}"`)), cur = slices.find((x) => x.name === sel);
-    box.innerHTML = `<div class="segm" role="group" aria-label="Group by">${[['platform', 'By platform'], ['type', 'By asset type'], ['risk', 'By group']].map(([v, l]) => `${button({ html: `${l}`, kind: 'plain', cls: `${mode === v ? 'on' : ''}`, pressed: mode === v, attr: { 'data-md': v } })}`).join('')}</div>
-      ${slices.length ? `<div class="wentpie"><svg class="donut sm" viewBox="-46 -16 232 172" role="img" aria-label="Where your money is">${arcs}${labels}<text x="70" y="68" text-anchor="middle" class="dl">Total</text><text x="70" y="86" text-anchor="middle" class="dv">${esc(compact(total * invK, invC))}</text></svg>
-      <ul class="pielegend">${slices.map((x) => `<li>${button({ html: `<i class="dot2"${bgStyle(x.c)}></i><span class="pl">${esc(x.name)}</span><b class="pp">${pct(x.v)}%</b><small>${money(x.v)}</small>`, kind: 'plain', cls: `${sel === x.name ? 'on' : ''}`, attr: { 'data-pk': x.name } })}</li>`).join('')}</ul></div>
-      <p class="hint tap">Tap a slice or a name to see what is inside it.${all.neg < -0.005 ? ` Negative balances (${money(-all.neg)} owed) are not in the pie, so its total is higher than Market value.` : ''}</p>` : '<p class="empty">Nothing with a balance and a price to show yet.</p>'}
-      ${cur ? `<h3>${esc(cur.name)} <small class="muted">${money(cur.v)} · ${pct(cur.v)}%</small></h3><ul class="calfacts">${cur.list.sort((a, b) => b.v - a.v).map((x) => `<li><span>${esc(x.a.cur === HOME || x.a.cur === 'USD' ? x.a.name : ((db.settings.tickers || {})[x.a.cur] || {}).ticker || x.a.cur)}</span><b>${money(x.v)} <small class="muted">${pct(x.v)}%</small></b></li>`).join('')}</ul>` : ''}
-      <div class="btnrow">${button({ label: 'Close', kind: 'primary', attr: { 'data-x': true } })}</div>`;
-    box.querySelectorAll('[data-md]').forEach((b) => { b.onclick = () => { mode = b.dataset.md; sel = ''; draw(); }; });
-    box.querySelectorAll('[data-pk]').forEach((b) => { b.onclick = () => { sel = sel === b.dataset.pk ? '' : b.dataset.pk; draw(); }; });
-    box.querySelector('[data-x]').onclick = () => s.close();
-  };
-  draw();
+  setInvCur(get());
+  openPie({ title: 'Where Your Money Is', mode: gmode(), modes: [['platform', 'By platform'], ['type', 'By asset type'], ['risk', 'By group']], build: (mode) => {
+    const db = get(), all = distribution(db, mode), total = all.reduce((t, x) => t + x.v, 0), top = all.slice(0, 8), rest = all.slice(8);
+    const slices = top.map((x, i) => ({ key: x.name, label: x.name, v: x.v, list: x.list, color: mode === 'platform' ? platColor(x.name) : PIE_COLORS[i % PIE_COLORS.length] }));
+    if (rest.length) slices.push({ key: '_other', label: 'Everything else', v: rest.reduce((t, x) => t + x.v, 0), list: rest.flatMap((x) => x.list), color: PIE_COLORS[8] });
+    const pct = (v) => `${total ? (v / total * 100).toFixed(2) : '0.00'}%`;
+    const name = (a) => (a.cur === HOME || a.cur === 'USD' ? a.name : ((db.settings.tickers || {})[a.cur] || {}).ticker || a.cur);
+    return { slices, den: total, pct, center: [compact(total * invK, invC), 'Total'], k: invK, cur: invC,
+      note: all.neg < -0.005 ? `Negative balances (${money(-all.neg)} owed) are not in the pie, so its total is higher than Market value.` : '',
+      detail: (g) => `<ul class="calfacts">${[...g.list].sort((a, b) => b.v - a.v).map((x) => `<li><span>${esc(name(x.a))}</span><b>${money(x.v)} <small class="muted">${pct(x.v)}</small></b></li>`).join('')}</ul>` };
+  } });
 };
 ACT['inv-brk'] = (el) => {
   const db = get(); setInvCur(db); if (!BRK) return;

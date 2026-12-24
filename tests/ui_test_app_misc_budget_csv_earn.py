@@ -111,9 +111,10 @@ def part1(p,b,ctx,pg,errs):
         pg.evaluate("document.querySelector('svg.donut').__mark=1")
         pg.locator('svg.donut .slice').first.dispatch_event('click'); pg.wait_for_timeout(300)
         ok('tapping a slice keeps the same chart element (no redraw)', pg.evaluate("document.querySelector('svg.donut').__mark===1"))
-        ok('slice tap highlights and opens its row', pg.locator('svg.donut .slice.sel').count()==1 and pg.locator('details.pierow[open]').count()==1)
-        pg.locator('svg.donut .slice').first.dispatch_event('click'); pg.wait_for_timeout(300)
-        ok('tapping again clears it', pg.locator('svg.donut .slice.sel').count()==0 and pg.locator('details.pierow[open]').count()==0)
+        ok('tapping the pie opens it enlarged', pg.locator('.sheet.pieview svg.donut.lg').count()==1 and pg.locator('details.pierow[open]').count()==0)
+        pg.locator('.sheet.pieview .slice').first.dispatch_event('click'); pg.wait_for_timeout(300)
+        ok('choosing a portion there shows its details', pg.locator('.sheet.pieview .slice.picked').count()==1 and pg.locator('.sheet.pieview .pvhead').count()==1)
+        pg.keyboard.press('Escape'); pg.wait_for_timeout(400)
     # entry form: group suggestions when no category
     pg.goto('http://localhost:8123/#/home'); pg.wait_for_timeout(500); pg.click('#tabs .fab'); pg.wait_for_selector('#f-what')
     pg.fill('#f-what','zzqx unknown thing'); pg.wait_for_timeout(500)
