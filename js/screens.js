@@ -1,4 +1,6 @@
 // The five screens: Home, Ledger, Review, Accounts, Reports, and Settings.
+import { cbInfo, cbIncomeOf } from './cashback.js';
+import { cbStatusText } from './cashbackui.js';
 import { itemSummary, itemCountText } from './itemsummary.js';
 import { addCfg, startKind, KIND_META, START_CHOICES } from './addset.js';
 import { sum } from './basics.js';
@@ -293,7 +295,7 @@ export function effectLine(t, accts) {
   if (t.autoDebt) return 'Interest on a debt, added automatically';
   if (t.auto && t.kind === 'income') return 'Interest posted automatically';
   if (t.cashbackOf) return 'Cashback from a purchase, counted as income';
-  { const cb = t.cashback && db.txs.find((x) => x.id === t.cashback.id && !x.deleted); if (cb && t.kind === 'expense') return `Expense recorded${shopBit(t)} · cashback ${m2(cb.amount, cb.cur)} saved as its own income`; }
+  if (t.kind === 'expense' && t.cashback && typeof t.cashback === 'object') { const inc = cbIncomeOf(db, t), i = cbInfo(db, t, inc); if (inc || i.status !== 'credited') return `Expense recorded${shopBit(t)} · cashback ${m2(inc ? inc.amount : i.amount, t.cur)} ${cbStatusText(i)}`; }
   return t.kind === 'income' ? 'Income recorded' : `Expense recorded${shopBit(t)}`;
 }
 const shopBit = (t) => (t.kind === 'expense' && t.orig && t.orig.amt > 0 && t.orig.cur !== t.cur ? ` · shop price ${m2(t.orig.amt, t.orig.cur)}` : '');
@@ -788,7 +790,7 @@ function ledgerRows(db) {
   const mg = mixGroups(db), mgHead = new Map();
   if (ui.filter !== 'transfer' && ui.filter !== 'income') for (const g of mg.values()) { if (!list.some((t) => t.id === g.head.id)) continue; mgHead.set(g.head.id, g); for (const id of g.byId) if (id !== g.head.id) sgHide.add(id); }
   if (sgHide.size) list = list.filter((t) => !sgHide.has(t.id));
-  { const ids = new Set(list.map((t) => t.id)), cbh = new Set(list.filter((t) => t.cashbackOf && ids.has(t.cashbackOf)).map((t) => t.id)); if (cbh.size && !q) list = list.filter((t) => !cbh.has(t.id)); }
+  { const ids = new Set(list.map((t) => t.id)), dayById = new Map(list.map((t) => [t.id, t.date.slice(0, 10)])), cbh = new Set(list.filter((t) => t.cashbackOf && ids.has(t.cashbackOf) && dayById.get(t.cashbackOf) === t.date.slice(0, 10)).map((t) => t.id)); if (cbh.size && !q) list = list.filter((t) => !cbh.has(t.id)); }
   const total = list.length, trail = balanceTrail(db);
   const sumHtml = filterSummary(db, list, hiddenFees, kidMap);
   // one continuous history, newest first, across months; always at least the last 30 days

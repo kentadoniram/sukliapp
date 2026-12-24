@@ -229,7 +229,7 @@ async function writeRaw(obj, key = KEY) {
 
 export async function load() {
   const raw = await readRaw();
-  state = raw && raw.v ? raw : emptyDb(); rev++; memo.clear();
+  state = raw && raw.v ? raw : emptyDb(); try { upgradeCashback(state); } catch { /* old data */ } rev++; memo.clear();
   try { fixRouteNames(state); } catch { /* old data without accounts */ }
   state.settings = { ...emptyDb().settings, ...state.settings };
   if (!Array.isArray(state.goals)) state.goals = [];
@@ -365,7 +365,7 @@ export function redoLast() { const s = redoStack.pop(); if (!s) return null; und
 export function commit(mutator) {
   const track = !!state && (!undoStack.length || Date.now() - undoAt > 800); let before = null; const t0 = Date.now(), nTx = state ? state.txs.length : 0;
   if (track) before = undoPartsOf(state);
-  mutator(state); rev++; memo.clear(); fixRouteNames(state);
+  mutator(state); syncCashback(state); rev++; memo.clear(); fixRouteNames(state);
   syncHome();
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => writeRaw(state), 150);
@@ -374,7 +374,7 @@ export function commit(mutator) {
 }
 // saves without redrawing: for text boxes, where a redraw would steal focus from the next box
 export function commitQuiet(mutator) {
-  mutator(state); rev++; memo.clear(); fixRouteNames(state);
+  mutator(state); syncCashback(state); rev++; memo.clear(); fixRouteNames(state);
   syncHome();
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => writeRaw(state), 150);
@@ -382,7 +382,7 @@ export function commitQuiet(mutator) {
 export async function flush() { clearTimeout(saveTimer); await writeRaw(state); }
 
 export function replaceAll(next) {
-  state = next; rev++; memo.clear();
+  state = next; upgradeCashback(state); syncCashback(state); rev++; memo.clear();
   state.settings = { ...emptyDb().settings, ...state.settings };
   applyCurDec(state.settings);
   syncHome();
@@ -586,6 +586,7 @@ export function withScope(ids, fn) { const prev = SCOPE; SCOPE = ids; try { retu
 // an expense the company will pay back (reimbursable): while it waits it is NOT your spending; once paid, only the part the company did not pay counts
 export { reimbKeep };
 import { reimbKeep } from './reimbkeep.js';
+import { syncCashback, upgradeCashback } from './cashback.js';
 export function partsOf(db, inRange) {
   const ex = new Set(db.settings.excludeGroups || []);
   const cats = catMap(db), out = [];

@@ -1,4 +1,5 @@
 // Accounts page (grouped and sorted), account detail with history, net worth, interest and credit-card details.
+import { cbPendingCard } from './cashbackui.js';
 import { catIcon } from './caticons.js';
 import { numNaN as num, sum } from './basics.js';
 import { DAY_MS } from './time.js';
@@ -398,6 +399,7 @@ export function openAccountDetail(id) {
         return `${uiCard({ kind: 'cardbox', tag: 'div', body: `<h3>Interest on This Debt</h3><p>${D.rate}% a year (${D.kind === 'addon' ? 'add-on, flat on the amount borrowed' : 'effective'}), added ${esc(dv.comp)}. ${D.fromDue ? 'Starts after each payment due date that passes with money still owed.' : `Starts on ${esc(D.start || '?')} if money is still owed.`}</p>
         <ul class="calfacts ipreview">${dv.rows.map((r) => `<li><span>${esc(dayLabel(r.date + ' 12:00:00'))}</span><b>${r.on ? money(r.charge, a.cur, { force: false }) : '<span class="muted">not yet</span>'}</b></li>`).join('')}</ul>
         <p class="hint">Charges are added at 23:55 (next: ${esc(dv.nextCharge)}) and count as a financial loss. Paying the debt off stops them.</p>` })}`; })() : ''}
+      ${cbPendingCard(db, a.id)}
       <h3>History</h3>
       <div class="histfilter"><div class="segm" role="group" aria-label="Show">${[['all', 'All'], ['in', 'Money in'], ['out', 'Money out'], ['tr', 'Transfers']].map(([v, l]) => `${button({ html: `${l}`, kind: 'plain', cls: `${st.type === v ? 'on' : ''}`, pressed: st.type === v, attr: { 'data-ad': 'type', 'data-v': v } })}`).join('')}</div>
         <div class="segm" role="group" aria-label="Period">${[['m', 'This month'], ['p', 'Last month'], ['y', 'This year'], ['', 'All time']].map(([v, l]) => `${button({ html: `${l}`, kind: 'plain', cls: `${(st.preset ?? '') === v && (v === '' ? (!st.from && !st.to) : true) ? 'on' : ''}`, pressed: (st.preset ?? '') === v, attr: { 'data-ad': 'preset', 'data-v': v } })}`).join('')}</div>

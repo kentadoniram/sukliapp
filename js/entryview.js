@@ -5,6 +5,7 @@ import { splitOf, openSplit, deleteWithMates } from './splitbill.js';
 import { openMixed } from './mixeddeposit.js';
 import { mixOf } from './mixgroups.js';
 import { button, card as uiCard } from './components.js';
+import { cbBox } from './cashbackui.js';
 import { parseTags, joinTags, tagCounts } from './tags.js';
 import { whatIfHtml, priceFormHtml, saveShopPrice, onPayChange } from './paycompare.js';
 
@@ -44,7 +45,7 @@ export function entryFacts(db, t) {
   if (t.paidFor) add('Shared bill', `whole bill ${fmt(t.paidFor.total, t.cur)}${t.paidFor.who ? ' · paid for ' + t.paidFor.who : ''}`);
   // a flagged expense shows its reimbursement details in their own box (see reimbBox), not as one line here
   if (t.reimbBack) add('Reimbursement', 'money paid back for an expense');
-  if (t.cashback && typeof t.cashback === 'object') { const v = +t.cashback.v || 0, am = t.cashback.mode === 'pct' ? t.amount * v / 100 : v; add('Cashback', `${fmt(Math.min(am, t.amount), t.cur)}${t.cashback.mode === 'pct' ? ` (${v}% of ${fmt(t.amount, t.cur)})` : ' (fixed amount)'} · saved as its own income entry`); }
+  if (t.cashback && typeof t.cashback === 'object') { const v = +t.cashback.v || 0, am = t.cashback.mode === 'pct' ? t.amount * v / 100 : v; add('Cashback', `${fmt(Math.min(am, t.amount), t.cur)}${t.cashback.mode === 'pct' ? ` (${v}% of ${fmt(t.amount, t.cur)})` : ' (fixed amount)'} · its own income entry`); }
   else if (t.cashback) add('Cashback', 'yes (its own income entry)');
   { const g = (db.goals || []).find((x) => x.id === t.goalId && !x.deleted); if (g) add('Goal', g.name); }
   if (t.fee > 0 && t.feeCat) { const fc = (db.categories || []).find((c) => c.id === t.feeCat); if (fc) add('Fee category', fc.name); }
@@ -92,6 +93,7 @@ export function openEntryView(id) {
     <ul class="calfacts">${f.rows.map(([k, v]) => `<li><span>${esc(k)}</span><b>${esc(v)}</b></li>`).join('')}</ul>
     <div id="evbal">${transferBalances(db, t)}</div>
     ${f.reimb ? `${uiCard({ kind: 'reimbview', tag: 'div', body: `<h4>Reimbursable <em class="pill reimbpill ${f.reimb.paid ? 'paid' : ''}">${f.reimb.paid ? 'Reimbursed' : 'Waiting'}</em></h4><ul class="calfacts">${f.reimb.rows.map(([k, v]) => `<li><span>${esc(k)}</span><b>${esc(v)}</b></li>`).join('')}</ul><p class="hint">Mark it as paid back from Reimbursement in the menu.</p>` })}` : ''}
+    ${cbBox(db, t)}
     ${savedItemDetails(t)}
     ${g ? `<h4>Part of a Shared Bill</h4><ul class="calfacts">${billLine('Whole bill', g.total, g, hp)}${g.mine || mineAmt > 0.004 ? billLine('You', mineAmt, g, hp) : ''}${g.people.map((p) => billLine(p.who, p.amt, g, hp)).join('')}</ul>
       <p class="hint">This entry is one share of a single bill. Editing or deleting it changes the whole bill, all ${g.people.length + (g.mine ? 1 : 0)} entries together.</p>` : '<p class="hint">Read only. Tap Edit to change this entry.</p>'}

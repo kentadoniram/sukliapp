@@ -1,4 +1,6 @@
 // The add / edit sheet, the category picker and the "add many at once" sheet.
+import { cbState, cbTerms, whenHtml, whenTap, openCashback, cbStatusText } from './cashbackui.js';
+import { cbInfo, cbParentOf } from './cashback.js';
 import { usualExtras, habitText } from './extrahints.js';
 import { allocateProportional } from './basics.js';
 import { TAX_PCT } from './taxrates.js';
@@ -102,7 +104,7 @@ function fromTx(t) {
   const db = get();
   const cross = t.kind === 'transfer' && t.toAmount != null && Math.abs(t.toAmount - t.amount) > 1e-9;
   const flow = t.kind !== 'transfer' ? '' : t.debtPay ? 'pay' : t.debtBorrow ? 'borrow' : t.lent ? 'lend' : t.lentBack ? 'back' : t.advance ? 'advance' : t.advSettle ? 'settle' : '';
-  return { goalId: t.goalId || '', cb: t.cashback ? { on: true, mode: t.cashback.mode, v: String(t.cashback.v) } : { on: false, mode: 'fixed', v: '' }, branch: t.branch || '', loc: t.loc || null, place: t.place || '', kind: t.kind, debt: !!flow, flow, merchant: t.merchant || '', merchTouched: true, merchSuggested: false, amount: String(t.amount), name: t.name || '', acct: t.acct, toAcct: t.toAcct || '',
+  return { goalId: t.goalId || '', cb: t.cashback && typeof t.cashback === 'object' ? { on: true, ...cbState(t.cashback) } : { on: false, mode: 'fixed', v: '' }, branch: t.branch || '', loc: t.loc || null, place: t.place || '', kind: t.kind, debt: !!flow, flow, merchant: t.merchant || '', merchTouched: true, merchSuggested: false, amount: String(t.amount), name: t.name || '', acct: t.acct, toAcct: t.toAcct || '',
     toAmount: t.toAmount != null ? String(t.toAmount) : '', fx: t.hfx > 0 ? prec(t.hfx) : t.fx ? prec(t.fx / homeRate(db, t.date)) : '', cat: t.cat || '',
     fee: t.fee > 0 ? String(t.fee) : '', feeMode: t.fee > 0 ? 'fixed' : 'none', feePct: '', feeModeSet: true, feeCat: t.feeCat || '', feeBy: t.feeBy || 'from', feeTouched: true, calc: false,
     convert: cross, cRate: cross ? prec(t.toAmount / t.amount) : '', qtab: '', qtabManual: false,
@@ -188,6 +190,7 @@ export function openEntry(opts = {}) {
   if (opts.id && !opts.preset && mixOf(db, opts.id) && openMixed({ id: opts.id })) return;   // a part of a split payment is managed as the whole payment
   if (opts.id && !opts.preset && splitOf(db, opts.id) && openSplit(opts.id)) return;      // a part of a shared bill is always managed as the whole bill
   const existing = opts.id ? db.txs.find((t) => t.id === opts.id) : null;
+  { const parent = existing && !opts.preset && cbParentOf(db, existing); if (parent && openCashback(parent.id)) return; }   // cashback is changed from the terms kept on its purchase
   const f = existing ? fromTx(existing) : { ...blank(), ...(opts.preset || {}) };
   if (opts.showItems) { f.showItems = true; f.itemsOpen = true; if (!f.items.length) f.items.push({ n: '', amt: '', q: 1, cat: '' }); }
   if (f.debt && !f.flow) f.flow = 'pay'; if (f.flow) f.debt = true;
@@ -873,13 +876,15 @@ export function openEntry(opts = {}) {
   // tag or event: pick one you used before, or add a new one (several are fine)
   // Cashback: a percentage or a fixed amount, saved as its own linked income entry
   const cbAmount = () => { const am = num(f.amount) || 0, v = num(f.cb.v) || 0, dec = (CUR[(acctOf(f.acct) || {}).cur] || { dec: 2 }).dec; const x = f.cb.mode === 'pct' ? am * v / 100 : v; return +Math.min(Math.max(x, 0), am || x).toFixed(dec); };
-  function cbText() { const a = acctOf(f.acct), cur = a ? a.cur : HOME, v = cbAmount(); return v > 0 ? `Cashback: ${fmt(v, cur)}${f.cb.mode === 'pct' ? ` (${f.cb.v}% of ${fmt(num(f.amount) || 0, cur)})` : ''}` : 'Type the cashback you get.'; }
+  const cbDraft = () => ({ date: f.date, posted: f.postedOn ? f.posted : '', acct: f.acct, amount: num(f.amount) || 0, cashback: cbTerms(f.cb, 'draft', num(f.amount) || 0) });
+  const cbNow = () => cbInfo(get(), cbDraft());
+  function cbText() { const a = acctOf(f.acct), cur = a ? a.cur : HOME, v = cbAmount(); return v > 0 ? `Cashback: ${fmt(v, cur)}${f.cb.mode === 'pct' ? ` (${f.cb.v}% of ${fmt(num(f.amount) || 0, cur)})` : ''} · ${cbStatusText(cbNow())}` : 'Type the cashback you get.'; }
   function renderCb() {
     const el = $f('cbrow'); if (!el) return; el.hidden = f.kind !== 'expense' || f.debt; if (el.hidden) return;
     if (!f.cb.on) { el.innerHTML = button({ label: '+ Cashback', kind: 'link', cls: 'adjxlink', e: 'cb-on' }); return; }
     const sum = `<div class="itemsum">${button({ kind: 'plain', cls: 'itemsumbtn', e: 'cb-open', html: `<span class="sumtx"><b>Cashback</b><small id="cbsumline">${esc(cbText())}</small></span><em>Edit</em>` })}</div>`;
     if (!f.cbOpen) { el.innerHTML = sum; return; }
-    patchHtml(el, sum + popBox({ fresh: !el.querySelector('#cbbox'), title: 'Cashback', hint: 'Money the card or shop gives back. It is recorded on this entry.', done: { e: 'cb-done' }, remove: { label: 'Remove cashback', e: 'cb-off' }, cls: 'cbbox', id: 'cbbox', body: `<div class="taxrow"><input id="f-cbv" inputmode="decimal" autocomplete="off" aria-label="${f.cb.mode === 'pct' ? 'Cashback percent' : 'Cashback amount'}" placeholder="${f.cb.mode === 'pct' ? 'e.g. 5' : 'e.g. 50'}" value="${esc(f.cb.v)}">${seg({ options: [{ label: 'Amount', value: 'fixed' }, { label: 'Percent %', value: 'pct' }], value: f.cb.mode, e: 'cb-mode', aria: 'Cashback type', t1: true })}</div><small class="muted" id="cbcalc">${esc(cbText())}</small>` }));
+    patchHtml(el, sum + popBox({ fresh: !el.querySelector('#cbbox'), title: 'Cashback', hint: 'Money the card or shop gives back. It becomes its own income, linked to this purchase, once it is credited.', done: { e: 'cb-done' }, remove: { label: 'Remove cashback', e: 'cb-off' }, cls: 'cbbox', id: 'cbbox', body: `<div class="taxrow"><input id="f-cbv" inputmode="decimal" autocomplete="off" aria-label="${f.cb.mode === 'pct' ? 'Cashback percent' : 'Cashback amount'}" placeholder="${f.cb.mode === 'pct' ? 'e.g. 5' : 'e.g. 50'}" value="${esc(f.cb.v)}">${seg({ options: [{ label: 'Amount', value: 'fixed' }, { label: 'Percent %', value: 'pct' }], value: f.cb.mode, e: 'cb-mode', aria: 'Cashback type', t1: true })}</div><small class="muted" id="cbcalc">${esc(cbText())}</small>${whenHtml(f.cb, cbNow())}` }));
   }
   // Shop price: paid 1,500 JPY at the shop, but a card in another currency can only post, say, 613 PHP. Both are kept, the posted amount stays the amount.
   const shopCurs = () => priceCurs(get()).filter((c) => c !== (acctOf(f.acct) || {}).cur);   // the quick choices; the picker offers every currency
@@ -1131,6 +1136,7 @@ export function openEntry(opts = {}) {
     }
     else if (e.target.classList.contains('oth-n')) { f.others.rows[+e.target.closest('.othrow').dataset.i].v = e.target.value; othSum(); }
     else if (id === 'f-cbv') { f.cb.v = e.target.value; updCb(); }
+    else if (id === 'f-cbt') { f.cb.time = e.target.value; }
     else if (id === 'f-shopamt' && f.orig) { f.orig = Object.assign({}, f.orig, { amt: num(e.target.value) || 0 }); renderShop(); if (f.showItems) renderItems(); }
     else if (e.target.classList.contains('in-d')) { const it = f.items[+e.target.closest('.item').dataset.i]; if (it && it.disc) { it.disc.v = e.target.value; const ln = e.target.closest('.item').querySelector('.iline'); if (ln) ln.innerHTML = itemLine(it); updateItemLeft(); const tc = $f('taxcalc'); if (tc) tc.textContent = taxText(); } }
     else if (e.target.classList.contains('in-t')) { const it = f.items[+e.target.closest('.item').dataset.i]; if (it && it.tx) { it.tx.v = e.target.value; const ln = e.target.closest('.item').querySelector('.iline'); if (ln) ln.innerHTML = itemLine(it); const sg = e.target.closest('.itax').querySelector('.seg, .t1seg'); if (sg) { let sel = -1; sg.querySelectorAll('button').forEach((bt, k) => { const on = bt.dataset.v && bt.dataset.v.split(':')[1] === String(it.tx.v); bt.classList.toggle('on', !!on); bt.setAttribute('aria-pressed', String(!!on)); if (on) sel = k; }); if (sg.classList.contains('t1seg')) { sg.dataset.sel = String(sel); sg.style.setProperty('--sel', String(Math.max(0, sel))); } } updateItemLeft(); const tc = $f('taxcalc'); if (tc) tc.textContent = taxText(); } }
@@ -1343,6 +1349,7 @@ export function openEntry(opts = {}) {
       case 'shop-off': f.orig = null; f.shopOpen = false; renderShop(); break;
       case 'cb-off': f.cb = { on: false, mode: 'pct', v: '' }; f.cbOpen = false; renderCb(); break;
       case 'cb-mode': f.cb.mode = b.dataset.v; renderCb(); break;
+      case 'cb-basis': case 'cb-status': case 'cb-day': case 'cb-expect': if (whenTap(f.cb, b, cbNow(), renderCb)) renderCb(); break;
       case 'branchpick': pickBranch(); break;
       case 'loc-get': getLoc(); break;
       case 'loc-map': (async () => { const p = await pickOnMap(f.loc ? { ...f.loc, place: f.place } : null); if (!p) return; f.loc = { la: p.la, lo: p.lo }; f.place = p.place || ''; if (f.place) saveAddress(f.loc, f.place, false); /* what was picked on the map wins over the address that was there before */ const L = f.locUi || (f.locUi = { perm: 'unknown', msg: '', edit: false }); L.msg = 'Place picked on the map (about 1 km).'; renderLoc(); if (!f.place) getAddr(true); })(); break;
@@ -1526,7 +1533,7 @@ export function openEntry(opts = {}) {
     // cashback: its own income entry, linked to this expense and kept in step when the expense changes
     const cbAmt = f.kind === 'expense' && !f.debt && f.cb.on ? (() => { const v = num(f.cb.v) || 0, x = f.cb.mode === 'pct' ? rec.amount * v / 100 : v, dec = (CUR[a.cur] || { dec: 2 }).dec; return +Math.min(Math.max(x, 0), rec.amount).toFixed(dec); })() : 0;
     const cbId = existing && existing.cashback ? existing.cashback.id : uid();
-    if (cbAmt > 0) rec.cashback = { mode: f.cb.mode, v: num(f.cb.v) || 0, id: cbId }; else rec.cashback = null;
+    if (cbAmt > 0) rec.cashback = cbTerms({ ...f.cb, v: num(f.cb.v) || 0 }, cbId, rec.amount); else rec.cashback = null;   // the linked income is made and kept in step by syncCashback
     let savedAs; const alertsBefore = budgetAlerts(get(), rec.date.slice(0, 7));
     if (saved) return;   // 16.100: a second tap on Save in the same moment (or a retry) must not write the entry again
     saved = true;
@@ -1552,9 +1559,7 @@ export function openEntry(opts = {}) {
       else { savedAs = stamp({ id: uid(), ...rec, createdAt: Date.now() }); d.txs.push(savedAs);
         if (extraAmt > 0) d.txs.push(stamp({ id: uid(), kind: 'income', date: rec.date, name: `${f.extraKind} from ${a.name}`, overpaid: true, amount: extraAmt, cur: a.cur, fx, cat: findOrAddCategory(d, 'Income', f.extraKind, 'income').id, acct: f.toAcct, toAcct: '', toAmount: null, fee: 0, notes: '', labels: '', items: [], flag: null, createdAt: Date.now() })); }
       if (savedAs) { const sa = d.txs.find((q) => q.id === savedAs.id) || savedAs, old = d.txs.find((q) => q.id === cbId);
-        if (!rec.cashback) { delete sa.cashback; if (old && !old.deleted) softDelete(old); }
-        else { const base = { kind: 'income', date: sa.date, acct: sa.acct, cur: sa.cur, amount: cbAmt, fx: sa.fx, cat: findOrAddCategory(d, 'Earn', 'Cashback', 'income').id, name: `Cashback: ${sa.name || 'purchase'}`, cashbackOf: sa.id, auto: false };
-          if (old) { Object.assign(old, base, { deleted: false }); delete old.deletedAt; stamp(old); } else d.txs.push(stamp({ id: cbId, ...base, createdAt: Date.now() })); } }
+        if (!rec.cashback) { delete sa.cashback; if (old && !old.deleted) softDelete(old); } }
       d.settings.lastAcct = a.id;
       if (rec.merchant && rec.branch && rec.loc) { const all = (d.settings.merchantInfo = d.settings.merchantInfo || {}), mi = (all[rec.merchant] = all[rec.merchant] || { branches: {} }); mi.branches = mi.branches || {}; const bi = (mi.branches[rec.branch] = mi.branches[rec.branch] || {}); if (!bi.loc) bi.loc = rec.loc; }   /* a new branch remembers where it is */
     });
