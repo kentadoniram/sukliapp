@@ -587,10 +587,10 @@ function groupSlices(all, keep) {
 }
 const sliceInside = (x) => (x.rest ? `<ul class="calfacts">${x.rest.map(([g, v]) => `<li>${button({ kind: 'plain', cls: 'rowbtn', act: 'grp', attr: { 'data-g': g, 'data-k': 'expense' }, html: `<span>${esc(g)}</span><b>${money(v)}</b>` })}</li>`).join('')}</ul>` : groupInside(x.key));
 // the small pie on a Home card: the whole drawing is one button that opens the enlarged view
-function smallPie(id, label, slices, den, track, center, tip) {
+export function smallPie(id, label, slices, den, track, center, tip, fm = money) {
   const C = 2 * Math.PI * 52; let acc = 0;
   const arcs = slices.map((x) => { const len = den ? (x.v / den) * C : 0, d = Math.max(0, len - 1.5);
-    const el = `<circle class="slice" data-tip="${esc(`${x.label}: ${money(x.v)} (${tip(x.v)})`)}" cx="70" cy="70" r="52" fill="none" stroke="${x.color}" stroke-width="26" stroke-dasharray="${d.toFixed(2)} ${(C - d).toFixed(2)}" stroke-dashoffset="${(-acc).toFixed(2)}" transform="rotate(-90 70 70)"></circle>`; acc += len; return el; }).join('');
+    const el = `<circle class="slice" data-tip="${esc(`${x.label}: ${fm(x.v)} (${tip(x.v)})`)}" cx="70" cy="70" r="52" fill="none" stroke="${x.color}" stroke-width="26" stroke-dasharray="${d.toFixed(2)} ${(C - d).toFixed(2)}" stroke-dashoffset="${(-acc).toFixed(2)}" transform="rotate(-90 70 70)"></circle>`; acc += len; return el; }).join('');
   return `<svg class="donut sm" viewBox="-46 -16 232 172" role="button" tabindex="0" data-act="pie-open" data-v="${id}" aria-label="${esc(label)}">${track ? track(acc, C) : ''}${arcs}${pieLabels(slices.map((x) => (den ? x.v / den : 0)))}${center}</svg>`;
 }
 function wentPie(all, total) {

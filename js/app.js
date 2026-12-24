@@ -123,7 +123,7 @@ function render() {
   // moving between tabs only changes which one is lit: move the highlight, keep the bar (no icon redraw, no flash)
   const tabKey = (h) => h.replace(/ class="on"/g, ' class=""').replace(/\s*aria-current="page"/g, '').replace(/\s+>/g, '>');
   if (tabHtml !== lastTabs || !tabsEl.childNodes.length) {
-    if (lastTabs && tabsEl.childNodes.length && tabKey(tabHtml) === tabKey(lastTabs)) { tabsEl.querySelectorAll('a').forEach((a) => { const on = a.getAttribute('href') === '#/' + route; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }); }
+    if (lastTabs && tabsEl.childNodes.length && tabKey(tabHtml) === tabKey(lastTabs)) { tabsEl.querySelectorAll('a').forEach((a) => { const on = a.dataset.v ? a.dataset.v === INV.sec : a.getAttribute('href') === '#/' + route; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }); }
     else tabsEl.innerHTML = tabHtml;
     lastTabs = tabHtml;
   }

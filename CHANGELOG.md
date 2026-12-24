@@ -6,6 +6,7 @@ The README keeps only the latest few entries; this file is the full record. Desi
 
 ## What's new in v16
 
+- **16.149:** Fixed every Investments bottom tab lighting up; "Markets" became a "Where Your Money Is" card with its pie; Tickers and Prices redesigned (needs a price / up to date, holding value, price change); enlarged Investments pie now follows the Investments currency.
 - **16.148:** One shared enlarged pie view (js/pieview.js) for all four pies; portion details never cover the chart; "Enlarge the pie" buttons removed; Budget warnings open it with the group chosen.
 - **16.147:** Suggestions no longer hide a name typed in full (hidden only after you take it); one-offs of other types show on a full-name match. Paid loans and cards without a statement day move to the next due date. Help notes float and close on outside tap.
 - **16.146:** Listed bills are cleared by a matching recorded payment (name and about the amount). Card overdue ignores sub-centavo leftovers. Loan payments up to 20 days early count. Help chevrons expand in place (under the row for two-column fields).

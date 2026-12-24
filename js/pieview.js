@@ -22,6 +22,7 @@ export function openPie(cfg, pick = '') {
   const s = sheet('', { title: cfg.title, wide: true, cls: 'pieview' });
   const draw = () => {
     const view = cfg.build ? cfg.build(mode) : cfg, { slices, den, center } = view;
+    const fm = view.money || money;
     const pct = view.pct || ((v) => `${view.base ? Math.round((v / view.base) * 100) : 0}%`);
     let acc = 0;
     const arcs = slices.map((x) => { const len = den ? (x.v / den) * C : 0, d = Math.max(0, len - 1.2);
@@ -31,7 +32,7 @@ export function openPie(cfg, pick = '') {
     s.el.innerHTML = slices.length ? `${modes}<div class="pvbox">
       <svg class="donut lg" viewBox="-46 -16 232 172" role="img" aria-label="${esc(cfg.title)}">${arcs}${labels}<text x="70" y="68" text-anchor="middle" class="dl"></text><text x="70" y="86" text-anchor="middle" class="dv"></text></svg>
       <div class="pvside"><div class="pvdetail" aria-live="polite"></div>
-        <ul class="pielegend big">${slices.map((x) => `<li>${button({ kind: 'plain', attr: { 'data-pk': x.key }, html: `<i class="dot2"${bgStyle(x.color)}></i><span class="pl">${esc(x.label)}</span><b class="pp">${pct(x.v)}</b><small>${money(x.v)}</small>` })}</li>`).join('')}</ul>
+        <ul class="pielegend big">${slices.map((x) => `<li>${button({ kind: 'plain', attr: { 'data-pk': x.key }, html: `<i class="dot2"${bgStyle(x.color)}></i><span class="pl">${esc(x.label)}</span><b class="pp">${pct(x.v)}</b><small>${fm(x.v)}</small>` })}</li>`).join('')}</ul>
         ${view.note ? `<p class="hint">${esc(view.note)}</p>` : ''}</div></div>` : `${modes}<p class="empty">Nothing to show yet.</p>`;
     s.el.querySelectorAll('[data-md]').forEach((b) => { b.onclick = () => { mode = b.dataset.md; sel = ''; draw(); }; });
     if (!slices.length) return;
@@ -42,7 +43,7 @@ export function openPie(cfg, pick = '') {
       s.el.querySelector('svg .dv').textContent = cur ? compact(cur.v * (view.k || 1), view.cur || '') : center[0];
       s.el.querySelector('svg .dl').textContent = cur ? pct(cur.v) : center[1];
       s.el.querySelector('.pvdetail').innerHTML = cur
-        ? `<h3 class="pvhead"><i class="dot2"${bgStyle(cur.color)}></i><span>${esc(cur.label)}</span></h3><p class="pvsum"><b class="big">${money(cur.v)}</b> <span class="muted">${pct(cur.v)}${view.of ? ` ${esc(view.of)}` : ''}</span></p>${view.detail(cur)}`
+        ? `<h3 class="pvhead"><i class="dot2"${bgStyle(cur.color)}></i><span>${esc(cur.label)}</span></h3><p class="pvsum"><b class="big">${fm(cur.v)}</b> <span class="muted">${pct(cur.v)}${view.of ? ` ${esc(view.of)}` : ''}</span></p>${view.detail(cur)}`
         : '<p class="hint tap">Tap a slice, a percentage or a name to see what is inside it.</p>';
     };
     s.el.querySelectorAll('[data-pk]').forEach((b) => { b.addEventListener('click', () => { sel = sel === b.dataset.pk ? '' : b.dataset.pk; mark(); if (sel) s.el.querySelector('.pvside').scrollTop = 0; }); });

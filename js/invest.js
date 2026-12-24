@@ -9,7 +9,7 @@ import { inMarketTab, marketBar } from './market.js';
 import { isCoin, coinIcon, flagOf, assetIcon } from './curpicker.js';
 import { enhanceSelect, pickAll, pickerList } from './picker.js';
 import { tipBtn } from './interest.js';
-import { openPie } from './pieview.js';
+import { PIES } from './pieview.js';
 import { DETAIL, selectBtn, rowBtn } from './investdetail.js';
 import { oddsBlock } from './probview.js';
 import { addDays } from './rolling.js';
@@ -17,7 +17,7 @@ import { INV_RANGES } from './config.js';
 import { priceDay, platformDay, zoneFor, zoneLabel } from './timezone.js';
 import { groupColor, compact, qtyText, WALLETS, WALLET_INFO, walletOf, accLabel, get, commit, uid, stamp, balances, homeFx, fmt, HOME, CUR, CRYPTO, curName, rateFor, nowStamp, today, findOrAddCategory, factorFor, allCurrencies, ensureCurrency } from './core.js';
 import { ACT, sheet, ic, esc, toast, promptDialog, confirmDialog } from './ui.js';
-import { hdr, backHdr, coll, ui, investCard, t1seg } from './screens.js';
+import { hdr, backHdr, coll, ui, smallPie, investCard, t1seg } from './screens.js';
 import { openAccountDetail, openAccount } from './accpage.js';
 import { tradeBook } from './tradecalc.js';
 import { pendingReview } from './tradereview.js';
@@ -264,19 +264,26 @@ function distribution(db, mode) {
   }
   const out = [...groups.values()].sort((x, y) => y.v - x.v); out.neg = negSum; return out;
 }
-ACT['inv-pie'] = () => {
-  setInvCur(get());
-  openPie({ title: 'Where Your Money Is', mode: gmode(), modes: [['platform', 'By platform'], ['type', 'By asset type'], ['risk', 'By group']], build: (mode) => {
-    const db = get(), all = distribution(db, mode), total = all.reduce((t, x) => t + x.v, 0), top = all.slice(0, 8), rest = all.slice(8);
-    const slices = top.map((x, i) => ({ key: x.name, label: x.name, v: x.v, list: x.list, color: mode === 'platform' ? platColor(x.name) : PIE_COLORS[i % PIE_COLORS.length] }));
-    if (rest.length) slices.push({ key: '_other', label: 'Everything else', v: rest.reduce((t, x) => t + x.v, 0), list: rest.flatMap((x) => x.list), color: PIE_COLORS[8] });
-    const pct = (v) => `${total ? (v / total * 100).toFixed(2) : '0.00'}%`;
-    const name = (a) => (a.cur === HOME || a.cur === 'USD' ? a.name : ((db.settings.tickers || {})[a.cur] || {}).ticker || a.cur);
-    return { slices, den: total, pct, center: [compact(total * invK, invC), 'Total'], k: invK, cur: invC,
-      note: all.neg < -0.005 ? `Negative balances (${money(-all.neg)} owed) are not in the pie, so its total is higher than Market value.` : '',
-      detail: (g) => `<ul class="calfacts">${[...g.list].sort((a, b) => b.v - a.v).map((x) => `<li><span>${esc(name(x.a))}</span><b>${money(x.v)} <small class="muted">${pct(x.v)}</small></b></li>`).join('')}</ul>` };
-  } });
-};
+// the enlarged "where your money is" pie: grouped by platform, asset type or group
+const invPie = (mode) => ({ title: 'Where Your Money Is', mode, modes: [['platform', 'By platform'], ['type', 'By asset type'], ['risk', 'By group']], build: (md) => {
+  const db = get(), all = distribution(db, md), total = all.reduce((t, x) => t + x.v, 0), top = all.slice(0, 8), rest = all.slice(8);
+  const slices = top.map((x, i) => ({ key: x.name, label: x.name, v: x.v, list: x.list, color: md === 'platform' ? platColor(x.name) : PIE_COLORS[i % PIE_COLORS.length] }));
+  if (rest.length) slices.push({ key: '_other', label: 'Everything else', v: rest.reduce((t, x) => t + x.v, 0), list: rest.flatMap((x) => x.list), color: PIE_COLORS[8] });
+  const pct = (v) => `${total ? (v / total * 100).toFixed(2) : '0.00'}%`;
+  const name = (a) => (a.cur === HOME || a.cur === 'USD' ? a.name : ((db.settings.tickers || {})[a.cur] || {}).ticker || a.cur);
+  return { slices, den: total, pct, money, center: [compact(total * invK, invC), 'Total'], k: invK, cur: invC,
+    owed: all.neg < -0.005 ? -all.neg : 0, note: all.neg < -0.005 ? `Negative balances (${money(-all.neg)} owed) are not in the pie, so its total is higher than Market value.` : '',
+    detail: (g) => `<ul class="calfacts">${[...g.list].sort((a, b) => b.v - a.v).map((x) => `<li><span>${esc(name(x.a))}</span><b>${money(x.v)} <small class="muted">${pct(x.v)}</small></b></li>`).join('')}</ul>` };
+} });
+// the second card of Investments: a pie of where the money is, shown right on the page
+function whereCard(db) {
+  const view = invPie('platform').build('platform'), { slices, den } = view; if (!slices.length) return '';
+  PIES.inv = () => invPie('platform');
+  const pct = (v) => { const p = den ? (v / den) * 100 : 0; return p > 0 && p < 1 ? '<1%' : `${Math.round(p)}%`; }, shown = slices.slice(0, 4), more = slices.length - shown.length;
+  return `<div class="wentpie">${smallPie('inv', 'Where your money is. Enlarge the pie', slices, den, null, `<text x="70" y="68" text-anchor="middle" class="dl">Total</text><text x="70" y="86" text-anchor="middle" class="dv">${esc(view.center[0])}</text>`, pct, money)}
+    <ul class="pielegend">${shown.map((x) => `<li>${button({ kind: 'plain', act: 'pie-open', attr: { 'data-v': 'inv', 'data-k': x.key }, html: `<i class="dot2"${bgStyle(x.color)}></i><span class="pl">${esc(x.label)}</span><b class="pp">${pct(x.v)}</b><small>${money(x.v)}</small>` })}</li>`).join('')}</ul></div>
+    <p class="hint tap">Tap the pie to see what is in each part${more > 0 ? `, including ${more} more` : ''}.${view.owed ? ` ${money(view.owed)} you owe is not counted here.` : ''}</p>`;
+}
 ACT['inv-brk'] = (el) => {
   const db = get(); setInvCur(db); if (!BRK) return;
   const k = el.dataset.k === 'other' ? 'other' : 'crypto', list = BRK[k], bal = BRK.bal, tk = db.settings.tickers || {};
@@ -465,7 +472,7 @@ export function investments(db) {
   };
   const overviewHtml = `<div class="btnrow left oneline invact">${button({ html: '<span aria-hidden="true">‹</span><span>Home</span>', kind: 'plain', cls: 'navjump nj-home iv-home', act: 'go-home', aria: 'Back to Home' })} ${button({ label: 'Add asset', kind: 'ghost', size: 'sm', act: 'inv-new', cls: 'iv-add' })} ${button({ label: 'Buying Check', kind: 'ghost', size: 'sm', act: 'buy-check' })}${pendingReview(db).length ? ` ${button({ label: `Review trades (${pendingReview(db).length})`, kind: 'ghost', size: 'sm', act: 'trade-review' })}` : ''} </div>
     ${look().design === 'legacy' ? `<section class="nwcard one"><div class="nwmain nwsplit"><div class="nwl"><span>Market value in ${esc(invC)}</span><b>${money(total)}</b>${eqLine(db, total)}<small>${crypto.length} asset${crypto.length === 1 ? '' : 's'} in ${platMap.size} place${platMap.size === 1 ? '' : 's'} · ${other.length} other</small></div>${button({ html: `<span id="ivmini" class="ivmini"></span>`, kind: 'plain', cls: 'ivgraph', act: 'inv-graph', aria: 'Open the graph of your market value over time' })}<small class="updated">${updatedLine(db)}</small></div></section>` : invHomeCard()}
-    ${marketBar(db, items.length ? button({ html: `${ic('pie')}<span>Pie</span>`, kind: 'ghost', size: 'sm', cls: 'piebtn', act: 'inv-pie', aria: 'Pie chart of where your money is', title: 'Pie chart' }) : '')}${hiddenInvLink(db)}
+    ${marketBar(db, whereCard(db))}${hiddenInvLink(db)}
     ${(() => { const odd = items.map((x) => x.cur).filter((c, i, l) => l.indexOf(c) === i && tickers[c] && oddPrices(tickers[c].history || []).size); return odd.length ? `<p class="hint warnline">A saved price looks wrong for ${odd.map((c) => `${button({ label: tickers[c].ticker || c, kind: 'link', act: 'inv-ticker', data: 'sym', v: c })}`).join(', ')}. Open it and delete the price marked “looks off”; the value and the graph then use the price before it.</p>` : ''; })()}
     ${unpriced.length ? `<p class="hint">No price yet for ${unpriced.map((a) => esc(a.cur)).join(', ')}, so ${unpriced.length === 1 ? 'it is' : 'they are'} left out of the total. Prices load when you are online, or set one in Settings, Exchange rates.</p>` : ''}
     ${performanceCard(db, bal, book, items)}${tokenCard(db, book, items)}${feesCard(db, book)}${predictCard(db)}${gains}${dashTabs()}${incomeCard(db)}${tickerCard(db, tickers)}
@@ -480,13 +487,38 @@ export function investments(db) {
 }
 
 // manual tickers: any coin, token, stock or fund, on any platform or market (Tokyo, Korea, NASDAQ...), kept apart from real currencies
+// each coin or share you hold: what one costs, what yours are worth, and whether the price needs you
 function tickerCard(db, tickers) {
-  const used = new Set(db.accounts.filter((x) => !x.deleted).map((x) => x.cur)), list = Object.entries(tickers).filter(([k, t]) => used.has(k) && (t.price > 0 || t.live || t.history));
-  if (!list.length) return '';
-  return coll('i-tick', 'Tickers and Prices <Small Class="muted Gsum">tap One for Its History</small>', `<ul class="calfacts">${list.map(([k, t]) => { const a = db.accounts.find((x) => !x.deleted && x.cur === k), now = a ? priceNow(db, a) : null;
-    return `<li><span>${button({ html: `<b>${esc(t.ticker || k)}</b>`, kind: 'link', act: 'inv-ticker', attr: { 'data-sym': k } })} <small class="muted">${esc(t.name || '')}${t.market ? ' · ' + esc(t.market) : ''}</small><br><small class="muted">${a ? esc(priceStamp(db, a)) : ''}</small></span><b>${now ? f2(now.v, now.quote) : (t.price > 0 ? f2(t.price, t.quote) : 'no price')} ${t.live || t.cgId ? '' : `${button({ label: t.price > 0 ? 'Update' : 'Set price', kind: 'link', act: 'inv-price', data: 'sym', v: k })}`}</b></li>`; }).join('')}</ul>
-    <p class="hint">Coins with a price feed update by themselves when you are online. For shares and other assets, enter the price from time to time (or trade): each entry is kept so you can see how it moved.</p>`, '');
+  const STABLE = new Set(['USDT', 'USDC', 'DAI', 'FDUSD', 'U']);
+  const unit = (q) => (q.v < 0.01 ? `${q.v.toPrecision(3)} ${q.quote}` : fmt(q.v, q.quote));   // a tiny coin price keeps its digits
+  const onDay = (d) => new Date(`${d.slice(0, 10)}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  const bal = balances(db), held = new Map(), live = db.settings.live;
+  for (const a of db.accounts) {
+    if (a.deleted || a.archived || !inInvest(a) || !isAsset(a) || a.cur === HOME || a.cur === 'USD' || !(tickers[a.cur] || CRYPTO.includes(a.cur))) continue;
+    const x = held.get(a.cur) || { a, qty: 0 }; x.qty += bal.get(a.id) || 0; held.set(a.cur, x);
+  }
+  const rows = [...held].filter(([, x]) => Math.abs(x.qty) > 1e-12).map(([k, x]) => {
+    const tk = tickers[k] || {}, now = priceNow(db, x.a), h = tk.history || [], prev = h.length > 1 ? h[h.length - 2] : null, last = h[h.length - 1];
+    const auto = !!((tk.live || tk.cgId) && live && live.ts);
+    const age = tk.priceDate ? Math.max(0, Math.round((Date.now() - new Date(tk.priceDate + 'T12:00:00').getTime()) / DAY_MS)) : null;
+    const need = !now || (!auto && !STABLE.has(k) && (age == null || age > 7));
+    const move = prev && prev.price > 0 && (prev.quote || tk.quote) === (last.quote || tk.quote) ? (last.price / prev.price - 1) * 100 : null;
+    return { k, a: x.a, tk, now, need, move, prev, auto, age, worth: val(db, x.a, x.qty), qty: x.qty };
+  }).sort((p, q) => q.worth - p.worth);
+  if (!rows.length) return '';
+  const when = (r) => (r.auto ? 'Updates by itself' : !r.now ? 'No price yet' : r.age == null ? 'Your price' : r.age === 0 ? 'Your price, set today' : `Your price, ${r.age} day${r.age === 1 ? '' : 's'} old`);
+  const row = (r) => { const ic2 = assetIcon(r.a, tickers), name = r.tk.ticker || r.k;
+    return `<li class="needrow">${button({ kind: 'plain', cls: 'pxrow', act: 'inv-quote', attr: { 'data-sym': r.k }, aria: `${name}: price history and settings`, html: `<span class="pxic">${ic2.html}</span><span class="nmain"><b>${esc(name)}</b>${r.tk.name || r.tk.market ? `<small class="muted">${esc([r.tk.name, r.tk.market].filter(Boolean).join(' · '))}</small>` : ''}<small class="${r.need ? 'stale' : 'muted'}">${esc(when(r))}</small>${r.move != null && Math.abs(r.move) >= 0.005 ? `<small class="${r.move >= 0 ? 'cg' : 'cr'}">${r.move >= 0 ? '▲' : '▼'} ${Math.abs(r.move).toFixed(2)}% since ${esc(onDay(r.prev.date))}</small>` : ''}</span><span class="pxval"><b class="nval">${r.now ? money(r.worth) : '—'}</b><small class="muted">${r.now ? `1 = ${unit(r.now)}` : 'not in your total'}</small></span>` })}${r.need ? button({ label: r.now ? 'Update' : 'Set price', kind: 'ghost', size: 'sm', act: 'inv-quote', attr: { 'data-sym': r.k, 'data-set': '1' }, aria: `${r.now ? 'Update' : 'Set'} the price of ${name}` }) : ''}</li>`; };
+  const group = (title, list, note) => (list.length ? `<h3 class="subh">${title} <span class="pillcount">${list.length}</span></h3><p class="hint">${note}</p><ul class="needlist">${list.slice(0, 5).map(row).join('')}</ul>${list.length > 5 ? `<details class="needmore"><summary>Show ${list.length - 5} more</summary><ul class="needlist">${list.slice(5).map(row).join('')}</ul></details>` : ''}` : '');
+  const need = rows.filter((r) => r.need), fine = rows.filter((r) => !r.need);
+  return coll('i-tick', 'Tickers and Prices', `${group('Needs a price from you', need, 'Missing or over a week old, so your total may be off. Tap the button and type today\'s price.')}
+    ${group('Up to date', fine, 'Nothing to do here. Tap one to see how its price moved.')}`, '');
 }
+ACT['inv-quote'] = (el) => {
+  const sym = el.dataset.sym, a = get().accounts.find((x) => !x.deleted && x.cur === sym); if (!a) return;
+  if (!(get().settings.tickers || {})[sym]) commit((d) => { ensureTicker(d, a); });
+  ACT[el.dataset.set ? 'inv-price' : 'inv-ticker']({ dataset: { sym } });
+};
 ACT['inv-price'] = async (el) => {
   const k = el.dataset.sym, t = (get().settings.tickers || {})[k]; if (!t) return;
   const v = await promptDialog(`Price of 1 ${t.ticker || k} in ${t.quote || 'USD'}`, t.price > 0 ? String(t.price) : '', { type: 'number' });

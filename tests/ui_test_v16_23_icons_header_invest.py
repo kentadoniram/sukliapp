@@ -54,8 +54,8 @@ with sync_playwright() as p:
         # 4 overview
         pg.evaluate("async()=>{const m=await import('/js/invnav.js');m.INV.sec='overview';m.INV.plat='';}"); pg.goto(U + '#/invest'); pg.wait_for_timeout(800)
         ok(n + 'Overview: Home button first, goes to Home', pg.locator('.invact button').first.inner_text().strip().replace('‹', '').strip() == 'Home')
-        ok(n + 'Markets bar explains itself and has + Market Tab', pg.locator('.mktbar .mkttitle b').inner_text() == 'Markets' and pg.locator('.mktbar [data-act=mkt-add]').count() == 1 and pg.locator('.mktbar .mkttitle small').inner_text().strip() != '')
-        ok(n + 'pie button shares the Markets heading row, no row of its own', pg.locator('.mktbar .mkthead .piebtn').count() == 1 and pg.locator('.grprow').count() == 0)
+        ok(n + 'Markets bar explains itself and has + Market Tab', pg.locator('.mktbar .mkttitle b').inner_text() == 'Where Your Money Is' and pg.locator('.mktbar [data-act=mkt-add]').count() == 1 and pg.locator('.mktbar .mkttitle small').inner_text().strip() != '')
+        ok(n + 'the pie sits on the Markets card itself, no button or row of its own', pg.locator('.piebtn').count() == 0 and pg.locator('.mktbar svg.donut').count() <= 1 and pg.locator('.grprow').count() == 0)
         pg.click('.mktbar [data-act=mkt-add]'); pg.wait_for_selector('#prompt-input, .dlg input, input[type=text]', timeout=4000)
         ok(n + 'no script errors', not errs, errs[:2])
         pg.context.close()

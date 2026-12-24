@@ -23,7 +23,7 @@ with sync_playwright() as p:
             tag = f'{label} {name}:'
             if pid == 'budget': pg.goto('http://localhost:8123/#/budget'); pg.wait_for_selector('svg.donut .slice'); pg.wait_for_timeout(700); pg.evaluate(CLEAR)
             if pid == 'invest':
-                pg.evaluate("(async()=>{const m=await import('/js/ui.js');await import('/js/invest.js');const b=document.createElement('button');b.dataset.act='inv-pie';document.body.appendChild(b);b.click();b.remove()})()")
+                pg.goto('http://localhost:8123/#/invest'); pg.wait_for_selector('svg.donut[data-v=inv]'); pg.wait_for_timeout(700); pg.evaluate(CLEAR); pg.evaluate("document.querySelector('svg.donut[data-v=inv] .slice').dispatchEvent(new MouseEvent('click',{bubbles:true}))")
             else:
                 check(f'{tag} no separate Enlarge button', pg.locator('text=Enlarge the pie').count() == 0)
                 sv = pg.locator(f'svg.donut[data-v={pid}]'); sv.scroll_into_view_if_needed()

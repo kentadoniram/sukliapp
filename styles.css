@@ -1896,10 +1896,6 @@ img.rcpt[data-act] { cursor: zoom-in; }
 
  .nwsplit > .updated, .nwsplit > .linkbtn { grid-column: 1 / -1; }
 
-.piebtn { --ct-shadow: none; --ct-pad: 0; --ct-r: var(--r-m); --ct-bd: var(--iv-add); --ct-bg: var(--sheet); flex: none; width: var(--box-44); height: var(--h-44); display: grid; place-items: center; border: var(--bw) solid var(--ct-bd); border-radius: var(--ct-r); background: var(--ct-bg); color: var(--iv-add); cursor: pointer; }
-
-.piebtn .ic { width: var(--box-22); height: var(--box-22); }
-
 .pielegend button.on { background: var(--tint); border-radius: var(--r-s); }
 
  .donut .slice.picked { stroke-opacity: 1; }
@@ -4530,6 +4526,11 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 .srcdot.own { background: var(--warn); }
 
 .needrow small.stale { color: var(--warn); font-weight: 650; }
+.pxrow { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: var(--sp-3); text-align: left; background: none; border: 0; padding: 0; color: inherit; font: inherit; min-height: var(--box-44); }
+.pxic { flex: none; display: grid; place-items: center; width: var(--box-32); height: var(--box-32); overflow: hidden; }
+.pxic :is(img, svg) { width: 100%; height: 100%; object-fit: contain; }
+.pxrow .nmain small { white-space: normal; }
+.pxval { flex: none; display: grid; justify-items: end; }
 
 /* All Categories sheet: a + beside every group, and + New category stays in view like Save */
 .catgroup h3 .ghname { flex: 1; min-width: 0; }
@@ -4573,7 +4574,7 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 .invplatrow .chev { flex: none; color: var(--ink2); }
 /* market tabs on Investments */
 /* Investments Overview market bar: what it is, the tabs, one action per job; the pie button shares the heading row */
-.mktbar { align-items:center; flex-wrap:wrap; display: grid; gap: var(--sp-2); margin: var(--sp-2) 0; padding: var(--sp-3); background: var(--tint); border-radius: var(--r-m); }
+.mktbar { display: grid; gap: var(--sp-3); margin: var(--sp-3) 0; padding: var(--card-pad); }
 
 .mktbar .mkthead { align-items: flex-start; }
 
@@ -4583,9 +4584,7 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 
 .mktbar .mkttitle small { color: var(--ink2); font-size: var(--fz-12); line-height: 1.35; }
 
-.mktbar .piebtn { width: auto; height: auto; min-height: var(--h-32); padding: 0 var(--sp-3); display: inline-flex; align-items: center; gap: var(--sp-2); flex: none; }
 
-.mktbar .piebtn .ic { width: var(--box-18); height: var(--box-18); }
 
 .mktbar .mktbtns { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
 
