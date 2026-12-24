@@ -4897,3 +4897,13 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 .cftrend .run { fill: none; stroke: var(--line); stroke-width: var(--bw-2); stroke-linejoin: round; }
 .legend i.k.run { background: var(--line); }
 .hideearn { margin: var(--sp-3) 0; font-size: var(--fz-14); }
+
+/* Cash Flow, Statistics view */
+.sttable { overflow-x: auto; }
+table.stats { width: 100%; border-collapse: collapse; font-size: var(--fz-13); }
+.stats th, .stats td { padding: var(--sp-2) var(--sp-1); text-align: right; border-bottom: var(--bw) solid var(--rule); }
+.stats th:first-child, .stats td:first-child { text-align: left; }
+.cftrend .band { fill: var(--tint); }
+.cftrend .meanline { stroke: var(--line); stroke-width: var(--bw-2); }
+.cftrend .farbar, .legend i.k.far { fill: var(--warn); background: var(--warn); }
+.brbar .freq { fill: var(--line); }

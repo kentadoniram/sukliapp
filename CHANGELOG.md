@@ -6,6 +6,7 @@ The README keeps only the latest few entries; this file is the full record. Desi
 
 ## What's new in v16
 
+- **16.151:** Cash Flow Statistics view (variance, standard deviation, budget variance, frequency distribution, seasonal decomposition, year on year).
 - **16.150:** Hide-interest checkbox in Transactions; analyst-style Cash Flow page.
 - **16.149:** Fixed every Investments bottom tab lighting up; "Markets" became a "Where Your Money Is" card with its pie; Tickers and Prices redesigned (needs a price / up to date, holding value, price change); enlarged Investments pie now follows the Investments currency.
 - **16.148:** One shared enlarged pie view (js/pieview.js) for all four pies; portion details never cover the chart; "Enlarge the pie" buttons removed; Budget warnings open it with the group chosen.

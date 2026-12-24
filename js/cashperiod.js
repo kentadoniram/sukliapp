@@ -7,6 +7,7 @@ import { ACT, esc } from './ui.js';
 import { ui, coll, openGroupDetail } from './screens.js';
 import { bgStyle } from './dyn.js';
 import { today } from './rolling.js';
+import { statsBody } from './statsview.js';
 import { sum } from './basics.js';
 import { DAY_MS, addDays } from './time.js';
 
@@ -53,6 +54,7 @@ export function cfPicker() {
     : mode === 'month' ? '' : `<div class="cfnav">${button({ label: '‹', kind: 'plain', cls: 'iconbtn', act: 'cf-step', aria: `Previous ${mode}`, attr: { 'data-d': '-1' } })}<b>${esc(r.title)}</b>${button({ label: '›', kind: 'plain', cls: 'iconbtn', act: 'cf-step', aria: `Next ${mode}`, attr: { 'data-d': '1' } })}</div>`;
   return `<section class="cfpick" aria-label="Cash flow period">${seg({ options: MODES, value: mode, act: 'cf-mode', aria: 'Period', t1: true })}${nav}</section>`;
 }
+ACT['cf-view'] = (el) => { ui.cfView = el.dataset.v; render(); };
 ACT['cf-mode'] = (el) => { ui.cfMode = el.dataset.v; render(); };
 ACT['cf-step'] = (el) => { ui.month = shiftMonth(ui.month, (+el.dataset.d) * (cfMode() === 'year' ? 12 : 3)); render(); };
 ACT['cf-pick'] = async (el) => {
@@ -161,8 +163,11 @@ function table(now, was, goodUp, month, kind) {
 
 // everything below the period chooser
 export function cfBody(db, { history = '', accounts = '' } = {}) {
-  const r = cfRange(), st = cfStats(db, r.from, r.to), cmp = cfCompare(r), was = cfStats(db, cmp.from, cmp.to), month = cfMode() === 'month';
-  return `${headline(st, was, cmp, month)}
+  const view = ui.cfView || 'summary', tabs = seg({ options: [{ label: 'Summary', value: 'summary' }, { label: 'Statistics', value: 'stats' }], value: view, act: 'cf-view', aria: 'View', t1: true });
+  const r = cfRange();
+  if (view === 'stats') return `${tabs}${statsBody(db, r)}`;
+  const st = cfStats(db, r.from, r.to), cmp = cfCompare(r), was = cfStats(db, cmp.from, cmp.to), month = cfMode() === 'month';
+  return `${tabs}${headline(st, was, cmp, month)}
     ${coll('c-find', 'What Stands Out', findings(st, was, cmp, partsBetween(db, r.from, r.to)))}
     ${coll('c-bridge', 'Where the Money Went', bridge(st, month))}
     ${coll('c-trend', `Trend by ${st.unit[0].toUpperCase()}${st.unit.slice(1)}`, st.count ? trendSvg(st) : '<p class="empty">No entries in this period.</p>')}

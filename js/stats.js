@@ -85,3 +85,40 @@ export function forecastSeries(series, aux = null) {
   const pick = chooseMethod(s, a), m = METHODS[pick.name], value = Math.max(0, m.f(s, a)), rg = rangeFor(s, (h) => m.f(h, a), value);
   return { method: pick.name, label: m.label, value, tested: pick.tests, mae: ((pick.ranked.find((r) => r.name === pick.name)) || {}).mae ?? null, low: rg.low, high: rg.high, range: rg, ranked: pick.ranked, why: pick.why, shift, usedFrom: from, used: s.length };
 }
+
+// ---- descriptive statistics (Cash Flow, Statistics view) ----
+// sample variance and standard deviation (divide by n - 1): the months you have are a sample of your habit
+export const variance = (a) => { if (a.length < 2) return 0; const m = mean(a); return sum(a.map((v) => (v - m) ** 2)) / (a.length - 1); };
+export const stdev = (a) => Math.sqrt(variance(a));
+
+// frequency distribution over round 1-2-5 steps, so small and large amounts are both readable; at most `max` classes
+export function frequency(values, max = 8) {
+  if (!values.length) return [];
+  const lo = Math.min(...values), hi = Math.max(...values), edges = [];
+  for (let p = 1; p <= 1e12 && (!edges.length || edges[edges.length - 1] <= hi); p *= 10) for (const k of [1, 2, 5]) { edges.push(k * p); if (k * p > hi) break; }
+  let cut = edges.filter((e) => e > lo && e <= hi);
+  while (cut.length > max - 1) cut = cut.filter((_, i) => (cut.length - 1 - i) % 2 === 0);
+  const bins = [0, ...cut].map((from, i) => ({ from, to: cut[i] ?? null, n: 0, total: 0 }));
+  for (const v of values) { let i = bins.length - 1; while (i > 0 && v < bins[i].from) i--; bins[i].n++; bins[i].total += v; }
+  return bins;
+}
+
+// classical additive decomposition: value = trend + seasonal + residual, for a cycle of `period` steps.
+// Trend is a centred moving average (2 x 12 when the period is even); seasonal is the average gap from the trend at each place in the cycle.
+// `phase` is the place in the cycle of the first value. Needs two full cycles.
+export function decompose(series, period, phase = 0) {
+  const n = series.length; if (n < 2 * period) return null;
+  const h = period >> 1;
+  const tr = series.map((_, i) => {
+    if (i < h || i + h >= n) return null;
+    const w = series.slice(i - h, i + h + 1);
+    return period % 2 ? mean(w) : (sum(w) - (w[0] + w[w.length - 1]) / 2) / period;
+  });
+  const slot = (i) => (i + phase) % period;
+  const raw = Array.from({ length: period }, (_, s) => mean(series.map((v, i) => (tr[i] != null && slot(i) === s ? v - tr[i] : null)).filter((v) => v != null)));
+  const mid = mean(raw), index = raw.map((v) => v - mid);
+  const seasonal = series.map((_, i) => index[slot(i)]), residual = series.map((v, i) => (tr[i] == null ? null : v - tr[i] - seasonal[i]));
+  const res = residual.filter((v) => v != null), both = residual.map((v, i) => (v == null ? null : v + seasonal[i])).filter((v) => v != null);
+  const strength = variance(both) > 0 ? Math.max(0, Math.min(1, 1 - variance(res) / variance(both))) : 0;
+  return { trend: tr, seasonal, residual, index, strength };
+}
