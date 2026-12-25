@@ -1,3 +1,4 @@
+import { statCard, priceStats } from './statviews.js';
 // Investments tab: crypto grouped by exchange (every coin is its own balance with its own market value), plus investments and
 // other financial products such as MP2. First rough version: valuation and structure; buy/sell comes next.
 import './realizedpnl.js';
@@ -438,6 +439,7 @@ export function investments(db) {
         <li><span>Assets held</span><b>${coins.size}</b></li><li><span>Wallets</span><b>${wl.size}</b></li><li><span>Transactions</span><b>${txN}</b></li></ul>${secC}</section>
       <section class="ui-card invcard ivplat"${pcStyle(platColor(sel))}><div class="holdhead"><h2 class="invh">Holdings</h2>${sel !== 'Wallets and other' ? button({ label: 'Platform Settings', kind: 'link', size: 'sm', cls: 'holdset', act: 'plat-open', data: 'ex', v: sel, aria: `Settings for the platform ${sel}` }) : ''}</div>${list.length ? walletBlocks(list, tot) : '<p class="hint">Nothing in this platform yet.</p>'}${(() => { const n = cryptoAll.filter((a) => platOf(a) === sel).length - list.length; return n > 0 || showEmpty ? `<p class="hint">${showEmpty ? 'Showing empty assets.' : `${n} empty asset${n === 1 ? '' : 's'} hidden.`} ${button({ label: showEmpty ? 'Hide them' : 'Show them', kind: 'link', act: 'inv-empty' })}</p>` : ''; })()}
         ${sel !== 'Wallets and other' ? platActs(sel) : ''}</section>
+      ${returnStats(db, list)}
       <section class="ui-card invcard" id="plattx"><h2 class="invh">Transactions on ${esc(sel)}</h2>${txList(db, ids, sel)}</section></div>`;
   };
   const cats = CATS.map(([id, title, subt]) => { const l = id === 'crypto' ? [...platMap.values()].flat() : catItems[id], count = id === 'crypto' ? platMap.size : l.length; return { id, title, sub: subt, count, total: money(exSum(l)), one: id === 'crypto' ? 'platform' : 'product', many: id === 'crypto' ? 'platforms' : 'products' }; });
@@ -737,6 +739,11 @@ function tokenCard(db, book, items) {
   return panel('i-tok', `Per-Token Performance <small class="muted gsum">${sgn(tot)}</small>`, `<div class="rows plain tokrows">${rows.map((r) => `${button({ html: `<span class="rmain"><strong>${esc(tokName(db, r.cur))}</strong><small>${r.value > 0 ? `Value now ${money(r.value)}` : 'Sold out'}</small>${r.platforms.length ? `<small class="tokpl">On ${esc(r.platforms.join(', '))}</small>` : ''}${r.avgCost != null ? `<small class="tokavg">Avg cost ${px(r.avgCost)} · Breakeven ${px(r.breakeven)}</small>` : ''}</span><span class="ramt ${tcl(r.gain)}"><b>${sgn(r.gain)}</b><small>${r.pct == null ? 'cost not known' : `${r.pct >= 0 ? '+' : '−'}${Math.abs(r.pct).toFixed(2)}%`}</small></span>`, kind: 'plain', cls: 'row tokrow', act: 'tok-open', attr: { 'data-cur': r.cur } })}`).join('')}</div>
     <p class="hint">Profit and loss = profit on paper + profit from selling, after fees. Interest and other income are shown separately in the detail and are not part of it. Only units bought through Buy / sell, or a cost you typed, have a known cost.</p>`, '');
 }
+// price statistics for each coin or stock held on a platform (cash-like money has no price return)
+function returnStats(db, list) {
+  const curs = [...new Set(list.map((a) => a.cur))].filter((c) => c !== HOME && !['USD', 'USDT', 'USDC', 'DAI', 'FDUSD', 'U'].includes(c) && (((db.settings.tickers || {})[c] || {}).history || []).length > 1);
+  return curs.length ? statCard('pl-stats', 'Price Statistics', curs.map((c) => statCard(`pl-stats-${c}`, esc(tokName(db, c)), priceStats(db, c), true)).join('')) : '';
+}
 const tokList = (r) => {
   // a row: the label on the left (a small second line may explain it) and the value on the right, never broken in the middle of a number
   const line = (k, v, c = '', note = '', sub = '') => `<li><span class="kl">${k}${note ? `<small>${note}</small>` : ''}</span><b class="kv ${c}">${v}${sub ? `<small>${sub}</small>` : ''}</b></li>`;
@@ -758,7 +765,7 @@ const tokList = (r) => {
 // the explanation of average cost, breakeven and percent lives in the Glossary (glossary.js), not on this screen
 ACT['tok-open'] = (el) => {
   const db = get(); setInvCur(db); const book = tradeBook(db.txs, db.accounts), r = tokenPerformance(db, book, live(db.accounts).filter(inInvest).filter(isAsset), HOME).find((x) => x.cur === el.dataset.cur); if (!r) return;
-  sheet(`<p class="hint">Overall: every platform and wallet that holds ${esc(tokName(db, r.cur))}${r.platforms.length ? ` (${esc(r.platforms.join(', '))})` : ''}.</p>${tokList(r)}<div class="btnrow tight">${button({ label: 'What do these words mean?', kind: 'link', act: 'glossary', data: 'q', v: 'Breakeven' })}</div>`, { title: `${tokName(db, r.cur)} Performance` });
+  sheet(`<p class="hint">Overall: every platform and wallet that holds ${esc(tokName(db, r.cur))}${r.platforms.length ? ` (${esc(r.platforms.join(', '))})` : ''}.</p>${tokList(r)}${statCard('tok-stats', 'Price Statistics', priceStats(db, r.cur), true)}<div class="btnrow tight">${button({ label: 'What do these words mean?', kind: 'link', act: 'glossary', data: 'q', v: 'Breakeven' })}</div>`, { title: `${tokName(db, r.cur)} Performance` });
 };
 // The same figures for ONE account only (for example Bitget > Spot > USDT), shown inside that asset's details. Nothing from other platforms is mixed in.
 export function assetPerfHtml(db, a) {
@@ -767,7 +774,8 @@ export function assetPerfHtml(db, a) {
   const r = tokenPerformance(db, tradeBook(db.txs, db.accounts), [a], HOME)[0]; if (!r) return '';
   const where = a.exchange ? `${a.exchange}${walletOf(a) ? ' ' + walletOf(a) : ''}` : a.name;
   return `<section class="assetperf">${coll(`ap-${a.cur}-${where}`, `${esc(tokName(db, a.cur))} Performance on ${esc(where)}`, `${tokList(r)}
-    <div class="btnrow tight">${button({ label: 'What do these words mean?', kind: 'link', act: 'glossary', data: 'q', v: 'Breakeven' })}${button({ label: `Overall ${tokName(db, a.cur)} performance (all platforms)`, kind: 'link', act: 'tok-open', data: 'cur', v: a.cur })}</div>`, '', true)}</section>`;
+    <div class="btnrow tight">${button({ label: 'What do these words mean?', kind: 'link', act: 'glossary', data: 'q', v: 'Breakeven' })}${button({ label: `Overall ${tokName(db, a.cur)} performance (all platforms)`, kind: 'link', act: 'tok-open', data: 'cur', v: a.cur })}</div>`, '', true)}</section>
+    ${statCard(`ps-${a.cur}-${where}`, 'Price Statistics', priceStats(db, a.cur))}`;
 }
 
 ACT['inv-cost'] = async (el) => {

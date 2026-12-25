@@ -143,3 +143,29 @@ export function welch(a, b, p) {
   const t = diff / Math.sqrt(x + y), df = (x + y) ** 2 / (x ** 2 / (a.length - 1) + y ** 2 / (b.length - 1));
   return { diff, t, df, p: p(Math.abs(t), df) };
 }
+
+// the most frequent exact value (to the cent). Null when nothing repeats: then there is no mode. Several equally common values are all returned.
+export function mode(a) {
+  const count = new Map(); for (const v of a) { const k = Math.round(v * 100) / 100; count.set(k, (count.get(k) || 0) + 1); }
+  const top = Math.max(0, ...count.values());
+  return top < 2 ? null : { values: [...count].filter(([, n]) => n === top).map(([v]) => v).sort((x, y) => x - y), count: top, n: a.length };
+}
+// shape of a distribution, sample-adjusted (the same as Excel SKEW and KURT). Kurtosis is "excess": a bell curve is 0.
+const moment = (a, k) => { const m = mean(a); return sum(a.map((v) => (v - m) ** k)) / a.length; };
+export function skewness(a) {
+  const n = a.length, m2 = n >= 3 ? moment(a, 2) : 0; if (!(m2 > 1e-12)) return null;
+  return (moment(a, 3) / m2 ** 1.5) * (Math.sqrt(n * (n - 1)) / (n - 2));
+}
+export function kurtosis(a) {
+  const n = a.length, m2 = n >= 4 ? moment(a, 2) : 0; if (!(m2 > 1e-12)) return null;
+  return ((n + 1) * (moment(a, 4) / m2 ** 2 - 3) + 6) * ((n - 1) / ((n - 2) * (n - 3)));
+}
+// compound annual growth rate as a fraction. Only for positive values at least a year apart: a shorter span exaggerates when annualised.
+export const cagr = (start, end, years) => (start > 0 && end > 0 && years >= 1 - 1 / 365 ? (end / start) ** (1 / years) - 1 : null);
+// autocorrelation of an evenly spaced series at one lag. Null when there is too little data (under 8 values or two lags) or no variation.
+export function autocorr(a, lag) {
+  const n = a.length; if (n < Math.max(8, 2 * lag)) return null;
+  const m = mean(a), den = sum(a.map((v) => (v - m) ** 2)); if (!(den > 1e-12)) return null;
+  let num = 0; for (let i = 0; i + lag < n; i++) num += (a[i] - m) * (a[i + lag] - m);
+  return num / den;
+}

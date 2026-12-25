@@ -1,3 +1,5 @@
+import { listStats, statCard } from './statviews.js';
+import { shapeBlock } from './statkit.js';
 // Analytics dashboard: interactive replacement for Reports. Every number can be tapped to see the entries behind it.
 import { spendOddsBlock } from './probview.js';
 import { sum } from './basics.js';
@@ -54,6 +56,9 @@ function filt(parts) {
 const inc = (ps) => sum(ps.filter((p) => p.kind === 'income').map((p) => p.v));
 const exp = (ps) => sum(ps.filter((p) => p.kind === 'expense').map((p) => p.v));
 
+// one value per entry: an itemised receipt is one payment
+const entryValues = (ps) => { const by = new Map(); for (const p of ps) by.set(p.t.id, (by.get(p.t.id) || 0) + p.v); return [...by.values()].filter((v) => v > 0); };
+
 // ---- drill-down: the entries behind any number ----
 let LAST = [];
 export function openTxList(title, parts) {
@@ -61,6 +66,7 @@ export function openTxList(title, parts) {
   const rows = parts.slice().sort((a, b) => (a.t.date < b.t.date ? 1 : -1));
   const total = sum(rows.map((p) => (p.kind === 'income' ? p.v : -p.v)));
   const s = sheet(`<p class="hint">${rows.length} ${rows.length === 1 ? 'entry' : 'entries'} · net <b class="${total < 0 ? 'neg' : 'in'}">${money(total)}</b></p>
+    ${listStats(rows)}
     <div class="rows plain">${rows.slice(0, 200).map((p) => { const c = cm.get(p.cat), a = am.get(p.t.acct);
       return `${button({ html: `<i class="badge sm"${bgStyle(groupColor(p.group))}>${esc((p.group || '?')[0])}</i>
         <span class="rmain"><strong>${esc(p.label || p.t.name || (c ? c.name : 'Entry'))}</strong><small>${esc(p.t.date.slice(0, 10))} · ${esc(c ? c.name : '')}${a ? ' · ' + esc(a.name) : ''}</small></span>
@@ -187,7 +193,7 @@ export function analytics(db) {
   LAST = { parts, P };
   return `${backHdr('Analytics')}${filters}${kpis}
     ${coll('an-ie', 'Income vs Spending', incExp)}${coll('an-cf', 'Cash Flow (Running Net)', line(cf, 'Running net cash flow'))}${coll('an-nw', 'Net Worth', line(nwS, 'Net worth'))}
-    ${coll('an-by', 'Where the Money Went', breakdown)}${coll('an-merch', 'By Merchant', merchHtml)}${coll('an-odds', 'Odds: Spending and Saving', spendOddsBlock(partsBetween(db, '0000-01-01', '9999-12-31').filter((p) => p.kind === 'income' || p.kind === 'expense')))}${coll('an-bud', 'Budgets and Limit', budgets)}${coll('an-card', 'Credit Cards', cardsHtml)}${coll('an-cmp', 'Compared with the Earlier Period', compare)}${coll('an-top', 'Biggest Expenses', topHtml)}`;
+    ${statCard('an-shape', 'Spending Patterns', shapeBlock(entryValues(exps), money))}${coll('an-by', 'Where the Money Went', breakdown)}${coll('an-merch', 'By Merchant', merchHtml)}${coll('an-odds', 'Odds: Spending and Saving', spendOddsBlock(partsBetween(db, '0000-01-01', '9999-12-31').filter((p) => p.kind === 'income' || p.kind === 'expense')))}${coll('an-bud', 'Budgets and Limit', budgets)}${coll('an-card', 'Credit Cards', cardsHtml)}${coll('an-cmp', 'Compared with the Earlier Period', compare)}${coll('an-top', 'Biggest Expenses', topHtml)}`;
 }
 
 const redraw = () => window.dispatchEvent(new Event('sukli-render'));

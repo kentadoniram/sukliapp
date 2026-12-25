@@ -1,3 +1,4 @@
+import { budgetStats } from './statviews.js';
 // The extra windows: menu drawer, Calendar, Budget (donut), Cash flow, Categories, and the detail sheets.
 import './xferview.js';
 import { button, selectField, card as uiCard } from './components.js';
@@ -345,6 +346,7 @@ function budgetInner(db) {
     ${suggestCard(db, ym)}
     ${needsCard(db, ym) ? coll('b-needs', 'Daily Needs Outlook', needsCard(db, ym)) : ''}
     ${coll('b-class', 'Needs, Wants and Luxury', classCard(db, ym) || '<p class="hint">Nothing spent in this month yet.</p>')}
+    ${budgetStats(db, ym)}
     <div id="bpie"><section class="seg-wrap"><div class="segm" role="group" aria-label="Split by">${[['group', 'By group'], ['category', 'By category']].map(([v, l]) => `${button({ html: `${l}`, kind: 'plain', cls: `${by === v ? 'on' : ''}`, act: 'pieby', pressed: by === v, attr: { 'data-v': v } })}`).join('')}</div>
       ${donut}${total ? '<p class="hint center">Tap the pie to enlarge it, or a row for the detail.</p>' : ''}</section>
     <section>${slices.map(rowFor).join('')}</section></div>`;

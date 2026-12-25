@@ -11,6 +11,8 @@ import { tTwoSidedP } from './mlkit.js';
 import { today } from './rolling.js';
 import { addDays, DAY_MS } from './time.js';
 import { bgStyle } from './dyn.js';
+import { shapeBlock, modeText, autocorrBlock, flowGrowth } from './statkit.js';
+import { skewness } from './stats.js';
 
 const R = (n) => `${n < -0.5 ? '−' : ''}${fmt(Math.abs(n), HOME, { round: true })}`;
 const short = (v) => `${v < 0 ? '−' : ''}${compact(Math.abs(v), '')}`;
@@ -69,6 +71,32 @@ function summary(hist) {
   const said = test === null ? '<p class="hint">Testing whether your average changed needs 12 finished months.</p>'
     : `<p class="hint"><b>Did your average change?</b> The last 6 months average ${R(mean(v.slice(-6)))}, the 6 before ${R(mean(v.slice(-12, -6)))}. p = ${test.p < 0.001 ? 'under 0.001' : test.p.toFixed(3)} (Welch t-test): ${test.p < 0.05 ? 'a real change.' : 'within your normal month-to-month swings.'}</p>`;
   return `${tiles}${said}<p class="hint">${full.length} finished months, ${esc(monthLabel(full[0].k))} to ${esc(monthLabel(full[full.length - 1].k))}.</p>`;
+}
+// whole months only: the first month counts when records begin in its first 3 days
+const whole = (hist) => { const list = finished(hist); const start = hist.parts.reduce((m, p) => (p.t.date < m ? p.t.date : m), '9999-99-99'); return list.length && list[0].k === start.slice(0, 7) && +start.slice(8, 10) > 3 ? list.slice(1) : list; };
+// ---- mode, skewness and kurtosis of the entries in the chosen period ----
+function shape(db, r) {
+  const kind = kindOf() === 'income' ? 'income' : 'expense', by = new Map(), groups = new Map();
+  for (const p of partsBetween(db, r.from, r.to)) if (p.kind === kind) { by.set(p.t.id, (by.get(p.t.id) || 0) + p.v); if (!groups.has(p.group)) groups.set(p.group, []); groups.get(p.group).push(p.v); }
+  const values = [...by.values()].filter((v) => v > 0);
+  if (!values.length) return `<p class="empty">No ${kind === 'income' ? 'income' : 'spending'} entries in this period.</p>`;
+  const rows = [...groups].sort((a, b) => b[1].length - a[1].length).slice(0, 8).map(([g, v]) => { const sk = v.length >= 8 ? skewness(v) : null; return `<tr><td><i class="dot2"${bgStyle(groupColor(g))}></i>${esc(g)}</td><td>${v.length}</td><td>${modeText(v, R).value}</td><td>${R(median(v))}</td><td>${sk === null ? '—' : sk.toFixed(1)}</td></tr>`; });
+  return `${kindOf() === 'net' ? '<p class="hint">These describe single entries, so spending is shown.</p>' : ''}${shapeBlock(values, R)}<h3>By Group</h3>${table(['Group', 'Items', 'Mode', 'Median', 'Skew'], rows)}`;
+}
+// ---- autocorrelation: does a pattern repeat? ----
+function repeats(hist) {
+  const kind = kindOf(), months = whole(hist), days = new Map();
+  for (const p of hist.parts) { const d = p.t.date.slice(0, 10); days.set(d, (days.get(d) || 0) + amount(p, kind)); }
+  const first = [...days.keys()].sort()[0], list = [];
+  if (first) { const end = addDays(today(), -1); for (let d = addDays(end, -179) > first ? addDays(end, -179) : first; d <= end; d = addDays(d, 1)) list.push(days.get(d) || 0); }
+  return `<h3>Month to Month</h3>${autocorrBlock(months.map((m) => total(m.parts, kind)), [[1, '1 month'], [3, '3 months'], [6, '6 months'], [12, '12 months']], 'finished months')}
+    <h3>Day to Day</h3>${autocorrBlock(list, [[1, '1 day'], [7, '1 week'], [14, '2 weeks'], [30, '30 days']], 'days')}<p class="hint">A day or month without entries counts as zero.</p>`;
+}
+// ---- compound annual growth rate ----
+function growth(hist) {
+  if (kindOf() === 'net') return '<p class="empty">A growth rate needs amounts above zero, and net can be negative. Choose Spending or Income.</p>';
+  const months = whole(hist);
+  return flowGrowth(months.map((m) => total(m.parts, kindOf())), months.map((m) => mlabel(m.k)), R);
 }
 // ---- month on month ----
 function monthly(hist) {
@@ -210,6 +238,9 @@ export function statsBody(db, r) {
     ${coll('st-spread', 'Variance and Standard Deviation', spread(db, hist))}
     ${coll('st-budget', 'Budget Variance', budgetVariance(db, ym))}
     ${coll('st-freq', 'Frequency Distribution', distribution(db, r))}
+    ${coll('st-shape', 'Mode, Skewness and Kurtosis', shape(db, r))}
+    ${coll('st-auto', 'Autocorrelation', repeats(hist))}
+    ${coll('st-cagr', 'Compound Annual Growth Rate', growth(hist))}
     ${coll('st-season', 'Seasonal Decomposition', season(db, hist))}
     ${coll('st-yoy', 'Year on Year', yearly(db, hist, +r.to.slice(0, 4)))}`;
 }

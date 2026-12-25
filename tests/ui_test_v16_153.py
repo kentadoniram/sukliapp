@@ -44,7 +44,7 @@ with sync_playwright() as p:
     a = ev("(async()=>(await import('/js/modeldocs.js')).STAT_AUDIT.map(r=>[r[0],r[1]]))()")
     st = dict(a)
     for k in ('Minimum / Maximum', 'Variance', 'Standard deviation', 'Frequency distribution', 'Exponential Moving Average (EMA)', 'Month-over-Month (MoM)', 'Year-over-Year (YoY)', 'Seasonal decomposition'): check(f'{k} implemented', st.get(k) == 'Fully implemented')
-    check('missing ones say not yet', st.get('Mode') == 'Not yet implemented' and 'Not yet implemented: Mode' in g)
+    check('missing ones say not yet', st.get('Chi-square test') == 'Not yet implemented' and 'Not yet implemented:' in g)
     check('nothing partial is left', 'Partially implemented' not in st.values() and not errs)
     b.close()
 print(errs)

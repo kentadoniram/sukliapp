@@ -1,3 +1,4 @@
+import { accountStats, netWorthStats } from './statviews.js';
 // Accounts page (grouped and sorted), account detail with history, net worth, interest and credit-card details.
 import { cbPendingCard } from './cashbackui.js';
 import { catIcon } from './caticons.js';
@@ -204,7 +205,8 @@ export function accounts(db) {
     ${sections || (invAccts.length || side === 'liabs' ? '' : '<p class="empty">No accounts yet. Tap “Add account” and start with the money you have today, for example your wallet or a bank account.</p>')}
     ${side === 'assets' && invAccts.length ? invCards(invAccts, val, db, bal) : ''}
     ${side === 'liabs' && !shown.length ? '<p class="empty">No liabilities. Credit cards, loans and money you owe will be listed here.</p>' : ''}
-    ${hidden ? `<p class="muted center">${hidden} archived ${hidden === 1 ? 'account' : 'accounts'}. ${button({ label: 'View archived', kind: 'chip', act: 'acct-archived' })}</p>` : ''}`;
+    ${hidden ? `<p class="muted center">${hidden} archived ${hidden === 1 ? 'account' : 'accounts'}. ${button({ label: 'View archived', kind: 'chip', act: 'acct-archived' })}</p>` : ''}
+    ${netWorthStats(db)}`;
 }
 document.addEventListener('change', (e) => { const el = e.target.closest && e.target.closest('select[data-aview]'); if (el) { view[el.dataset.aview] = el.value; saveView(); render(); } });
 ACT.accside = (el) => { view.side = el.dataset.v; saveView(); render(); };
@@ -375,6 +377,7 @@ export function openAccountDetail(id) {
       <p class="hint tap">Touch and drag along the line to read the balance on each day.</p>
       <div class="facts"><div><span>In this month</span><b class="in">${money(inM, a.cur)}</b></div><div><span>Out this month</span><b>${money(outM, a.cur)}</b></div><div><span>Entries</span><b>${hist.length}</b></div></div>
       ${assetPerfHtml(db, a)}
+      ${accountStats(db, a)}
       ${card ? `${uiCard({ kind: 'cardbox', tag: 'div', body: `<h3>Credit Card</h3>
         <div class="facts"><div><span>Owed</span><b>${money(card.owed, a.cur)}</b></div><div><span>Limit</span><b>${card.limit ? money(card.limit, a.cur) : '—'}</b></div><div><span>Available</span><b>${card.avail != null ? money(Math.max(0, card.avail), a.cur) : '—'}</b></div></div>
         ${card.limit ? `<span class="util big ${card.used >= 80 ? 'hot' : card.used >= 50 ? 'mid' : ''}" role="img" aria-label="${card.used}% used"><i${wStyle(card.used)}></i></span><p class="hint">${card.used}% of the limit is used. Staying under about 30% is easier on your credit.</p>` : '<p class="hint">Add the credit limit in Edit to see how much is used.</p>'}
