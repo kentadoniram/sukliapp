@@ -2,34 +2,70 @@
 // Each entry lists where the code lives so the text can be re-checked. Nothing here is computed: the live numbers are in modelguide.js.
 import { esc } from './ui.js';
 
-export const FULL = 'Fully implemented', PART = 'Partially implemented', NONE = 'Not implemented', PLAN = 'Planned';
+export const FULL = 'Fully implemented', PART = 'Partially implemented', NONE = 'Not yet implemented', PLAN = 'Planned';
 
 // Audit of the statistics and time-series techniques asked about. `where` is the real code, `note` says exactly what exists.
 export const STAT_AUDIT = [
-  ['Minimum / Maximum', PART, 'rolling.js rollingSummary (hi, lo); glance.js netExtreme, bigWeek; finance.js feeFit (smallest fee)',
-    'No general min/max tool for any series. The highest and lowest 7-day average over the last year, the best and worst month by net, the biggest purchase of the week and the smallest fee on a transfer route are each worked out in their own place.'],
-  ['Variance', NONE, 'stats.js trend (variance of the Mann-Kendall count); finance.js pearson (sums of squares)',
-    'Never computed or shown as a figure. Only used inside two other tests.'],
-  ['Standard deviation', NONE, 'stats.js mad, robustZ',
-    'Not implemented. The app deliberately uses the median and MAD (1.4826 x MAD stands in for a standard deviation) so one big dinner cannot distort the spread.'],
-  ['Percentiles', FULL, 'stats.js quantile; insights.js pace; stats.js rangeFor; rolling.js quant',
-    'Used for the 10th/90th percentile ranges, the 80th percentile of misses and the 25th/75th percentile of daily averages. There is no screen where you pick a percentile.'],
-  ['Frequency distribution', NONE, '(closest: finance.js weeklyCounts, calendarEffects.dowIndex)',
-    'No histogram or bucketed distribution anywhere. Weekly purchase counts and the weekday index are the nearest things, and they are counts per week or weekday, not a distribution of amounts.'],
+  ['Minimum / Maximum', FULL, 'statsview.js summary; rolling.js rollingSummary',
+    'Cash Flow > Statistics: the lowest and highest month and the range, for spending, income or net.'],
+  ['Variance', FULL, 'stats.js variance',
+    'Cash Flow > Statistics: sample variance (divided by n - 1) of monthly totals. Budget variance (planned minus actual) is there too.'],
+  ['Standard deviation', FULL, 'stats.js stdev',
+    'Cash Flow > Statistics: with the coefficient of variation and the groups that swing most. The forecasts still use the median and MAD, which one big month cannot distort.'],
+  ['Percentiles', FULL, 'stats.js quantile; insights.js pace; stats.js rangeFor',
+    '25th and 75th percentile months in Cash Flow > Statistics; 10th and 90th for forecast ranges.'],
+  ['Frequency distribution', FULL, 'stats.js frequency',
+    'Cash Flow > Statistics: entries of a period counted by amount range, with running share.'],
   ['Moving average', FULL, 'stats.js METHODS.mean3, median3, median6',
-    'Average or median of the last 3 or 6 whole months, used as forecast methods. It is a trailing window over months, not a drawn line.'],
-  ['Rolling average', FULL, 'rolling.js rollingAvg, rollingSummary, dailyAverages',
-    '7-day rolling daily spending, drawn for the last year, with a typical level and a trend label.'],
-  ['Exponential Moving Average (EMA)', PART, 'stats.js METHODS.ewma',
-    'One fixed smoothing weight (0.5) and used only as a monthly forecast method. No EMA line, no other weights, no daily EMA.'],
-  ['Month-over-Month (MoM)', PART, 'insights.js pace (prevSame); analytics.js delta; glance.js groupMove',
-    'Compared with earlier months in several places (same day last month, the previous equal-length period, a category against its 3-month base). There is no dedicated MoM % series or table.'],
-  ['Year-over-Year (YoY)', NONE, '(closest: stats.js METHODS.seasonal)',
-    'No year-over-year comparison is shown. The "same month last year" forecast method looks 12 months back, and only when 14+ months exist.'],
+    'Average or median of the last 3 or 6 whole months, used as forecast methods.'],
+  ['Rolling average', FULL, 'rolling.js rollingAvg',
+    '7-day rolling daily spending, drawn for the last year.'],
+  ['Exponential Moving Average (EMA)', FULL, 'stats.js ema, METHODS.ewma',
+    'Cash Flow > Statistics: an EMA line over months with a 3, 6 or 12 month span. The forecast method keeps its fixed weight of 0.5.'],
+  ['Month-over-Month (MoM)', FULL, 'statsview.js monthly',
+    'Cash Flow > Statistics: change in money and percent against the month before, for the last year.'],
+  ['Year-over-Year (YoY)', FULL, 'statsview.js yearly',
+    'Cash Flow > Statistics: each month and group against last year. Only months with both years are compared.'],
   ['Cumulative sum', FULL, 'insights.js cumulative; finance.js cashFlowSeries',
-    'Month-to-date spending per day (the pace chart) and running net cash flow inside a month.'],
-  ['Seasonal decomposition', NONE, '(closest: finance.js calendarEffects)',
-    'No trend + seasonal + residual split (no classical or STL). Only a month-of-year index, a weekday index and a payday day are estimated, and only with enough history.'],
+    'Month-to-date spending per day and running net cash flow.'],
+  ['Seasonal decomposition', FULL, 'stats.js decompose',
+    'Cash Flow > Statistics: classical additive split into trend, seasonal and residual. The yearly cycle needs 24 finished months; the weekly cycle needs 3 weeks. No STL.'],
+  ['Mean and median', FULL, 'stats.js mean, median',
+    'Used throughout; both shown for monthly totals and entry amounts.'],
+  ['Weighted average', FULL, 'stats.js weightedMean',
+    'Cash Flow > Statistics: the last 12 months, newer months counting more.'],
+  ['Covariance', FULL, 'stats.js covariance',
+    'Cash Flow > Statistics: monthly spending with income.'],
+  ['Coefficient of variation', FULL, 'statsview.js spread',
+    'Cash Flow > Statistics: standard deviation as a share of the mean.'],
+  ['Interquartile range (IQR)', FULL, 'mlkit.js iqrFences',
+    'Models Lab: unusual days beyond the IQR fences.'],
+  ['Z-score', FULL, 'mlkit.js zScore; stats.js robustZ',
+    'Unusual spending and the Models Lab.'],
+  ['Correlation', FULL, 'mlkit.js pearson; finance.js correlations',
+    'Pearson in the Models Lab; rank correlation between weekly habits.'],
+  ['Confidence interval', FULL, 'stats.js meanInterval',
+    'Cash Flow > Statistics: 95% interval of the monthly mean (Student t).'],
+  ['Hypothesis test (t-test)', FULL, 'stats.js welch',
+    'Cash Flow > Statistics: did the average of the last 6 months change from the 6 before (Welch).'],
+  ['Bootstrap resampling', FULL, 'catsolve.js',
+    'Ranges for the category spending estimate.'],
+  ['Mode', NONE, '-',
+    'The most frequent value is not calculated. The frequency distribution shows the most common amount range.'],
+  ['Skewness and kurtosis', NONE, '-',
+    'The shape of a distribution is not measured.'],
+  ['Geometric and harmonic mean', NONE, '-',
+    'Not calculated.'],
+  ['Compound annual growth rate (CAGR)', NONE, '-',
+    'Not calculated for spending, income or investments.'],
+  ['Autocorrelation (ACF / PACF)', NONE, '-',
+    'Lagged correlation is not calculated; ARIMA picks its order by AICc instead.'],
+  ['Chi-square test', NONE, '-',
+    'Not implemented.'],
+  ['ANOVA', NONE, '-',
+    'Not implemented.'],
+  ['Pareto (80/20) or ABC analysis', NONE, '-',
+    'Groups are ranked by size, without the cumulative 80% cut.'],
 ];
 
 // One entry per model. m: formulas. p: parameters. c: steps. l: limits.
@@ -223,12 +259,12 @@ export const MODELS = [
     p: ['WEIGHTS and THRESHOLD above', 'MOVE_DAYS = 21'], data: 'All expense entries with date, currency, category, tags and shop.',
     c: ['Find the home currency per period.', 'Score each day.', 'Group days into windows and compute the extra over the baseline.'],
     l: ['Suggestions only; it never changes an entry.', 'Travel without any clue (same currency, no tag) is invisible.'], interp: 'Each trip card shows the reasons it was found.' },
-  { g: 'Learning and matching', n: 'Item price solver', f: 'itemsolve.js', s: PART,
+  { g: 'Learning and matching', n: 'Item price solver', f: 'itemsolve.js, itemprices.js', s: FULL,
     purpose: 'Works out each item\'s price from purchases where you only know what you bought and the total.',
     m: ['sum(quantity x unit price x (1 + tax)) = total, within the shop\'s rounding', 'each unknown price: minimum and maximum over all consistent solutions (linear programming, simplex)', 'status: solved when min = max, narrowed when a range, otherwise unknown'],
     p: ['tax: food 8%, other 10%, or a typed rate', 'rounding of the shop (any, floor, round, ceil)', 'step: 1 for yen, 0.01 for pesos'], data: 'Several purchases at the same shop sharing items. A single purchase cannot be solved.',
     c: ['Join spelling variants.', 'Write one equation per purchase (newest first, an older disagreeing one is dropped).', 'Solve for ranges and report.'],
-    l: ['Maths only: there is no screen for it and nothing in the app calls it yet (checked in 16.33).', 'Items are never joined by similarity.', 'Needs variety across purchases.'], interp: 'Solved prices are exact; ranges are labelled "about". Not shown anywhere yet.' },
+    l: ['Shown in Settings > Item Prices. A priced line is used as typed; solving is only for lines left without a price.', 'Items are never joined by similarity.', 'Needs variety across purchases.'], interp: 'Solved prices are exact; ranges are labelled "about".' },
   { g: 'Learning and matching', n: 'Category spending estimate', f: 'catsolve.js, spendgroups.js', s: FULL,
     purpose: 'Estimates what you spent per kind of item when you note only counts and a total.',
     m: ['total ~ sum(count_c x price_c)', 'non-negative, robust (Huber weights), ridge toward typical prices with strength chosen by cross-validation', 'per-shop prices partially pooled with the all-shops fit', 'range from bootstrap (80 resamples by default)'],
@@ -281,11 +317,11 @@ export const MODELS = [
     m: ['percent = saved / target (0 to 100)', 'needed per month = amount left / months left', 'pace = saved / months since created (after 14+ days)', 'actual = amount added over the last up to 90 days / months', 'on track if saved + actual x months left >= 98% of target', 'room = usual monthly leftover (income - spending, up to the last 3 months) minus what other goals need'],
     p: ['target, due date, linked account or hand-entered deposits', 'level: ontrack, early, behind, risk, late, reached'], data: 'Goal data, 14+ days of history for pace, income and spending for leftover.',
     c: ['Compute saved and left.', 'Compare needed with actual and with leftover.'], l: ['Months are 30.4 days.', 'Income entries are needed to judge leftover.'], interp: 'Behind = can still catch up; risk = not realistic at your usual leftover.' },
-  { g: 'Money maths', n: 'Safe to Spend', f: 'safe.js safeToSpend (Home card); finance.js safeToSpend (Outlook)', s: PART,
+  { g: 'Money maths', n: 'Safe to Spend', f: 'safe.js commitments (both screens); finance.js safeToSpend (Outlook)', s: FULL,
     purpose: 'Money you can use after what is already committed.',
-    m: ['safe.js: cash in bank, cash, e-wallet and IC accounts - (card balances owed, or card payments due in 30 days) - loan minimums due in 30 days - bills and installments listed by hand', 'finance.js: cash - card payments due and recurring payments before the next payday (or month end); per day = left / days', 'tone: short if below 0, tight if per day is below your usual daily spending'],
+    m: ['safe.js: cash in bank, cash, e-wallet and IC accounts - (card balances owed, or card payments due in 30 days) - loan minimums due in 30 days - bills and installments listed by hand', 'Outlook: the same commitments up to the next payday (or month end), plus regular payments found by timing; per day = left / days', 'tone: short if below 0, tight if per day is below your usual daily spending'],
     p: ['safeCards setting (owed or due)', 'bills list', 'payday from calendarEffects'], data: 'Balances, card and loan due dates, your own bills list.',
-    c: ['Add up spendable cash.', 'Subtract commitments.'], l: ['Two separate versions exist with slightly different rules, and the feature is still marked unfinished in the project notes.'], interp: 'What is left to spend, not a recommendation.' },
+    c: ['Add up spendable cash.', 'Subtract commitments.'], l: ['Home looks 30 days ahead and Outlook looks to payday, so the two figures can differ.'], interp: 'What is left to spend, not a recommendation.' },
 
   { g: 'Investing', n: 'Trade bookkeeping (average cost)', f: 'tradecalc.js', s: FULL,
     purpose: 'Works out cost and profit of buys, sells and conversions.',
@@ -325,10 +361,10 @@ export const MODELS = [
     purpose: 'Converts currencies. Not a prediction.',
     m: ['value in home currency = amount x rate', 'each saved entry keeps the rate it was made with'], p: ['live rates: open.er-api.com (daily), crypto: CoinGecko', 'a rate you type in an entry always wins'],
     data: 'Free keyless sources, updated when you ask or on open.', c: ['Fetch.', 'Store.', 'Suggest the rate on a new entry.'], l: ['Daily rates, not tick-by-tick. With no rate known, a new foreign entry asks for one.'], interp: 'Balances today use today\'s rates.' },
-  { g: 'Investing', n: 'Rate comparison table', f: 'ratecompare.js', s: PART,
+  { g: 'Investing', n: 'Rate comparison table', f: 'ratecompare.js', s: FULL,
     purpose: 'Lists savings and time-deposit rates side by side.',
-    m: ['interest before tax = amount x rate / 100 per year'], p: ['rate, date read, term, note'], data: 'A hand-kept list inside the app, not a live feed.',
-    c: ['Show each row with its date.'], l: ['Rows turn "old" after 60 days and must be updated by hand.'], interp: 'Check the source before relying on a row.' },
+    m: ['interest before tax = amount x rate / 100 per year'], p: ['rate, date read, term, note'], data: 'A built-in list plus your own rows; not a live feed.',
+    c: ['Show each row with its date.'], l: ['Rows turn "old" after 60 days; check the source and use Edit to re-date them.'], interp: 'Check the source before relying on a row.' },
 ];
 
 const ORDER = ['Statistics building blocks', 'Forecasting', 'Within the month', 'Detecting patterns', 'Learning and matching', 'Insight engines', 'Money maths', 'Investing', 'Models Lab'];
@@ -383,6 +419,7 @@ MODELS.push(
 );
 
 const cls = (s) => (s === FULL ? 'in' : s === PART ? '' : 'neg');
+const missing = () => STAT_AUDIT.filter((r) => r[1] !== FULL).map((r) => r[0]);
 const model = (x) => `<details class="mdoc"><summary><b>${esc(x.n)}</b> <small class="${cls(x.s)}">${esc(x.s)}</small></summary>
   <p class="hint">Code: ${esc(x.f)}</p>
   <h5>1. Purpose</h5><p>${esc(x.purpose)}</p>
@@ -397,9 +434,9 @@ const model = (x) => `<details class="mdoc"><summary><b>${esc(x.n)}</b> <small c
 export function modelDocsHtml() {
   const count = (s) => MODELS.filter((m) => m.s === s).length;
   const audit = `<table class="sgpx"><caption>Statistics audit: what exists in the code</caption><tr><th>Technique</th><th>Status</th><th>What exists</th></tr>${STAT_AUDIT.map(([n, s, w, note]) => `<tr><td><b>${esc(n)}</b></td><td class="${cls(s)}">${esc(s)}</td><td>${esc(note)}<br><small class="muted">${esc(w)}</small></td></tr>`).join('')}</table>`;
-  return `<section class="card sgsec"><h3>About this guide</h3><p class="hint">Written from an audit of the code. Each model lists where the code lives and whether it is fully implemented, partially implemented, planned or not implemented. ${MODELS.length} models are documented (${count(FULL)} fully, ${count(PART)} partially). Statistics that were asked about but do not exist are listed as not implemented below, not described as if they did. All of it runs on your device; nothing is sent anywhere.</p></section>
+  return `<section class="card sgsec"><h3>About this guide</h3><p class="hint">Written from an audit of the code. Each model lists where the code lives and whether it is fully implemented, partially implemented, planned or not implemented. ${MODELS.length} models are documented (${count(FULL)} fully, ${count(PART)} partially). The statistics audit below says which techniques are implemented and which are not yet; those are not described as if they exist. All of it runs on your device; nothing is sent anywhere.</p></section>
   <section class="card sgsec"><h3>Statistics audit</h3>${audit}</section>
   <section class="card sgsec"><h3>Correlation, regression, forecasting, clustering, anomalies, simulation: audit</h3><div class="scrollx"><table class="sgpx"><tr><th>Model</th><th>Status before v16.29</th><th>Now</th><th>Current usage or purpose</th><th>Missing or improvements</th></tr>${ML_AUDIT.map(([n, b, nw, u, m]) => `<tr><td><b>${esc(n)}</b></td><td>${esc(b)}</td><td class="in">${esc(nw)}</td><td>${esc(u)}</td><td>${esc(m)}</td></tr>`).join('')}</table></div>${li(ML_NOTES)}</section>
   ${ORDER.map((g) => `<section class="card sgsec"><h3>${esc(g)}</h3>${MODELS.filter((m) => m.g === g).map(model).join('')}</section>`).join('')}
-  <section class="card sgsec"><h3>Planned or not implemented</h3><p class="hint">Variance, standard deviation, frequency distribution, year-over-year comparison and seasonal decomposition are not implemented (see the audit). The Models Lab models (regression, forecasting, clustering, anomaly detection, Monte Carlo) are built but only run on the Models Lab page; they do not change the main forecast. Further planned models will be added here with the status Planned until they are built.</p></section>`;
+  <section class="card sgsec"><h3>Planned or not implemented</h3><p class="hint">Not yet implemented: ${esc(missing().join(', '))}. The Models Lab models (regression, forecasting, clustering, anomaly detection, Monte Carlo) are built but only run on the Models Lab page; they do not change the main forecast. Further planned models will be added here with the status Planned until they are built.</p></section>`;
 }

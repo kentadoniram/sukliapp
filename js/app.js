@@ -32,6 +32,7 @@ import { bin, autoPurge } from './bin.js';
 import { styleguide } from './styleguide.js';
 import { modelguide } from './modelguide.js';
 import { modelslab } from './modelslab.js';
+import { itemprices } from './itemprices.js';
 import { rateCompare, bindRateCompare } from './ratecompare.js';
 import { analytics } from './analytics.js';
 import { investments } from './invest.js';
@@ -59,7 +60,7 @@ document.addEventListener('click', (e) => {   // the Home / Investments switch k
   if (to === 'invest' && cur !== 'invest') { areaSwitched = true; areaFrom = cur || 'home'; }   // remembered here, so it also works right after the app was opened on that screen (no earlier route)
   if (to === 'home' && cur === 'invest' && INV_TO_HOME[INV.sec]) { e.preventDefault(); location.hash = '#/' + INV_TO_HOME[INV.sec]; }
 }, true);
-const routes = { home, ledger, review, accounts, reports, settings, calendar, budget, cashflow, categories, accountset: accountSettings, outlook, bin, analytics, invest: investments, debts, owed, reimburse, savings, spend, trips, styleguide, modelguide, modelslab, rates: () => { setTimeout(() => bindRateCompare(document), 30); return rateCompare(); } };
+const routes = { home, ledger, review, accounts, reports, settings, calendar, budget, cashflow, categories, accountset: accountSettings, outlook, bin, analytics, invest: investments, debts, owed, reimburse, savings, spend, trips, styleguide, modelguide, modelslab, itemprices, rates: () => { setTimeout(() => bindRateCompare(document), 30); return rateCompare(); } };
 let lastRoute = null, pending = false, lastHtml = '', lastTabs = '';
 // remember where you were on each screen so Back returns there instead of the top
 const seen = new Map(), stack = []; let curKey = '', backTo = null;

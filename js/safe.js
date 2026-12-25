@@ -3,7 +3,7 @@
 // Nothing here changes an entry. It only tells the truth about what is left to spend.
 import { factorFor, get, commit, stamp, uid, balances, homeFx, fmt, HOME, nowStamp, moneyR as money } from './core.js';
 import { DAY_MS } from './time.js';
-import { isLiability } from './finance.js';
+import { isLiability, setDues } from './finance.js';
 import { debtList } from './debts.js';
 import { ACT, sheet, esc, toast, confirmDialog } from './ui.js';
 import { button, seg, textField } from './components.js';
@@ -38,24 +38,30 @@ export function settledBill(db, b, today) {
   return paidOn ? { ...b, due, left, paidOn } : b;
 }
 export const openBills = (db, today) => ((db.settings || {}).bills || []).map((b) => settledBill(db, b, today)).filter(Boolean);
+// what is already spoken for over the next `days`: the Home card and the Outlook page both use this one rule
+function commitments(db, today, days) {
+  const items = [], cardsDue = (db.settings || {}).safeCards === 'due';
+  for (const d of debtList(db)) {
+    if (d.type === 'card') {
+      if (!cardsDue) { items.push({ name: d.name, kind: 'Credit card owed', amount: d.owed, due: d.due || '' }); continue; }
+      const soon = d.overdue || (d.days != null && d.days <= days), amt = Math.min(d.owed, d.dueAmount || 0);
+      if (soon && amt > 0) items.push({ name: d.name, kind: `Card payment due within ${days} day${days === 1 ? '' : 's'}`, amount: amt, due: d.due || '' });
+      continue;
+    }
+    const soon = d.overdue || (d.days != null && d.days <= days);
+    if (soon && d.min > 0) items.push({ name: d.name, kind: `Payment due within ${days} day${days === 1 ? '' : 's'}`, amount: Math.min(d.min, d.owed), due: d.due || '' });
+  }
+  for (const b of openBills(db, today)) { const ds = billDues(b, today, days); if (ds.length) items.push({ name: b.name, kind: ds.length > 1 ? `${b.left > 0 ? 'Installment' : 'Bill'}, ${ds.length} payments due within ${days} day${days === 1 ? '' : 's'}` : `${b.left > 0 ? `Installment (${b.left} left)` : 'Bill'} due ${ds[0].due}${ds[0].overdue ? ' (overdue)' : ''}`, due: ds[0].due, amount: ds.reduce((q, x) => q + x.amount, 0) }); }
+  return items;
+}
+setDues(commitments);
 export function safeToSpend(db) {
   const bal = balances(db); let money = 0;
   for (const a of db.accounts || []) {
     if (a.deleted || a.archived || !a.include || isLiability(a) || isOwedType(a) || a.type === 'card') continue;
     money += (bal.get(a.id) || 0) * (homeFx(db, a.cur) || 0);
   }
-  const items = [], today = nowStamp().slice(0, 10), cardsDue = (db.settings || {}).safeCards === 'due';
-  for (const d of debtList(db)) {
-    if (d.type === 'card') {
-      if (!cardsDue) { items.push({ name: d.name, kind: 'Credit card owed', amount: d.owed }); continue; }
-      const soon = d.overdue || (d.days != null && d.days <= 30), amt = Math.min(d.owed, d.dueAmount || 0);
-      if (soon && amt > 0) items.push({ name: d.name, kind: 'Card payment due within 30 days', amount: amt });
-      continue;
-    }
-    const soon = d.overdue || (d.days != null && d.days <= 30);
-    if (soon && d.min > 0) items.push({ name: d.name, kind: 'Payment due within 30 days', amount: Math.min(d.min, d.owed) });
-  }
-  for (const b of openBills(db, today)) { const ds = billDues(b, today); if (ds.length) items.push({ name: b.name, kind: ds.length > 1 ? `${b.left > 0 ? 'Installment' : 'Bill'}, ${ds.length} payments due within 30 days` : `${b.left > 0 ? `Installment (${b.left} left)` : 'Bill'} due ${ds[0].due}${ds[0].overdue ? ' (overdue)' : ''}`, amount: ds.reduce((q, x) => q + x.amount, 0) }); }
+  const today = nowStamp().slice(0, 10), items = commitments(db, today, 30);
   const committed = items.reduce((s, x) => s + x.amount, 0);
   let reserve = 0, daysLeft = 0; try { const o = needsOutlook(db); if (o) { reserve = o.reserve; daysLeft = o.daysLeft; } } catch { /* no estimate */ }
   return { money, committed, items, safe: money - committed, reserve, daysLeft, afterNeeds: money - committed - reserve };

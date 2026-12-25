@@ -1432,6 +1432,10 @@ function addBtnSection(db) { const c = addCfg(db), opt = (id, v, l, cur) => `<la
     <p class="hint">Savings and earning options side by side (government savings, time deposits, crypto earn), each with its source and the date it was read.</p>
     <div class="btnrow left">${button({ label: 'Open Compare Rates', kind: 'ghost', act: 'open-rates' })}</div>
   </section>
+  <section id="itempr"><h2>Item Prices</h2>
+    <p class="hint">What one of each item costs, shop by shop, from the items on your entries.</p>
+    <div class="btnrow left">${button({ label: 'Open Item Prices', kind: 'ghost', act: 'open-itemprices' })}</div>
+  </section>
   <section id="invset"><h2>Investments</h2>
     <p class="hint">Which tab each platform opens on when you come to Investments. Platforms with only one wallet have no tabs.</p>
     ${[['overview', 'Overview (all wallets of the platform added together)'], ['spot', 'Spot'], ['last', 'The tab I used last']].map(([v, l]) => opt('inv-open', v, l, (db.settings || {}).invOpen || 'overview')).join('')}
@@ -1454,6 +1458,7 @@ ACT['glance-charts'] = (el) => gset((g) => { g.charts = !!el.checked; });
 ACT['glance-unmute'] = () => gset((g) => { g.mute = {}; });
 ACT.glancebell = () => { if (!showGlance({ reopen: true })) toast('Nothing to show yet. Add a few more entries and check back.'); };
 ACT['glance-now'] = () => { if (!showGlance({ force: true })) toast('Nothing to show right now. Turn on more topics, or add a few more entries.'); };
+ACT['open-itemprices'] = () => { location.hash = '#/itemprices'; };
 ACT['open-rates'] = () => { location.hash = '#/rates'; };
 ACT['add-start'] = (el) => commit((d) => { d.settings.addStart = el.value; });
 ACT['add-fab'] = (el) => commit((d) => { d.settings.addFab = el.value; });

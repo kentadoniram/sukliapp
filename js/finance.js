@@ -565,14 +565,18 @@ export function accuracy(db, ym = thisMonth()) {
 // Money you can use now: balances of bank, cash and e-wallet accounts (home currency), minus bills that fall due before the next payday (or the end of the month
 // if your payday is not steady): card payments due, and regular payments found by timing. Divided by the days left until then.
 export const SPENDABLE = new Set(['bank', 'cash', 'ewallet', 'ic']);
+let dues = () => [];
+export const setDues = (f) => { dues = f; };
 export function safeToSpend(db, now = today()) {
   const bal = balances(db), ym = now.slice(0, 7), pd = paydayOf(db, ym), eom = `${ym}-${String(daysInMonth(ym)).padStart(2, '0')}`;
   let end = eom, basis = 'end of the month';
   if (pd) { const nm = shiftMonth(ym, 1); const thisPay = `${ym}-${String(Math.min(pd.day, daysInMonth(ym))).padStart(2, '0')}`, nextPay = `${nm}-${String(Math.min(pd.day, daysInMonth(nm))).padStart(2, '0')}`; end = thisPay > now ? thisPay : nextPay; basis = `next payday (day ${pd.day})`; }
   const days = Math.max(1, gapDays(end, now)), cash = [], bills = [];
   for (const a of live(db.accounts)) if (!a.archived && a.include !== false && SPENDABLE.has(a.type)) { const v = (bal.get(a.id) || 0) * homeFx(db, a.cur); if (Math.abs(v) > 0.005) cash.push({ name: a.name, v }); }
-  for (const a of live(db.accounts)) if (a.type === 'card' && !a.archived) { const c = cardBilling(db, a, bal.get(a.id), now); if (c.due && c.dueAmount > 0.005 && c.due <= end) bills.push({ name: `${a.name} card`, v: c.dueAmount * homeFx(db, a.cur), due: c.due }); }
-  for (const r of detectRecurring(db, now)) if (r.next >= now && r.next <= end) bills.push({ name: r.name, v: r.amount, due: r.next });
+  // cards, loans and listed bills come from the same rule as the Home card (safe.js); regular payments found by timing are added when they are not listed already
+  const named = new Set();
+  for (const x of dues(db, now, Math.max(0, gapDays(end, now)))) { named.add(String(x.name).trim().toLowerCase()); bills.push({ name: x.name, v: x.amount, due: x.due || '' }); }
+  for (const r of detectRecurring(db, now)) if (r.next >= now && r.next <= end && !named.has(String(r.name).trim().toLowerCase())) bills.push({ name: r.name, v: r.amount, due: r.next });
   const have = ssum(cash.map((c) => c.v)), owe = ssum(bills.map((b) => b.v)), free = have - owe, perDay = free / days;
   const from = addDays(now, -29), typical = ssum(partsBetween(db, from, now).filter((p) => p.kind === 'expense').map((p) => p.v)) / 30;
   return { have, owe, free, days, end, basis, perDay, typical, cash, bills: bills.sort((a, b) => a.due.localeCompare(b.due)), tone: free < 0 ? 'short' : perDay >= typical ? 'ok' : 'tight' };

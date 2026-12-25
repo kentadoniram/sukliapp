@@ -6,7 +6,8 @@ import { ACT, esc } from './ui.js';
 import { ui, coll } from './screens.js';
 import { openTxList } from './analytics.js';
 import { budgetStatus } from './budgetsetup.js';
-import { mean, median, variance, stdev, frequency, decompose, sum } from './stats.js';
+import { mean, median, variance, stdev, frequency, decompose, sum, quantile, weightedMean, covariance, ema, meanInterval, welch } from './stats.js';
+import { tTwoSidedP } from './mlkit.js';
 import { today } from './rolling.js';
 import { addDays, DAY_MS } from './time.js';
 import { bgStyle } from './dyn.js';
@@ -55,6 +56,37 @@ function columns(labels, values, { second = null, avg = null, sd = 0, names = ['
   const mid = avg != null ? `<line class="meanline" x1="${left}" x2="${W}" y1="${y(avg).toFixed(1)}" y2="${y(avg).toFixed(1)}"/>` : '';
   return `<svg class="chart cftrend" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}">${grid}${band}${cols}${mid}${path}</svg>`;
 }
+
+// ---- minimum, maximum and the other summary figures ----
+const finished = (hist) => hist.months.filter((m) => m.k < today().slice(0, 7));
+function summary(hist) {
+  const kind = kindOf(), full = finished(hist).slice(-36);
+  if (full.length < 2) return '<p class="empty">Needs at least 2 finished months.</p>';
+  const v = full.map((m) => total(m.parts, kind)), lo = v.indexOf(Math.min(...v)), hi = v.indexOf(Math.max(...v)), ci = meanInterval(v, tTwoSidedP);
+  const other = kind === 'income' ? 'expense' : 'income', cov = kind === 'net' ? null : covariance(v, full.map((m) => total(m.parts, other)));
+  const test = v.length >= 12 ? welch(v.slice(-6), v.slice(-12, -6), tTwoSidedP) : null;
+  const tiles = `<div class="cfstrip">${stat('Minimum month', R(v[lo]), mlabel(full[lo].k))}${stat('Maximum month', R(v[hi]), mlabel(full[hi].k))}${stat('Range', R(v[hi] - v[lo]))}${stat('25th to 75th percentile', `${R(quantile(v, 0.25))} to ${R(quantile(v, 0.75))}`, 'the middle half of months')}${stat('Weighted average', R(weightedMean(v.slice(-12))), 'recent months count more')}${stat('95% interval of the mean', `${R(ci.low)} to ${R(ci.high)}`)}${cov === null ? '' : stat(`Covariance with ${other === 'income' ? 'income' : 'spending'}`, `${R(cov)}²`, cov > 0 ? 'they tend to move together' : cov < 0 ? 'they tend to move apart' : 'no joint movement')}</div>`;
+  const said = test === null ? '<p class="hint">Testing whether your average changed needs 12 finished months.</p>'
+    : `<p class="hint"><b>Did your average change?</b> The last 6 months average ${R(mean(v.slice(-6)))}, the 6 before ${R(mean(v.slice(-12, -6)))}. p = ${test.p < 0.001 ? 'under 0.001' : test.p.toFixed(3)} (Welch t-test): ${test.p < 0.05 ? 'a real change.' : 'within your normal month-to-month swings.'}</p>`;
+  return `${tiles}${said}<p class="hint">${full.length} finished months, ${esc(monthLabel(full[0].k))} to ${esc(monthLabel(full[full.length - 1].k))}.</p>`;
+}
+// ---- month on month ----
+function monthly(hist) {
+  const kind = kindOf(), full = finished(hist).slice(-13);
+  if (full.length < 2) return '<p class="empty">Needs at least 2 finished months.</p>';
+  const v = full.map((m) => total(m.parts, kind)), rows = [];
+  for (let i = full.length - 1; i > 0; i--) { const p = pct(v[i], v[i - 1]); rows.push(`<tr><td>${mlabel(full[i].k)}</td><td>${R(v[i])}</td><td>${R(v[i] - v[i - 1])}</td><td class="${tone(p, kind)}">${signed(p)}</td></tr>`); }
+  return `${columns(full.slice(1).map((m) => mlabel(m.k)), v.slice(1).map((x, i) => x - v[i]), { label: 'Change from the month before' })}${table(['Month', 'Total', 'Change', 'MoM'], rows)}`;
+}
+// ---- exponential moving average ----
+function smooth(hist) {
+  const full = finished(hist).slice(-24), span = +(ui.stSpan || 3);
+  if (full.length < 3) return '<p class="empty">Needs at least 3 finished months.</p>';
+  const v = full.map((m) => total(m.parts, kindOf())), e = ema(v, span);
+  const pick = seg({ options: [3, 6, 12].map((n) => ({ label: `${n} months`, value: String(n) })), value: String(span), act: 'st-span', aria: 'Span of the moving average', t1: true });
+  return `${pick}<h3>Actual</h3>${columns(full.map((m) => mlabel(m.k)), v, { label: 'Actual totals' })}<h3>Moving Average</h3>${columns(full.map((m) => mlabel(m.k)), e, { line: true, label: 'Exponential moving average' })}<p class="hint">Latest: ${R(e[e.length - 1])}. Each new month gets ${Math.round(200 / (span + 1))}% of the weight, the past keeps the rest.</p>`;
+}
+ACT['st-span'] = (el) => { ui.stSpan = el.dataset.v; render(); };
 
 // ---- variance and standard deviation ----
 function spread(db, hist) {
@@ -172,6 +204,9 @@ ACT['st-kind'] = (el) => { ui.stKind = el.dataset.v; render(); };
 export function statsBody(db, r) {
   const hist = history(db, r.to), ym = (r.to < today() ? r.to : today()).slice(0, 7);
   return `${seg({ options: KINDS, value: kindOf(), act: 'st-kind', aria: 'What to measure', t1: true })}
+    ${coll('st-sum', 'Minimum, Maximum and Summary', summary(hist))}
+    ${coll('st-mom', 'Month on Month', monthly(hist))}
+    ${coll('st-ema', 'Exponential Moving Average', smooth(hist))}
     ${coll('st-spread', 'Variance and Standard Deviation', spread(db, hist))}
     ${coll('st-budget', 'Budget Variance', budgetVariance(db, ym))}
     ${coll('st-freq', 'Frequency Distribution', distribution(db, r))}

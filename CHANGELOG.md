@@ -6,6 +6,7 @@ The README keeps only the latest few entries; this file is the full record. Desi
 
 ## What's new in v16
 
+- **16.153:** Model Computation Guide: the missing statistics are now implemented (minimum and maximum summary, month on month, exponential moving average, weighted average, confidence interval, covariance, t-test) and every technique is marked implemented or not yet. Both Safe to Spend figures use one rule. Compare Rates can add, edit and delete rows. New Item Prices page in Settings.
 - **16.152:** Cashback linking: pending or credited with its own date and optional time; follows edits, deletion, restore and undo of the purchase.
 - **16.151:** Cash Flow Statistics view (variance, standard deviation, budget variance, frequency distribution, seasonal decomposition, year on year).
 - **16.150:** Hide-interest checkbox in Transactions; analyst-style Cash Flow page.

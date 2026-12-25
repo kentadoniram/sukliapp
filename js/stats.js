@@ -122,3 +122,24 @@ export function decompose(series, period, phase = 0) {
   const strength = variance(both) > 0 ? Math.max(0, Math.min(1, 1 - variance(res) / variance(both))) : 0;
   return { trend: tr, seasonal, residual, index, strength };
 }
+
+// linearly weighted average: the newest value counts n times, the oldest once
+export const weightedMean = (a) => (a.length ? sum(a.map((v, i) => v * (i + 1))) / ((a.length * (a.length + 1)) / 2) : 0);
+export const covariance = (x, y) => { const n = Math.min(x.length, y.length); if (n < 2) return 0; const mx = mean(x.slice(0, n)), my = mean(y.slice(0, n)); return sum(x.slice(0, n).map((v, i) => (v - mx) * (y[i] - my))) / (n - 1); };
+// exponential moving average with a span: alpha = 2 / (span + 1); the first value starts it
+export const ema = (a, span) => { const k = 2 / (span + 1), out = []; a.forEach((v, i) => out.push(i ? k * v + (1 - k) * out[i - 1] : v)); return out; };
+// p is a function (t, degrees) -> two-sided p value (mlkit.js tTwoSidedP)
+export function meanInterval(a, p) {
+  const n = a.length; if (n < 2) return null;
+  let lo = 0, hi = 1000; for (let i = 0; i < 80; i++) { const m = (lo + hi) / 2; if (p(m, n - 1) > 0.05) lo = m; else hi = m; }
+  const half = hi * Math.sqrt(variance(a) / n), m = mean(a);
+  return { low: m - half, high: m + half, t: hi };
+}
+// Welch's t-test: did the average really change between two groups with their own spreads?
+export function welch(a, b, p) {
+  if (a.length < 2 || b.length < 2) return null;
+  const x = variance(a) / a.length, y = variance(b) / b.length, diff = mean(a) - mean(b);
+  if (!(x + y > 0)) return { diff, t: 0, df: a.length + b.length - 2, p: diff ? 0 : 1 };
+  const t = diff / Math.sqrt(x + y), df = (x + y) ** 2 / (x ** 2 / (a.length - 1) + y ** 2 / (b.length - 1));
+  return { diff, t, df, p: p(Math.abs(t), df) };
+}
