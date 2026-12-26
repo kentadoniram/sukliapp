@@ -2,6 +2,8 @@
 import { get, commit, allCurrencies, curName, ensureCurrency, CUR, CRYPTO, platformOf } from './core.js';
 import { esc, sheet } from './ui.js';
 import { picHtml, isImg } from './pictures.js';
+import { COIN_COLORS, OWN_BADGE } from './palette.js';
+import { bgStyle } from './dyn.js';
 import { button, selectField } from './components.js';
 
 // every fiat currency belongs to a country: search "japan" or "thailand" and flags make the list easy to scan
@@ -25,6 +27,7 @@ export const isCoin = (c) => {
 };
 export const coinIcon = (c) => COIN_LOGOS.has(String(c || '').toLowerCase())
   ? `<img class="coin coinimg" src="vendor/coins/${esc(String(c).toLowerCase())}.svg" alt="${esc(c)}" title="${esc(c)}" width="24" height="24" loading="lazy" decoding="async">`
+  : OWN_BADGE.has(String(c)) ? `<i class="coin tkr t1 own"${bgStyle(COIN_COLORS[c])} title="${esc(c)}" aria-hidden="true">${esc(c)}</i>`
   : /^USD|USD$/i.test(String(c || '')) ? `<i class="coin fiat usd usdlike f1" title="${esc(c)}" aria-hidden="true">$</i>`   /* a dollar-pegged coin with no logo on file: a neutral dollar badge, never a country flag */
   : (() => { const t = String(c || '?').replace(/[^A-Za-z0-9]/g, '').slice(0, 3).toUpperCase() || '?'; return `<i class="coin tkr t${t.length}" title="${esc(c)}" aria-hidden="true">${esc(t)}</i>`; })();   /* no logo on file: the ticker on a soft ring, in the app colour, never a made-up colour per coin */
 // Money (fiat) gets a round badge with its own symbol, not a flag: Windows draws a flag emoji as two plain letters ("US" in a grey box), which is what the USD icon looked like

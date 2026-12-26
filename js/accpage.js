@@ -19,7 +19,7 @@ import {
   get, commit, uid, stamp, nowStamp, rateFor, fmt, BASE, HOME, homeFx, allCurrencies, curName, CUR, balances, catMap, accountMap, live, groupColor, groupLetter,
   adjustmentCategory, r9, shiftMonth, thisMonth, monthLabel, monthParts, deltaFor, dayLabel,
 } from './core.js';
-import { transferHints } from './finance.js';
+import { isOwed, transferHints } from './finance.js';
 import { lockInfo, interestPreview, promoStatus, rateHistory, debtPreview, hasDebtInt, accountHistory, netWorth, cardInfo, billingPeriods, statementSummary, postedDay, cardReminders, cardIcs, interestChangeFrom, isLiability, setLiab, today, postInterest, postDebtInterest, interestTaxPct, retaxInterest } from './finance.js';
 import { esc, ic, ACT, sheet, toast, download, confirmDialog, promptDialog } from './ui.js';
 import { applyHide, look } from './appearance.js';
@@ -178,13 +178,16 @@ export function accounts(db) {
       <span class="rmain"><strong>${esc(a.name)}</strong><small>${esc(meta.join(' · '))}</small>${bar}</span>
       <span class="ramt"><b class="${v < 0 ? 'neg' : ''}">${money(v, a.cur)}</b>${eq(v, a.cur, rateFor(db, a.cur)) ? `<small>${eq(v, a.cur, rateFor(db, a.cur))}</small>` : ''}</span>`, kind: 'plain', cls: 'row acct', act: 'acct', attr: { 'data-id': a.id } })}`;
   };
+  // people who owe you nothing wait behind "Show more", so the list stays short; totals still count every account
+  const rowsOf = (list) => { const paid = (a) => isOwed(a) && Math.abs(bal.get(a.id) || 0) < 0.005, rows = (l) => `<div class="rows plain">${l.map(rowFor).join('')}</div>`, all = list.slice().sort(cmp), done = all.filter(paid);
+    return done.length ? `${rows(all.filter((a) => !paid(a)))}<details class="needmore"><summary>Show ${done.length} with nothing owed</summary>${rows(done)}</details>` : rows(all); };
   // when grouped by exchange, each group can be renamed on all its accounts at once
   const exBtn = (g) => (grp === 'exchange' && g.key.startsWith('ex-') && g.title !== 'No exchange' ? `${button({ label: 'Rename', kind: 'link', size: 'sm', act: 'inv-rename', attr: { 'data-ex': g.title } })}` : '');
   const secOf = (g) => coll(g.key, `${esc(g.title)} <small class="muted gsum">${g.native ? money(g.total, g.native) : money(g.top === 'Liabilities' ? Math.abs(g.total) : g.total)}</small>`,
-    `<div class="rows plain">${g.list.slice().sort(cmp).map(rowFor).join('')}</div>`, exBtn(g));
+    rowsOf(g.list), exBtn(g));
   const sections = grp === 'class' ? ['Assets', 'Liabilities'].map((top) => { const gs = groups.filter((g) => g.top === top); if (!gs.length) return ''; const all = gs.flatMap((g) => g.list), tot = top === 'Assets' ? sum(all.map((a) => Math.max(0, val(a)))) : sum(groups.flatMap((g) => g.list).map((a) => Math.max(0, -val(a))));   // the same rule as Net worth: what is above zero is an asset, what is below zero is a debt
     return `<section class="topgrp ${top === 'Assets' ? 'assets' : 'liabs'}"><div class="tophead"><h2>${top}</h2><b>${money(Math.abs(tot))}</b></div><p class="hint">${top === 'Assets' ? `What you own: cash, bank, property${invAccts.length ? '. Investments are listed below and are added in the Assets of the Net worth card.' : '.'}` : 'What you owe: credit cards, loans, money owed.'}</p>${gs.map(secOf).join('')}</section>`; }).join('') : groups.map((g) => coll(g.key, `${esc(g.title)} <small class="muted gsum">${g.native ? money(g.total, g.native) : money(g.total)}</small>`,
-    `<div class="rows plain">${g.list.slice().sort(cmp).map(rowFor).join('')}</div>`, exBtn(g))).join('');
+    rowsOf(g.list), exBtn(g))).join('');
   const segs = (name, opts, cur) => `<div class="segm" role="group" aria-label="${name}">${opts.map(([v, l]) => `${button({ html: `${l}`, kind: 'plain', cls: `${cur === v ? 'on' : ''}`, act: 'aview', pressed: cur === v, attr: { 'data-k': name, 'data-v': v } })}`).join('')}</div>`;
   return `${hdr('Accounts', `${button({ html: '<span>Investments</span><span aria-hidden="true">›</span>', kind: 'plain', cls: 'navjump nj-inv', act: 'open-inv-accounts', aria: 'Open Investments, Accounts' })} ${button({ label: 'Loan planner', kind: 'ghost', size: 'sm', act: 'loan-plan' })} ${button({ label: 'Loan setup', kind: 'ghost', size: 'sm', act: 'loan-wizard' })} ${button({ label: 'Bills', kind: 'ghost', size: 'sm', act: 'bills-open' })} `, { below: true, beside: button({ label: 'Add account', kind: 'primary', size: 'sm', act: 'acct-new', cls: 'hdr-add' }) })}
     ${reminderBanner(db)}

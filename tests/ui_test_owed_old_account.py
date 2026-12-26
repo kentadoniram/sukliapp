@@ -18,10 +18,10 @@ with sync_playwright() as p:
     pg.evaluate("localStorage.clear()"); pg.goto('http://localhost:8123/#/accounts'); pg.wait_for_timeout(600)
     ok('Accounts page not blank (default grouping)', 'Money owed to me' in pg.inner_text('#view'))
     ok('account row listed on Accounts', pg.locator('.row.acct[data-id=bn]').count()==1)
-    pg.click('.row.acct[data-id=bn]'); pg.wait_for_timeout(500); ok('account opens', 'Ben receivable' in pg.inner_text('#view') or 'Ben receivable' in pg.inner_text('body'))
-    pg.goto('http://localhost:8123/#/owed'); pg.wait_for_timeout(600); t=pg.inner_text('#view')
+    ok('nothing owed, so it waits behind Show more', not pg.locator('.row.acct[data-id=bn]').is_visible())
+    pg.click('summary:has-text("nothing owed")'); pg.click('.row.acct[data-id=bn]'); pg.wait_for_timeout(500); ok('account opens', 'Ben receivable' in pg.inner_text('#view') or 'Ben receivable' in pg.inner_text('body'))
+    pg.goto('http://localhost:8123/#/owed'); pg.wait_for_timeout(600); pg.click('summary:has-text("nothing owed")'); t=pg.inner_text('#view')
     ok('Owed page lists him with the payback linked: '+t[-300:].replace('\n',' | '), 'Ben receivable' in t and 'Paid back' in t and '3,000' in t.replace('₱','') )
-    pg.click('summary:has-text("Paid back")') if pg.locator('summary:has-text("Paid back")').count() else None
     ok('Lend again button there', pg.locator('[data-act=owed-more][data-id=bn]').count()==1)
     pg.click('[data-act=owed-more][data-id=bn]'); pg.wait_for_selector('#entry'); pg.wait_for_timeout(300); ok('Lend again opens with him chosen', 'Ben receivable' in pg.inner_text('#acctrow'))
     pg.keyboard.press('Escape'); pg.goto('http://localhost:8123/#/home'); pg.wait_for_timeout(500)
