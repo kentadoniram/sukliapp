@@ -30,7 +30,7 @@ with sync_playwright() as p:
     ok(f'price currency list has many currencies ({n})', n>60)
     ok('has a ? tip', pg.locator('#ic .tipbtn[data-tip=pricecur]').count()==1)
     pg.click('#ic .tipbtn[data-tip=pricecur]'); pg.wait_for_timeout(200)
-    ok('tip explains the unit of the price', 'quoted' in pg.inner_text('#ic .tipbox'))
+    ok('tip explains the unit of the price', 'quoted' in pg.inner_text('.tipbox'))
     pg.click('#ic [name=quote] + .pkbtn'); pg.wait_for_selector('.pk-add'); ok('add a new currency option', 'currency' in pg.inner_text('.pk-add').lower())
     pg.click('.pk-add'); pg.wait_for_selector('input[name=v]'); pg.fill('input[name=v]','thb'); pg.keyboard.press('Enter'); pg.wait_for_timeout(400)
     ok('new currency selected', pg.evaluate("document.querySelector('#ic select[name=quote]').value")=='THB')

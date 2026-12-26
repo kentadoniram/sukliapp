@@ -20,13 +20,17 @@ with sync_playwright() as p:
     choose(pg,'#ic [name=type]',value='stock'); pg.fill('#ic [name=coin]','NVDA'); choose(pg,'#ic [name=market]',value='NASDAQ'); choose(pg,'#ic [name=quote]',value='PHP'); pg.fill('#ic [name=price]','7000'); pg.fill('#ic [name=amt]','2')
     pg.click('#ic button:text-is("Add asset")'); pg.wait_for_timeout(700)
     # set price twice -> history
-    pg.click('[data-act=inv-price][data-sym=NVDA]'); pg.fill('.sheet input[name=v]','7700'); pg.click('.sheet .btn:not(.ghost)'); pg.wait_for_timeout(500)
-    pg.locator('[data-act=inv-ticker][data-sym=NVDA]').first.click(); pg.wait_for_selector('.sheet svg.chart, .sheet .calfacts'); t=pg.inner_text('.sheet >> nth=-1')
+    row='[data-act=inv-quote][data-sym=NVDA]:not([data-set])'   # its row under Tickers and Prices opens the price history
+    def open_row():
+        if not pg.locator(row).is_visible(): pg.locator('[data-coll=i-tick], .coll:has-text("Tickers and Prices") > button').first.click(); pg.wait_for_timeout(300)
+        pg.locator(row).click(); pg.wait_for_selector('.sheet .calfacts')
+    open_row(); pg.click('.sheet [data-pr]'); pg.fill('.sheet input[name=v]','7700'); pg.click('.sheet .btn:not(.ghost)'); pg.wait_for_timeout(500)
+    open_row(); t=pg.inner_text('.sheet >> nth=-1')
     ok('price history lists the update', 'you set' in t and '7,700' in t)
     pg.click('.sheet [data-x]'); pg.wait_for_timeout(300)
     ok('performance card needs cost: asks "I paid"', 'I paid' in pg.inner_text('#view'))
     pg.click('[data-act=inv-cost] >> nth=0'); pg.fill('.sheet input[name=v]','10000'); pg.click('.sheet .btn:not(.ghost)'); pg.wait_for_timeout(600)
-    t=pg.inner_text('#view'); ok('performance shows gain vs paid', 'Performance' in t and 'paid ₱10,000' in t and '%' in t)
+    t=pg.inner_text('#view'); ok('performance shows gain vs paid', 'Performance' in t and 'paid ₱10,000' in t.lower() and '+₱5,400' in t and '+54.00%' in t)
     # income
     open_menu(pg,'income'); pg.wait_for_selector('#ii'); choose(pg,'#ii [name=asset]',text='NVDA'); choose(pg,'#ii [name=type]',value='inv:Dividend'); pg.fill('#ii [name=amt]','0.25'); pg.click('#ii button:text-is("Save")'); pg.wait_for_timeout(700)
     t=pg.inner_text('#view'); ok('investment income card', 'Investment Income' in t and 'Dividend' in t)

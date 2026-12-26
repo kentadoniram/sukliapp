@@ -56,12 +56,20 @@ export function futBook(txs) {
   return { pos, closed, open: [...pos.values()].filter((p) => p.qty > 0), realized: closed.reduce((s, c) => s + c.pnl - c.fee, 0) };
 }
 
-// How a pair is quoted everywhere (Buy, Sell and Convert): 1 coin = N stablecoin, never the reverse.
-//   The stablecoin (or the dollar) is the quote; with no stablecoin, or two of them, the dearer coin is the base (so the price reads 1 BTC = 15 ETH, not 1 ETH = 0.07 BTC).
-export const STABLES = ['USDT', 'USDC', 'USD'];   // quote coins, most preferred first
+// How a pair is quoted everywhere (Buy, Sell and Convert): 1 base = N quote, whichever of the two you pay with.
+//   Money that is not a coin (PHP, JPY…) is the quote against any coin. Otherwise a stablecoin is the quote, and between two stablecoins USDT comes first.
+//   Between two coins the dearer one is the base (so the price reads 1 BTC = 15 ETH, not 1 ETH = 0.07 BTC).
+export const STABLES = ['USDT', 'USDC', 'USDG', 'USD', 'FDUSD', 'DAI', 'TUSD', 'PYUSD', 'RLUSD', 'USDE', 'USDD', 'USD1', 'USDGO', 'U'];   // quote coins, most preferred first
+const MONEY = new Set(typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('currency') : ['PHP', 'JPY', 'EUR', 'KRW', 'GBP', 'SGD', 'HKD', 'AUD', 'CAD', 'CNY']);
+export const isMoney = (cur) => cur !== 'USD' && MONEY.has(cur);
 export function pairBase(giveCur, getCur, giveRate = 0, getRate = 0) {
+  if (isMoney(giveCur) !== isMoney(getCur)) return isMoney(getCur) ? 'give' : 'get';
   const gs = STABLES.includes(giveCur), ts = STABLES.includes(getCur);
   if (gs !== ts) return ts ? 'give' : 'get';
   if (gs && ts) return STABLES.indexOf(giveCur) > STABLES.indexOf(getCur) ? 'give' : 'get';
   return getRate > giveRate ? 'get' : 'give';
 }
+// Buy and Sell: true when the money side is the base, so the price reads "1 money = N asset" (buying USDT with USDG is quoted 1 USDG = N USDT)
+export const quoteInverted = (assetCur, payCur, assetRate = 0, payRate = 0) => assetCur !== payCur && pairBase(assetCur, payCur, assetRate, payRate) === 'get';
+// the same price, turned between "money per 1 asset" (what is stored and calculated) and the quoted direction
+export const flipPrice = (price, inverted) => (inverted && price > 0 ? 1 / price : price);

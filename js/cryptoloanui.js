@@ -118,7 +118,9 @@ export function openRepay(id) {
     <p id="cl-rint" class="hint"></p><p id="cl-racc" class="hint"></p>${whenField('Paid on')}
     <div class="btnrow">${button({ label: 'Pay', kind: 'primary', id: 'cl-pay' })}</div></div>`, { title: 'Repay Crypto Loan' });
   bindWhen(s.el);
-  const q = (n) => s.el.querySelector(`[name=${n}]`); let src = 'collateral', eqTouched = false;
+  const q = (n) => s.el.querySelector(`[name=${n}]`); let src = 'collateral', eqTouched = false, curTouched = false, payTouched = false;
+  // the amounts are what is owed on the "Paid on" date, not today: they follow that date until you type your own
+  const follow = () => { if (!curTouched) q('cur').value = String(r8(accrued(get(), l, localMs(q('when').value.trim()) || Date.now()).owed)); if (!payTouched) q('pay').value = q('cur').value; };
   const liq = () => !!q('liq').checked;
   const args = () => ({ liquidate: liq(), penaltyPct: q('pen').value, current: q('cur').value, pay: liq() ? '' : q('pay').value, collCur: q('ccur').value, collUsed: eqTouched ? q('eq').value : '', src });
   const info = () => {
@@ -129,7 +131,7 @@ export function openRepay(id) {
     s.el.querySelector('#cl-racc').textContent = Math.abs(p.err) > 1e-9 ? `App estimate ${exactAmt(r8(p.est))} ${l.loanCur}; your Current Loan differs by ${p.err >= 0 ? '+' : ''}${p.err.toFixed(2)}% (accuracy ${accuracyPct(p.est, p.current).toFixed(2)}%). Your number is used.` : 'Estimate only: type the balance your exchange shows if it differs.';
     s.el.querySelector('#cl-pay').textContent = liq() ? 'Record liquidation' : p.full ? 'Pay and close the loan' : 'Make partial payment';
   };
-  s.el.addEventListener('input', (e) => { if (e.target.name === 'eq' && !liq()) eqTouched = true; if (e.target.name === 'pay' || e.target.name === 'cur') eqTouched = false; info(); });
+  s.el.addEventListener('input', (e) => { if (e.target.name === 'eq' && !liq()) eqTouched = true; if (e.target.name === 'pay' || e.target.name === 'cur') eqTouched = false; if (e.target.name === 'cur') curTouched = true; if (e.target.name === 'pay') payTouched = true; if (e.target.name === 'when') { eqTouched = false; follow(); } info(); });
   s.el.addEventListener('change', (e) => { if (e.target.name === 'ccur' || e.target.name === 'liq') eqTouched = false; info(); });
   s.el.addEventListener('click', (e) => { const b = e.target.closest('[data-src]'); if (!b) return; src = b.dataset.src; s.el.querySelectorAll('[data-src]').forEach((x) => x.classList.toggle('on', x === b)); info(); });
   info();
@@ -139,16 +141,23 @@ export function openRepay(id) {
 // ---- Update from the exchange: real balance or interest, and the APR if it changed ----
 export function openUpdate(id) {
   const db = get(), l = (db.settings.cryptoLoans || []).find((x) => x.id === id); if (!l || l.status !== 'open') return;
-  const a = accrued(db, l), P = l.principal;
+  let a = accrued(db, l); const P = l.principal;
   const s = sheet(`<div class="clf"><p class="hint">The app's numbers are estimates: the exchange rounds its own way and the APR can change. Type what the exchange shows and the estimate restarts from it. The gap is saved as the error %.</p>
-    <p class="hint">App estimate now: <b>${exactAmt(r8(a.owed))} ${esc(l.loanCur)}</b> (interest ${exactAmt(r8(a.interest))}).</p>
+    <p class="hint" id="cl-uest"></p>
     <div class="iadj">${textField({ label: `Loan balance (${l.loanCur})`, name: 'bal', inputmode: 'decimal', placeholder: String(r8(a.owed)) })}${textField({ label: `Interest so far (${l.loanCur})`, name: 'int', inputmode: 'decimal', placeholder: String(r8(a.interest)) })}</div>
     ${textField({ label: 'APR now (%)', name: 'apr', inputmode: 'decimal', value: String(+l.apr) })}
     <p id="cl-uacc" class="hint"></p>${whenField('As of')}
     <div class="btnrow">${button({ label: 'Save', kind: 'primary', id: 'cl-usave' })}</div></div>`, { title: 'Update from exchange' });
   bindWhen(s.el);
   const q = (n) => s.el.querySelector(`[name=${n}]`);
+  const estimate = () => {   // what the app thinks was owed on the "As of" date
+    a = accrued(get(), l, localMs(q('when').value.trim()) || Date.now());
+    s.el.querySelector('#cl-uest').innerHTML = `App estimate at that time: <b>${exactAmt(r8(a.owed))} ${esc(l.loanCur)}</b> (interest ${exactAmt(r8(a.interest))}).`;
+    q('bal').placeholder = String(r8(a.owed)); q('int').placeholder = String(r8(a.interest));
+  };
+  estimate();
   s.el.addEventListener('input', (e) => {   // balance and interest are the same fact: balance = borrowed + interest - paid so far
+    if (e.target.name === 'when') estimate();
     if (e.target.name === 'bal') q('int').value = e.target.value === '' ? '' : String(r8(num(e.target.value) + a.paid - P));
     if (e.target.name === 'int') q('bal').value = e.target.value === '' ? '' : String(r8(P + num(e.target.value) - a.paid));
     const b = q('bal').value === '' ? NaN : num(q('bal').value); s.el.querySelector('#cl-uacc').textContent = Number.isFinite(b) ? `Error ${errPct(a.owed, b) >= 0 ? '+' : ''}${errPct(a.owed, b).toFixed(2)}% · accuracy ${accuracyPct(a.owed, b).toFixed(2)}%` : '';

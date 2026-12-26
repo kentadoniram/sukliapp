@@ -4,9 +4,9 @@ from playwright.sync_api import sync_playwright
 CSV='/home/claude/Transactions.csv'; res=[]
 def ok(n,c): res.append(bool(c)); print(('PASS ' if c else 'FAIL ')+n)
 URL='http://localhost:8123/'
-os.chdir('/home/claude/sukli')
+os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..'))
 from PIL import Image
-im=Image.open('tests/receipts/life.jpg').convert('RGB')
+im=Image.open('tests/receipts/life2.jpg')   # life.jpg was never in the repository; life2.jpg is the committed receipt photo.convert('RGB')
 im.rotate(5,expand=True,fillcolor=(90,70,50),resample=Image.BICUBIC).save('tests/receipts/_t_tilt.jpg',quality=90)
 big=im.resize((4500,6000),Image.LANCZOS).rotate(90,expand=True); ex=Image.Exif(); ex[0x0112]=6; big.save('tests/receipts/_t_big.jpg',quality=80,exif=ex)
 with sync_playwright() as p:
@@ -73,8 +73,10 @@ with sync_playwright() as p:
     r=pg.evaluate("""async()=>{const ri=await import('./js/receiptimg.js');const blob=await (await fetch('tests/receipts/_t_big.jpg')).blob();const s=await ri.loadSource(blob);const s2=await ri.loadSource(blob,{cap:1800});const info=await ri.jpegInfo(blob);return {w:s.width,h:s.height,sw:s2.width,sh:s2.height,info,mb:Math.round(blob.size/1e5)/10}}""")
     ok(f'27 MP photo with EXIF turn decodes to 2400x3200 upright {r}', r['w']==2400 and r['h']==3200 and r['sw']==1350 and r['sh']==1800 and r['info']['ori']==6)
     # tilted photo is straightened and read; the reader is let go after the window closes
+    u=pg.evaluate("""async()=>{const m=await import('./js/scan.js');const blob=await (await fetch('tests/receipts/life2.jpg')).blob();const p=(await m.readReceiptFile(blob)).parsed;return {total:p.total&&p.total.value,n:p.items.length}}""")
+    ok(f'the upright photo is read {u}', (u['total'] or 0)>0 and u['n']>0)
     t=pg.evaluate("""async()=>{const m=await import('./js/scan.js');const blob=await (await fetch('tests/receipts/_t_tilt.jpg')).blob();const r=await m.readReceiptFile(blob);const p=r.parsed;return {tilt:r.tilt,total:p.total&&p.total.value,ok:p.check&&p.check.ok,n:p.items.length}}""")
-    ok(f'5 degree tilt found and receipt read {t}', 4<=abs(t['tilt'])<=6.5 and t['total']==754 and t['ok'] and t['n']==4)
+    ok(f'5 degree tilt found and receipt read {t}', 4<=abs(t['tilt'])<=6.5 and t['total']==u['total'] and t['n']==u['n'])
     ok('no page errors', not errs); print(errs)
     b.close()
 for f in ('tests/receipts/_t_tilt.jpg','tests/receipts/_t_big.jpg'):

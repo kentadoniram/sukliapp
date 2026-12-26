@@ -43,7 +43,9 @@ export function attachFills({ root, ctx, onChange, initial = null }) {
   // a row keeps what was typed (q or amt, `from` says which) and `own`, a price kept from an older entry that was recorded with different prices
   const S = { on: false, rows: [], size: '', unit: 'asset', cancelled: false, limit: '' };
   const blank = () => ({ q: '', amt: '', from: 'q', fee: '', feeTouched: false, own: 0 });
-  const px = (r) => r.own || num(S.limit);
+  // prices are kept as money per 1 coin; the limit box is typed in the quoted direction (ctx().inv), like the price above it
+  const limit = () => { const v = num(S.limit); return v > 0 && ctx().inv ? 1 / v : v; };
+  const px = (r) => r.own || limit();
   const qOf = (r) => (r.from === 'amt' ? (px(r) > 0 ? r8(num(r.amt) / px(r)) : 0) : num(r.q));
   const amtOf = (r) => (r.from === 'amt' ? num(r.amt) : r8(num(r.q) * px(r)));
   const auto = (r) => { const x = ctx(); if (x.feeMode !== 'pct' || !(num(x.feePct) > 0)) return 0; const q = qOf(r), p = px(r); return q > 0 && p > 0 ? r6(((x.feeCur === x.a ? q : q * p) * num(x.feePct)) / 100) : 0; };
@@ -52,10 +54,11 @@ export function attachFills({ root, ctx, onChange, initial = null }) {
   const draw = () => {
     const x = ctx(), box = $('#tr-fillrows'), act = document.activeElement;
     $('#tr-fillsw em').textContent = S.on ? 'On' : 'Off'; $('#tr-fillsw').setAttribute('aria-pressed', String(S.on)); $('#tr-fillbody').hidden = !S.on;
+    $('#l-limit').textContent = x.a && x.c ? `Limit price (${x.inv ? `${x.a} per ${x.c}` : `${x.c} per ${x.a}`})` : 'Limit price';
     $('[data-ounit=asset]').textContent = x.a || 'Coin'; $('[data-ounit=cash]').textContent = x.c || 'Money';
     root.querySelectorAll('[data-ounit]').forEach((b) => { const on = b.dataset.ounit === S.unit; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
     if (box.children.length !== S.rows.length) {
-      box.innerHTML = S.rows.map((r, i) => `<div class="tr-fillrow" data-i="${i}"><b class="tr-fillno">Fill ${i + 1}${r.own && r.own !== num(S.limit) ? ` <small>at ${esc(qtyText(r.own))}</small>` : ''}</b>
+      box.innerHTML = S.rows.map((r, i) => `<div class="tr-fillrow" data-i="${i}"><b class="tr-fillno">Fill ${i + 1}${r.own && r.own !== limit() ? ` <small>at ${esc(qtyText(+(x.inv ? 1 / r.own : r.own).toPrecision(8)))}</small>` : ''}</b>
         <div class="tr-fillgrid">${textField({ label: `Quantity (${esc(x.a || '')})`, attr: { 'data-fill': 'q' }, inputmode: 'decimal', value: r.from === 'q' ? r.q : '' })}${textField({ label: `Amount (${esc(x.c || '')})`, attr: { 'data-fill': 'amt' }, inputmode: 'decimal', value: r.from === 'amt' ? r.amt : '' })}${textField({ label: `Fee (${esc(x.feeCur || '')})`, attr: { 'data-fill': 'fee' }, inputmode: 'decimal', value: r.feeTouched ? r.fee : '', placeholder: '0' })}</div>
         ${S.rows.length > 1 ? button({ label: 'Remove', kind: 'link', cls: 'tr-fillx', attr: { 'data-rmfill': i, type: 'button' } }) : ''}</div>`).join('');
     }
@@ -64,12 +67,12 @@ export function attachFills({ root, ctx, onChange, initial = null }) {
       if (r.from === 'q' && am && am !== act) am.value = num(r.q) > 0 && px(r) > 0 ? show(amtOf(r)) : '';
       if (r.from === 'amt' && q && q !== act) q.value = num(r.amt) > 0 && px(r) > 0 ? show(qOf(r)) : '';
       if (fe && !r.feeTouched) { const a = auto(r); fe.placeholder = a > 0 ? String(a) : '0'; } });
-    const st = stats(), cur = x.c || '', coin = x.a || '', noPrice = !(num(S.limit) > 0) && S.rows.some((r) => !r.own && (num(r.q) > 0 || num(r.amt) > 0));
+    const st = stats(), cur = x.c || '', coin = x.a || '', noPrice = !(limit() > 0) && S.rows.some((r) => !r.own && (num(r.q) > 0 || num(r.amt) > 0));
     $('#tr-fillsum').innerHTML = st.count ? `<ul class="calfacts tradefacts">
       <li><span>Fills</span><b class="kv">${st.count}</b></li>
       <li><span>Filled quantity</span><b class="kv">${esc(exactQty(st.qty))} ${esc(coin)}</b></li>
       <li><span>Total executed</span><b class="kv">${esc(qtyText(st.total))} ${esc(cur)}</b></li>
-      <li><span>Average price</span><b class="kv">${esc(qtyText(+st.avg.toPrecision(8)))} ${esc(cur)}</b></li>
+      <li><span>Average price</span><b class="kv">${esc(qtyText(+(x.inv && st.avg > 0 ? 1 / st.avg : st.avg).toPrecision(8)))} ${esc(x.inv ? `${coin} per ${cur}` : cur)}</b></li>
       <li><span>Fees</span><b class="kv">${esc(qtyText(st.fee))} ${esc(x.feeCur || cur)}</b></li>
       ${st.size > 0 ? `<li><span>Still unfilled</span><b class="kv">${st.status === 'cancelled' ? 'Cancelled' : `${esc(S.unit === 'cash' ? qtyText(st.remaining) : exactQty(st.remaining))} ${esc(S.unit === 'cash' ? cur : coin)}`}<small>${st.status === 'cancelled' ? `${esc(S.unit === 'cash' ? qtyText(st.remaining) : exactQty(st.remaining))} ${esc(S.unit === 'cash' ? cur : coin)} was not filled · ` : ''}${st.pct.toFixed(st.pct < 10 ? 1 : 0)}% filled · ${statusWord(st)}</small></b></li>` : ''}</ul>` : `<p class="hint">${noPrice ? 'Enter the limit price first: each fill then needs only its quantity or its amount.' : 'Enter the limit price once, then each fill only needs its quantity or its amount. The other one, the totals and the average price follow.'}</p>`;
     $('#tr-fillrest').hidden = !(st.size > 0 && st.remaining > 0 && !S.cancelled);
@@ -96,12 +99,12 @@ export function attachFills({ root, ctx, onChange, initial = null }) {
   });
   if (initial) {
     S.on = true; const fl = initial.fills || [], ps = fl.map((r) => r.p).filter((v) => v > 0), o = initial.order || {};
-    S.limit = o.limit ? String(o.limit) : ps.length ? String(ps[0]) : '';
-    S.rows = fl.map((r) => ({ q: String(r.q), amt: '', from: 'q', fee: r.fee ? String(r.fee) : '', feeTouched: r.fee > 0, own: r.p > 0 && Math.abs(r.p - num(S.limit)) > 1e-12 ? r.p : 0 }));
+    const at = o.limit || ps[0] || 0; S.limit = at ? String(+(ctx().inv ? 1 / at : at).toPrecision(10)) : '';
+    S.rows = fl.map((r) => ({ q: String(r.q), amt: '', from: 'q', fee: r.fee ? String(r.fee) : '', feeTouched: r.fee > 0, own: r.p > 0 && Math.abs(r.p - limit()) > 1e-9 * r.p ? r.p : 0 }));
     if (!S.rows.length || initial.addBlank) S.rows.push(blank());
     S.size = o.size ? String(o.size) : ''; S.unit = o.unit === 'cash' ? 'cash' : 'asset'; S.cancelled = o.status === 'cancelled';
     const os = $('[data-osize]'), li = $('[data-limit]'); if (os) os.value = S.size; if (li) li.value = S.limit;
   }
   draw();
-  return { get on() { return S.on; }, stats, order: () => ({ size: num(S.size), unit: S.unit, status: stats().status, ...(num(S.limit) > 0 ? { limit: num(S.limit) } : {}) }), fills: () => eff().filter((r) => num(r.q) > 0 && num(r.p) > 0).map((r) => ({ q: num(r.q), p: num(r.p), fee: num(r.fee) })), refresh: draw, set visible(v) { $('#tr-fills').hidden = !v; } };
+  return { get on() { return S.on; }, stats, order: () => ({ size: num(S.size), unit: S.unit, status: stats().status, ...(limit() > 0 ? { limit: limit() } : {}) }), fills: () => eff().filter((r) => num(r.q) > 0 && num(r.p) > 0).map((r) => ({ q: num(r.q), p: num(r.p), fee: num(r.fee) })), refresh: draw, set visible(v) { $('#tr-fills').hidden = !v; } };
 }

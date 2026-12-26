@@ -77,7 +77,10 @@ with sync_playwright() as p:
       return {st:l.status,n:(l.pays||[]).length,exp:d.txs.filter(t=>!t.deleted&&t.kind==='expense'&&t.cryptoLoan).length,usdcLoan:b.get(lw.id),debt:b.get(debt.id),coll:l.collateral.find(x=>x.cur==='USDC').qty}})()""")
     ok('partial payment: loan still open, no spending recorded, collateral used %s' % r, r['st'] == 'open' and r['n'] == 1 and r['exp'] == 0 and abs(r['usdcLoan'] - 600) < 1e-6 and abs(r['coll'] - 600) < 1e-6 and abs(r['debt'] + 500) < 1e-6)
     go_invest(pg, 'ZzEx'); expand(pg); ok('card shows what is left to pay', 'paid 400' in pg.inner_text('.cloan'))
-    expand(pg); pg.click('[data-act=cl-repay]'); pg.wait_for_selector('[name=cur]'); pg.select_option('[name=ccur]', 'USDC'); pg.eval_on_selector('[name=when]', '(e,v)=>{e.value=v;e.dispatchEvent(new Event("input",{bubbles:true}))}', '2026-11-30 13:00:00'); pg.click('#cl-pay'); pg.wait_for_timeout(700)
+    expand(pg); pg.click('[data-act=cl-repay]'); pg.wait_for_selector('[name=cur]'); pg.select_option('[name=ccur]', 'USDC'); pg.eval_on_selector('[name=when]', '(e,v)=>{e.value=v;e.dispatchEvent(new Event("input",{bubbles:true}))}', '2026-11-30 13:00:00'); pg.wait_for_timeout(200)
+    back = float(pg.input_value('[name=cur]'))
+    ok('a backdated payment owes what was owed on that date, not today %s' % back, 502 < back < 503 and abs(float(pg.input_value('[name=pay]')) - back) < 1e-9)
+    pg.click('#cl-pay'); pg.wait_for_timeout(700)
     r = pg.evaluate("""(async()=>{const c=await import('/js/core.js'),d=c.get(),b=c.balances(d),l=d.settings.cryptoLoans[0],ex=d.txs.filter(t=>!t.deleted&&t.kind==='expense'&&t.cryptoLoan);
       return {st:l.status,exp:ex.length,amt:ex.map(t=>t.cur),usdc:b.get('lu'),btc:b.get('lb'),interest:l.paid&&l.paid.interest}})()""")
     ok('full repayment: closed, ONE interest expense, collateral back %s' % r, r['st'] == 'closed' and r['exp'] == 1 and 90 < r['usdc'] < 100 and abs(r['btc'] - 1) < 1e-6 and r['interest'] > 0)

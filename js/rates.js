@@ -2,10 +2,11 @@
 // Rates are only ever used for NEW entries and for today's balances: every saved entry keeps the rate it was made with.
 import { get, commitQuiet, allCurrencies, CRYPTO } from './core.js';
 import { dayIn, UTC } from './timezone.js';
+import { STABLES } from './tradecalc.js';
 
 const FIAT_URL = 'https://open.er-api.com/v6/latest/USD';
 const COINS = { U: 'united-stables', BTC: 'bitcoin', ETH: 'ethereum', BNB: 'binancecoin', SOL: 'solana', XRP: 'ripple', DOGE: 'dogecoin', TON: 'the-open-network', TRX: 'tron', ADA: 'cardano', LTC: 'litecoin', MATIC: 'matic-network', BGB: 'bitget-token' };
-const STABLE = ['USDT', 'USDC', 'DAI', 'FDUSD', 'U'];
+const STABLE = STABLES.filter((c) => c !== 'USD');
 export const RATE_CREDIT = 'Rates by Exchange Rate API (exchangerate-api.com) and CoinGecko';
 
 export const ratesStatus = { text: '', ok: null };

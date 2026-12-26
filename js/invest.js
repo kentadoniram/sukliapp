@@ -20,7 +20,7 @@ import { groupColor, compact, qtyText, WALLETS, WALLET_INFO, walletOf, accLabel,
 import { ACT, sheet, ic, esc, toast, promptDialog, confirmDialog } from './ui.js';
 import { hdr, backHdr, coll, ui, smallPie, investCard, t1seg } from './screens.js';
 import { openAccountDetail, openAccount } from './accpage.js';
-import { tradeBook } from './tradecalc.js';
+import { tradeBook, STABLES } from './tradecalc.js';
 import { pendingReview } from './tradereview.js';
 import { tokenPerformance, earnedUnits, openCost, earnedPred } from './tokenperf.js';
 import { apyAt } from './earn.js';
@@ -99,7 +99,7 @@ export function currentPlatform(db) {
 const gmode = () => { try { const v = localStorage.getItem('sukli-invgroup'); return v === 'type' || v === 'risk' ? v : 'platform'; } catch { return 'platform'; } };
 // "By group": how risky or steady a holding is. Automatic by default; the user can set a group (or make a new one) for any ticker.
 export const RISK_GROUPS = ['Stablecoins', 'Major coins', 'High-volatility coins', 'Stocks and ETFs', 'Funds and bonds', 'Other'];
-const STABLE = ['USDT', 'USDC', 'DAI', 'FDUSD', 'U', 'TUSD', 'USDD', 'PYUSD', 'RLUSD', 'USDE', 'USD', 'EUR'], MAJOR = ['BTC', 'ETH', 'BNB', 'XRP', 'SOL'];
+const STABLE = [...STABLES, 'EUR'], MAJOR = ['BTC', 'ETH', 'BNB', 'XRP', 'SOL'];
 export const riskOf = (db, a) => { const tk = (db.settings.tickers || {})[a.cur] || {}; if (tk.riskGroup) return tk.riskGroup; const t = assetTypeOf(a) || tk.assetType || '';
   if (STABLE.includes(a.cur)) return 'Stablecoins'; if (t === 'stock' || t === 'etf') return 'Stocks and ETFs'; if (t === 'fund' || t === 'bond') return 'Funds and bonds';
   if (t === 'crypto' || a.type === 'crypto') return MAJOR.includes(a.cur) ? 'Major coins' : 'High-volatility coins'; return 'Other'; };
@@ -273,7 +273,7 @@ const invPie = (mode) => ({ title: 'Where Your Money Is', mode, modes: [['platfo
   const pct = (v) => `${total ? (v / total * 100).toFixed(2) : '0.00'}%`;
   const name = (a) => (a.cur === HOME || a.cur === 'USD' ? a.name : ((db.settings.tickers || {})[a.cur] || {}).ticker || a.cur);
   return { slices, den: total, pct, money, center: [compact(total * invK, invC), 'Total'], k: invK, cur: invC,
-    owed: all.neg < -0.005 ? -all.neg : 0, note: all.neg < -0.005 ? `Negative balances (${money(-all.neg)} owed) are not in the pie, so its total is higher than Market value.` : '',
+    owed: all.neg < -0.005 ? -all.neg : 0, note: [md === 'risk' ? 'By group sorts holdings by how steady they are: stablecoins (steady value), major coins, high-volatility coins, then shares and funds.' : '', all.neg < -0.005 ? `Negative balances (${money(-all.neg)} owed) are not in the pie, so its total is higher than Market value.` : ''].filter(Boolean).join(' '),
     detail: (g) => `<ul class="calfacts">${[...g.list].sort((a, b) => b.v - a.v).map((x) => `<li><span>${esc(name(x.a))}</span><b>${money(x.v)} <small class="muted">${pct(x.v)}</small></b></li>`).join('')}</ul>` };
 } });
 // the second card of Investments: a pie of where the money is, shown right on the page
@@ -491,7 +491,7 @@ export function investments(db) {
 // manual tickers: any coin, token, stock or fund, on any platform or market (Tokyo, Korea, NASDAQ...), kept apart from real currencies
 // each coin or share you hold: what one costs, what yours are worth, and whether the price needs you
 function tickerCard(db, tickers) {
-  const STABLE = new Set(['USDT', 'USDC', 'DAI', 'FDUSD', 'U']);
+  const STABLE = new Set(STABLES);
   const unit = (q) => (q.v < 0.01 ? `${q.v.toPrecision(3)} ${q.quote}` : fmt(q.v, q.quote));   // a tiny coin price keeps its digits
   const onDay = (d) => new Date(`${d.slice(0, 10)}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   const bal = balances(db), held = new Map(), live = db.settings.live;
@@ -523,7 +523,7 @@ ACT['inv-quote'] = (el) => {
 };
 ACT['inv-price'] = async (el) => {
   const k = el.dataset.sym, t = (get().settings.tickers || {})[k]; if (!t) return;
-  const v = await promptDialog(`Price of 1 ${t.ticker || k} in ${t.quote || 'USD'}`, t.price > 0 ? String(t.price) : '', { type: 'number' });
+  const v = await promptDialog(`Price of 1 ${t.ticker || k} in ${t.quote || 'USDT'}`, t.price > 0 ? String(t.price) : '', { type: 'number' });
   if (v == null) return; const n = parseFloat(v); if (!(n > 0)) return;
   commit((d) => { d.settings.tickers[k].price = n; const ac = d.accounts.find((x) => !x.deleted && x.cur === k); d.settings.tickers[k].priceDate = priceDay(d, d.settings.tickers[k], ac); pushHistory(d.settings.tickers[k], n, d.settings.tickers[k].quote, 'manual', ac); });
 };
@@ -655,7 +655,9 @@ export function pushHistory(tk, price, quote, src, acct, ms = Date.now()) {
   if (src === 'live' && last && last.date === day && last.src === 'live') { last.price = price; last.quote = quote; last.ts = Date.now(); } else h.push({ date: day, ts: Date.now(), price, quote, src });
   if (h.length > 400) h.splice(0, h.length - 400);
 }
-const ensureTicker = (d, a) => { d.settings.tickers = d.settings.tickers || {}; return d.settings.tickers[a.cur] || (d.settings.tickers[a.cur] = { ticker: a.cur, name: '', assetType: assetTypeOf(a) || 'other', quote: 'USD' }); };
+// the currency a new price is quoted in: USDT for coins, the dollar for shares and funds
+const defaultQuote = (a) => (['stock', 'etf', 'fund', 'bond'].includes(assetTypeOf(a)) || a.cur === 'USDT' ? 'USD' : 'USDT');
+const ensureTicker = (d, a) => { d.settings.tickers = d.settings.tickers || {}; return d.settings.tickers[a.cur] || (d.settings.tickers[a.cur] = { ticker: a.cur, name: '', assetType: assetTypeOf(a) || 'other', quote: defaultQuote(a) }); };
 const fmtDay = (ts) => new Date(ts).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 function updatedLine(db) {
   const l = db.settings.live, tk = Object.values(db.settings.tickers || {}).filter((t) => t.price > 0 && !t.live && t.priceDate).map((t) => t.priceDate).sort().pop();
@@ -713,7 +715,7 @@ function performanceCard(db, bal, book, items) {
   const got = earnedUnits(db);
   // v is what the units with a known cost are worth now (units held before Sukli and interest units have no cost, so they are not compared with it)
   const rows = items.filter(isAsset).map((a) => { const p = book.pos.get(a.id), q = bal.get(a.id) || 0, o = openCost(a, q, p, got), px = homeFx(db, a.cur) || 0; return { a, q, v: o.cost > 0 ? o.qty * px : val(db, a, q), cost: o.cost, own: !(p && p.qty > 0 && p.cost > 0) }; })
-    .filter((r) => r.q > 0 && priced(db, r.a) && !['USD', 'USDT', 'USDC', 'DAI', 'FDUSD', 'U', HOME].includes(r.a.cur));   // cash-like balances have no gain to show
+    .filter((r) => r.q > 0 && priced(db, r.a) && ![...STABLES, HOME].includes(r.a.cur));   // cash-like balances have no gain to show
   if (!rows.length) return '';
   const known = rows.filter((r) => r.cost > 0), unk = rows.filter((r) => !(r.cost > 0)), tc = known.reduce((x, r) => x + r.cost, 0), tv = known.reduce((x, r) => x + r.v, 0), mx = Math.max(1, ...known.map((r) => Math.max(r.cost, r.v)));
   const nm = (a) => ((db.settings.tickers || {})[a.cur] || {}).ticker || a.cur;
@@ -741,7 +743,7 @@ function tokenCard(db, book, items) {
 }
 // price statistics for each coin or stock held on a platform (cash-like money has no price return)
 function returnStats(db, list) {
-  const curs = [...new Set(list.map((a) => a.cur))].filter((c) => c !== HOME && !['USD', 'USDT', 'USDC', 'DAI', 'FDUSD', 'U'].includes(c) && (((db.settings.tickers || {})[c] || {}).history || []).length > 1);
+  const curs = [...new Set(list.map((a) => a.cur))].filter((c) => c !== HOME && !STABLES.includes(c) && (((db.settings.tickers || {})[c] || {}).history || []).length > 1);
   return curs.length ? statCard('pl-stats', 'Price Statistics', curs.map((c) => statCard(`pl-stats-${c}`, esc(tokName(db, c)), priceStats(db, c), true)).join('')) : '';
 }
 const tokList = (r) => {

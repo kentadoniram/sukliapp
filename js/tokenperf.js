@@ -1,3 +1,4 @@
+import { STABLES } from './tradecalc.js';
 // Performance of each TOKEN (a coin or stock, across every platform and wallet that holds it): what you still hold and its value,
 // what it cost, profit on paper (unrealized), profit locked in by selling (realized), what it paid you (Earn interest and other income), the fees it cost,
 // and the total return. All in your home currency. Costs are only known for units bought through Buy / sell (or a figure you typed); the rest is left out, never guessed.
@@ -31,7 +32,7 @@ export function openCost(a, q, p, got) {
   if (a.costHome > 0 && q > 0) { const qq = Math.max(0, q - ((got && got.get(a.id)) || 0)); return qq > 0 ? { cost: a.costHome, qty: qq } : { cost: 0, qty: 0 }; }
   return { cost: 0, qty: 0 };
 }
-const STABLE = new Set(['USD', 'USDT', 'USDC', 'DAI', 'FDUSD', 'U']);
+const STABLE = new Set(STABLES);
 export function tokenPerformance(db, book, accts, home) {
   const bal = balances(db), by = new Map(), ids = new Map();   // cur -> row, account id -> cur
   const row = (cur) => { if (!by.has(cur)) by.set(cur, { cur, qty: 0, value: 0, cost: 0, costQty: 0, unreal: 0, realized: 0, soldCost: 0, earned: 0, income: 0, fees: 0, trades: 0, first: '', platforms: new Set(), accounts: [] }); return by.get(cur); };
