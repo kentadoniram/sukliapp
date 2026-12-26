@@ -6,6 +6,7 @@ The README keeps only the latest few entries; this file is the full record. Desi
 
 ## What's new in v16
 
+- **16.157:** United Stables (U) shows its logo. Long account names in the account picker wrap instead of running into the amount. New "What was it?" box: a category icon, larger type and two-line suggestions. Initials badges skip brackets.
 - **16.156:** People who owe you nothing now wait behind "Show more" (Owed to You and Accounts). United Stables (U) has its own purple badge. The bottom bar no longer covers the last lines of a page.
 - **16.155:** In a trade, the price is quoted in the stablecoin whichever side pays (USDT for stablecoin pairs), for example "USDT per USDG". A backdated crypto loan repayment or update now uses what was owed on that date, not today.
 - **16.154:** Mode, skewness, kurtosis, CAGR and autocorrelation, each with a plain reading and only where there is enough data. Statistics now appear in Cash Flow, Analytics, entry lists, Budgets, Accounts (net worth and each account) and investment prices.

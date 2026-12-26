@@ -206,7 +206,7 @@ export function openEntry(opts = {}) {
     <div class="segbox" id="seg" role="group" aria-label="Entry type"></div>
     <div id="freq" class="qp"></div>
     <div class="field" id="namefield"><span id="namelabel">What was it?</span>
-      <input id="f-what" name="memo" type="text" role="combobox" aria-autocomplete="list" aria-controls="sugg" aria-expanded="false" autocomplete="off" data-form-type="other" data-lpignore="true" value="${esc(f.name)}" placeholder="e.g. Grab, Matcha, Cheesecake, . . ." ${existing ? '' : 'autofocus'}>
+      <div class="namewrap"><i class="nameic" id="nameic" aria-hidden="true"></i><input id="f-what" name="memo" type="text" role="combobox" aria-autocomplete="list" aria-controls="sugg" aria-expanded="false" autocomplete="off" data-form-type="other" data-lpignore="true" value="${esc(f.name)}" placeholder="e.g. Grab, Matcha, Cheesecake, . . ." ${existing ? '' : 'autofocus'}></div>
       <div id="sugg" class="sugg" hidden></div></div>
     <div class="field adv-only" id="merchrow" hidden></div>
     <div class="field amount" id="amountbox"><span class="amtlabel"><b>Amount</b> ${button({ html: `${priv.on ? 'Show' : 'Hide'} amounts`, kind: 'link', cls: 'eye', e: 'eye', aria: 'Hide or show amounts' })}</span>
@@ -544,7 +544,14 @@ export function openEntry(opts = {}) {
     if (!gs.length) return '';
     return `<small class="muted">Not sure which category? Choose a group first:</small><div class="chips cattiles grptiles">${gs.map((g) => `${button({ html: `<i${bgStyle(groupColor(g))}>${groupLetter(g)}</i><span>${esc(g)}</span>`, kind: 'chip', cls: 'cattile', e: 'catgroup', attr: { 'data-v': g } })}`).join('')}</div>`;
   }
+  // the icon inside the name box shows what the entry looks like it is: its category once known, a pen until then
+  function renderNameIcon() {
+    const el = $f('nameic'); if (!el) return;
+    const c = f.kind !== 'transfer' && f.cat ? catMap(get()).get(f.cat) : null;
+    el.innerHTML = c ? catIcon(c) : iconSvg(f.kind === 'transfer' ? 'swap' : 'pen');
+  }
   function renderCats() {
+    renderNameIcon();
     const el = $f('catrow');
     if (f.kind === 'transfer') { el.innerHTML = ''; return; }
     const cm = catMap(get());

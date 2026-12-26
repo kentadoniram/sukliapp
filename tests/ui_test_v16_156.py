@@ -1,4 +1,4 @@
-# v16.156: people who owe nothing wait behind "Show more"; United Stables (U) has its own badge
+# v16.156: people who owe nothing wait behind "Show more"; United Stables (U) has its own icon
 import os, sys
 sys.path.insert(0, os.path.dirname(__file__)); import pkhelp
 from playwright.sync_api import sync_playwright
@@ -25,7 +25,7 @@ with sync_playwright() as p:
         vis = pg.evaluate("[...document.querySelectorAll('#view .row.acct')].filter(e=>e.checkVisibility()).map(e=>e.querySelector('strong').textContent)")
         ok('Accounts grouped by %s hides the zero ones' % grp, 'Zed Cleared' not in vis and pg.locator('#view .needmore summary', has_text='nothing owed').count() >= 1, vis[:8])
     h = pg.evaluate("(async()=>{const m=await import('/js/curpicker.js');return [m.coinIcon('U'),m.coinIcon('USDT'),m.coinIcon('BGB')]})()")
-    ok('U has its own badge; other coins are unchanged', 'own' in h[0] and '#5B4BDB' in h[0] and 'usdt.svg' in h[1] and 'own' not in h[2], h)
+    ok('U has its logo file (v16.157); other coins are unchanged', 'vendor/coins/u.svg' in h[0] and 'usdt.svg' in h[1] and '<img' not in h[2], h)
     ok('no script errors', not errs, errs)
     b.close()
 print('fails', R.count(False)); sys.exit(1 if False in R else 0)

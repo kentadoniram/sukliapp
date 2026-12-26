@@ -8,9 +8,7 @@ export const BADGE_COLORS = ['#1D4E89', '#16774E', '#9A4A00', '#7B3FA0', '#A8261
 export const PLAT_COLORS = ['#2F6FDE', '#1F9D6B', '#C2410C', '#7C3AED', '#0E7490', '#BE185D', '#A16207', '#4D7C0F'];
 export const PIE_COLORS = [...PLAT_COLORS, '#64748B'];
 // coin brand colours (trade pair badges) and the colour of a coin with no entry
-export const COIN_COLORS = { BTC: '#F7931A', ETH: '#627EEA', USDT: '#26A17B', USDC: '#2775CA', BNB: '#F0B90B', SOL: '#9945FF', XRP: '#23292F', DOGE: '#C2A633', U: '#5B4BDB' };
-// coins with no logo file that still get their own colour (our own plain badge, not the issuer's logo)
-export const OWN_BADGE = new Set(['U']);
+export const COIN_COLORS = { BTC: '#F7931A', ETH: '#627EEA', USDT: '#26A17B', USDC: '#2775CA', BNB: '#F0B90B', SOL: '#9945FF', XRP: '#23292F', DOGE: '#C2A633' };
 export const COIN_FALLBACK = '#6B7886';
 // plain fills used when drawing on a canvas (receipt photos) and in the style guide previews
 export const CANVAS_WHITE = '#fff', CANVAS_GREY = '#777', PREVIEW_DARK = '#555';

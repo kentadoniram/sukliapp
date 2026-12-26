@@ -1583,6 +1583,16 @@ textarea { resize: vertical; padding: var(--sp-4) var(--sp-5); line-height: 1.35
 /* v12ad: nothing above or inside the calculator moves while you type */
 #namefield { position: relative; }
 
+/* the name box: an icon for what it looks like and large type; suggestions read as two lines */
+#namefield .namewrap { display: flex; align-items: center; gap: var(--sp-4); border: var(--bw) solid var(--rule); border-radius: var(--r-m); background: var(--sheet); padding: var(--sp-1) var(--sp-4); }
+#namefield .namewrap:focus-within { border-color: var(--line); background: var(--tint); }
+#namefield .nameic { flex: none; display: grid; place-items: center; width: var(--box-36); height: var(--h-36); border-radius: 50%; background: color-mix(in srgb, var(--line) 12%, transparent); color: var(--line); }
+#namefield .nameic svg { width: var(--box-20); height: var(--box-20); }
+#namefield .namewrap input { flex: 1 1 auto; min-width: 0; border: 0; outline: 0; background: none; box-shadow: none; padding: 0; font-size: var(--fz-18); font-weight: 600; }
+#namefield .namewrap input::placeholder { font-size: var(--fz-14); font-weight: 400; }
+#namefield .sugg button { display: grid; align-content: center; gap: var(--sp-0); font-weight: 600; }
+#namefield .sugg button small { margin-left: 0; font-weight: 400; }
+
 #namefield .sugg { position: absolute; left: 0; right: 0; top: 100%; z-index: var(--z-8); margin-top: var(--sp-0); box-shadow: var(--sh-pop); }
 .qp { display: grid; gap: var(--sp-1); margin: 0 0 var(--sp-1); align-content: start; }
 
@@ -2615,7 +2625,6 @@ img.coin.coinimg { display: inline-block; width: 1.3em; height: 1.3em; border-ra
 .coin:not(.coinimg) { background: var(--coin-grey-light); }
 /* a coin with no logo on file: its ticker (up to 3 letters) on a soft ring in the app colour, the same for every coin so none looks like a brand */
 .coin.tkr { width: var(--box-24); height: var(--box-24); background: color-mix(in srgb, var(--accent) 14%, var(--tint)); color: var(--accent); box-shadow: inset 0 0 0 var(--bw-2) color-mix(in srgb, var(--accent) 45%, transparent); font-weight: 800; font-size: var(--fz-14); letter-spacing: -.02em; margin-right: 0; vertical-align: middle; }
-.coin.tkr.own { color: var(--on-color); box-shadow: none; }
 .coin.tkr.t2 { font-size: var(--fz-11); }
 .coin.tkr.t3 { font-size: var(--fz-9); }
 .badge .coin.tkr { font-size: var(--fz-13); }
@@ -2633,9 +2642,10 @@ img.coin.coinimg { display: inline-block; width: 1.3em; height: 1.3em; border-ra
 
 .pickfix .row.cur .rmain { flex: 1 1 auto; justify-items: center; text-align: center; }
 
-.pickfix .row.cur .rmain strong { justify-content: center; white-space: normal; font-size: var(--fz-16); }
+.pickfix .row.cur .rmain strong { justify-content: center; white-space: normal; overflow-wrap: anywhere; font-size: var(--fz-16); }
 
-.pickfix .row.cur .ramt { position: absolute; right: var(--off-14); }
+.pickfix .row.cur .ramt { flex: none; margin-left: auto; }
+.pickfix .rows.plain > .row.cur .rmain strong, .pickfix .rows.plain > .row.cur .rmain small { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
 
 .rmain strong.onel { white-space: nowrap; }
 /* 13.54: five tabs plus the + button */
@@ -2754,7 +2764,7 @@ img.cimg { width: 100%; height: 100%; border-radius: inherit; object-fit: cover;
 
 /* every picker list (currencies, accounts, merchants, branches) is left aligned */
 .pickfix .row.cur, .pickfix .row.cur .rmain, .pickfix .row.cur .rmain strong, .pickfix .row.cur .rmain small { justify-content: flex-start; text-align: left; justify-items: start; }
-.pickfix .row.cur { display: flex; align-items: center; justify-content: center; text-align: center; gap: var(--sp-4); padding: var(--sp-6); min-height: var(--h-52); position: relative; padding-inline: var(--sp-6) var(--sp-10); }
+.pickfix .row.cur { display: flex; align-items: center; justify-content: center; text-align: center; gap: var(--sp-4); padding: var(--sp-6); min-height: var(--h-52); position: relative; padding-inline: var(--sp-6); }
 
 .pickfix #aclist, .pickfix #clist, .pickfix .pk-list { overflow-y: auto; overscroll-behavior: contain; }
 

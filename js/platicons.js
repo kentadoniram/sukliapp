@@ -31,7 +31,7 @@ export function platSymbol(ex) {
 export const customIcon = (ex) => { const m = ((get() || {}).settings || {}).platformIcons || {}; return m[ex] || m[Object.keys(m).find((x) => x.toLowerCase() === String(ex).toLowerCase())] || ''; };
 // html for a small square badge. size: 'sm' (28px, rows), 'xs' (22px, headings)
 // letters for the 'initials' badge: a short name (OKX, HTX, BDO) is shown whole, a long one by its first letters
-export const platLetters = (ex) => { const w = String(ex).trim().split(/\s+/).filter(Boolean), n = norm(ex); if (!n) return '?'; if (w.length === 1) return (n.length <= 3 ? n : w[0][0]).toUpperCase(); return (w[0][0] + w[1][0]).toUpperCase(); };
+export const platLetters = (ex) => { const w = String(ex).trim().split(/\s+/).map((x) => x.replace(/^[^\p{L}\p{N}]+/u, '')).filter(Boolean), n = norm(ex); if (!n) return '?'; if (w.length === 1) return (n.length <= 3 ? n : w[0][0]).toUpperCase(); return (w[0][0] + w[1][0]).toUpperCase(); };
 const darkText = (c) => { const m = /^#([0-9a-f]{6})$/i.exec(c); if (!m) return false; const n = parseInt(m[1], 16), l = 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255); return l > 150; };
 export function platIcon(ex, size = 'sm') {
   if (!ex || ex === 'Wallets and other') return '';
