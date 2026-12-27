@@ -11,7 +11,7 @@ import { iconGroupsFull, catIcon, ICONS, ICON_KEYS, iconKeyOf, iconSvg, guessIco
 import { GICONS, GKEYS, gsvg, pickOwnImage, merchPic } from './pictures.js';
 import {
   get, commit, undoLast, uid, stamp, nowStamp, toLocalInput, fromLocalInput, rateFor, fmt, freqNames, accountMap, catMap,
-  findOrAddCategory, groupColor, groupLetter, accLabel, accDot, BASE, HOME, homeFx, homeRate, balances, CUR, priv, softDelete, exactAmt, r9, qtyR, commitQuiet, isEarnAcct, isSpotAcct, EARN_MSG,
+  findOrAddCategory, groupColor, groupLetter, accLabel, accDot, BASE, HOME, homeFx, homeRate, balances, CUR, priv, softDelete, exactAmt, r9, qtyR, commitQuiet, isEarnAcct, isSpotAcct, EARN_MSG, appMode
 } from './core.js';
 import { buildGraph, makeResolver, explain } from './simgraph.js';
 import { priceCurs } from './paycompare.js';
@@ -231,14 +231,18 @@ export function openEntry(opts = {}) {
     ${areaField({ label: 'Notes', lid: 'notesrow', id: 'f-notes', rows: 2, placeholder: 'Optional', value: f.notes })}
     <div id="safety" class="safety" aria-live="polite"></div>
     <p class="err" id="err" role="alert" hidden></p>
+    <div id="morerow">${button({ label: 'More options', kind: 'link', e: 'more' })}</div>
     <div class="btnrow" id="btns"></div>`;
   const $f = (id) => form.querySelector('#' + id);
+  // Simple mode: only what you spent, where from and what it was. The rest stays one tap away; nothing is removed from the entry.
+  form.classList.toggle('lite', appMode(get()) === 'simple' && !f.debt);
+  $f('morerow').hidden = !form.classList.contains('lite');
   // iPhone (installed web app): giving a "name"-like field focus again after a tap makes Safari offer contact autofill. Do not re-focus a field that already has focus.
   const focusKeep = (el) => { if (el && document.activeElement !== el) el.focus(); };
   const acctOf = (id) => get().accounts.find((a) => a.id === id);
   const ORDER = {
-    flow: ['seg', 'freq', 'namefield', 'smarthint', 'merchrow', 'amountbox', 'adjgroup', 'fxline', 'acctwhen', 'mixhint', 'postedrow', 'catrow', 'triprow', 'reimbrow', 'itemsrow', 'countsrow', 'othrow', 'tagsrow', 'notesrow', 'locrow', 'branchrow', 'goalrow', 'safety', 'err', 'btns'],
-    transfer: ['seg', 'freq', 'namefield', 'smarthint', 'acctrow', 'amountbox', 'adjgroup', 'convrow', 'fxline', 'mixhint', 'feerow', 'whenrow', 'tagsrow', 'notesrow', 'locrow', 'branchrow', 'safety', 'err', 'btns'],
+    flow: ['seg', 'freq', 'namefield', 'smarthint', 'merchrow', 'amountbox', 'adjgroup', 'fxline', 'acctwhen', 'mixhint', 'postedrow', 'catrow', 'triprow', 'reimbrow', 'itemsrow', 'countsrow', 'othrow', 'tagsrow', 'notesrow', 'locrow', 'branchrow', 'goalrow', 'morerow', 'safety', 'err', 'btns'],
+    transfer: ['seg', 'freq', 'namefield', 'smarthint', 'acctrow', 'amountbox', 'adjgroup', 'convrow', 'fxline', 'mixhint', 'feerow', 'whenrow', 'tagsrow', 'notesrow', 'locrow', 'branchrow', 'morerow', 'safety', 'err', 'btns'],
   };
   function arrange() {
     const ids = f.kind === 'transfer' ? ORDER.transfer : ORDER.flow;
@@ -1294,6 +1298,7 @@ export function openEntry(opts = {}) {
         else if (f.feeBy !== 'to' && fee > 0) v = r9(v - fee);   // a fee taken from the sender comes out of the same balance
         if (!(v > 0)) { toast('There is nothing to move from this account.'); break; }
         const am = $f('f-amount'); am.value = exactAmt(v); am.dispatchEvent(new Event('input', { bubbles: true })); break; }
+      case 'more': form.classList.remove('lite'); $f('morerow').hidden = true; break;
       case 'amtclear': { f.amount = ''; const am = $f('f-amount'); am.value = ''; showCalcRes(); syncX(); heavy(); am.focus(); break; }
       case 'samediff': f.toAmount = f.amount; f.diffInit = false; renderConv(); break;
       case 'fxopen': { const a = acctOf(f.acct); if (!a) break; openConverter({ from: a.cur, to: HOME, amount: num(f.amount), rate: num(f.fx), applyLabel: 'Use this rate',

@@ -2098,6 +2098,10 @@ img.rcpt[data-act] { cursor: zoom-in; }
 .ssub[open] > summary::after { transform: rotate(180deg); }
 
 body.simple .adv-only:not(.keep) { display: none !important; }
+#entry.lite :is(.segloan, #merchrow, #adjgroup, #postedrow, #triprow, #reimbrow, #itemsrow, #countsrow, #othrow, #tagsrow, #notesrow, #locrow, #branchrow, #goalrow, #smarthint, #mixhint, #namehelp) { display: none; }
+#morerow { text-align: center; }
+body.simple .frow3 { flex-wrap: wrap; }
+body.simple .frow3 > .btn { flex-basis: 100%; }
 
 /* 13.9: tidier debt/lent rows, centered flow chips, grouped menu, long names in Owed to you */
 .dbtpair { gap: var(--sp-4); align-items: start; }

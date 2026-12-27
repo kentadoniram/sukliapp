@@ -16,6 +16,7 @@ export const FONTS = [['auto', 'Automatic'], ['rounded', 'Rounded'], ['standard'
 export const STUDIO = { bg: ['warm', 'cool', 'black'], card: ['flat', 'outline', 'lifted', 'tinted'], radius: ['sharp', 'round'], density: ['compact', 'roomy'], btn: ['pill', 'square', 'soft'], nav: ['icons', 'pill'], bars: ['square', 'slim', 'accent'], lead: ['tight', 'airy'] };
 export const DESIGNS = [['theme1', 'Theme 1'], ['legacy', 'Legacy Theme']];
 
+const SIMPLE_TEXT = 1.18;
 export function look() {
   try { return { ...DEFAULT, ...(JSON.parse(localStorage.getItem(KEY) || '{}')) }; } catch { return { ...DEFAULT }; }
 }
@@ -37,7 +38,7 @@ export function applyLook() {
   root.dataset.icstyle = ['solid', 'duotone', 'gradient', 'sticker', 'clay', 'glass', 'ring'].includes(v.icons) ? v.icons : 'duotone';
   root.dataset.pcase = ['upper', 'title', 'lower'].includes(v.pcase) ? v.pcase : 'upper';
   const sz = SIZES.find((s) => s[0] === v.size) || SIZES[1];
-  root.style.setProperty('--fs', String(sz[2]));
+  root.style.setProperty('--fs', String(+(sz[2] * (simpleNow ? SIMPLE_TEXT : 1)).toFixed(3)));   // Simple mode reads larger, on top of the chosen text size
   const mt = document.querySelector('meta[name="theme-color"]');
   if (mt) mt.setAttribute('content', dark ? THEME_COLOR.dark : v.design === 'legacy' ? THEME_COLOR.legacy : THEME_COLOR.light);
 }

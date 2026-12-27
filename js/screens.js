@@ -73,7 +73,7 @@ import { rollingSummary, rollingAvg, dailySpend, dailyAverages, today as todaySt
 import './namemap.js';
 
 import { bgStyle, leftStyle, pcStyle, selStyle } from './dyn.js';
-export const ui = { month: thisMonth(), tag: '', q: '', filter: 'all', acct: '', from: '', to: '', cat: '', daysOff: new Set(), limit: 120, hideEarn: (() => { try { return localStorage.getItem('sukli-hideearn') === '1'; } catch { return false; } })(), selecting: false, sel: new Set(), by: 'group', collapsed: (() => { try { return JSON.parse(localStorage.getItem('sukli-coll') || '{}'); } catch { return {}; } })() };
+export const ui = { month: thisMonth(), tag: '', q: '', filter: 'all', acct: '', from: '', to: '', cat: '', daysOff: new Set(), limit: 120, hideEarn: (() => { try { return localStorage.getItem('sukli-hideearn') === '1'; } catch { return false; } })(), hideMoves: (() => { try { return localStorage.getItem('sukli-hidemoves') === '1'; } catch { return false; } })(), selecting: false, sel: new Set(), by: 'group', collapsed: (() => { try { return JSON.parse(localStorage.getItem('sukli-coll') || '{}'); } catch { return {}; } })() };
 
 // collapsible section: tap the heading to fold it away (remembered on this device)
 export function coll(id, title, body, extra = '', lite = false) {   // lite: a plain collapsible heading inside a card, not a card of its own
@@ -766,6 +766,7 @@ function ledgerRows(db) {
   if (ranged) list = list.filter((t) => (!ui.from || t.date.slice(0, 10) >= ui.from) && (!ui.to || t.date.slice(0, 10) <= ui.to));
   if (ui.tag) list = list.filter((t) => hasTag(t, ui.tag));
   const feeSource = ui.filter === 'expense' ? list.filter((t) => t.kind === 'transfer' && t.fee > 0) : [];   // fees saved on transfers, trades and loans are expenses too
+  if (ui.hideMoves && ui.filter !== 'transfer') list = list.filter((t) => t.kind !== 'transfer');   // asking for Transfer still shows them
   if (ui.filter === 'review') list = list.filter((t) => t.flag === 'review');
   else if (ui.filter !== 'all') list = list.filter((t) => t.kind === ui.filter);
   if (ui.acct) list = list.filter((t) => t.acct === ui.acct || t.toAcct === ui.acct);
@@ -884,7 +885,7 @@ export function ledger(db) {
   const filt = t1 ? `<div class="filters t1f">${t1seg({ options: f.map(([v, l]) => ({ value: v, label: l, title: v === 'review' ? 'Entries with a guessed category or label that you have not confirmed yet' : '' })), value: ui.filter, act: 'filter', aria: 'Filter', wide: true })}</div>`
     : `<div class="filters" role="group" aria-label="Filter">${f.map(([v, l]) => button({ kind: 'chip', on: ui.filter === v, act: 'filter', v, title: v === 'review' ? 'Entries with a guessed category or label that you have not confirmed yet' : undefined, html: l })).join('')}</div>`;
   const RQ = [['7', 'Last 7 days'], ['30', 'Last 30 days'], ['m', 'This month'], ['y', 'This year']];
-  const quick = t1 ? `<div class="fquick t1q">${t1seg({ options: RQ.map(([v, l]) => ({ value: v, label: l })), value: rangeKey(), act: 'f-range', aria: 'Quick ranges', wide: true })}</div>`
+  const quick = appMode(db) === 'simple' ? '' : t1 ? `<div class="fquick t1q">${t1seg({ options: RQ.map(([v, l]) => ({ value: v, label: l })), value: rangeKey(), act: 'f-range', aria: 'Quick ranges', wide: true })}</div>`
     : `<div class="fquick" role="group" aria-label="Quick ranges">${RQ.map(([v, l]) => `${button({ html: `${l}`, kind: 'chip', act: 'f-range', attr: { 'data-v': v } })}`).join('')}</div>`;
   return `${head}
     <div class="searchbar">${ic('search')}<input id="q" type="search" placeholder="Search entries, items, notes" value="${esc(ui.q)}" aria-label="Search entries"></div>
@@ -898,6 +899,7 @@ export function ledger(db) {
       <label class="fcat"><select id="lf-cat" aria-label="Category filter">${catOptions(db)}</select></label>
       ${button({ label: 'Clear all', kind: 'ghost', size: 'sm', act: 'f-clear' })}</div>
     <label class="check hideearn"><input type="checkbox" id="lf-earn" ${ui.hideEarn ? 'checked' : ''}> Hide interest and crypto earned</label>
+    <label class="check hideearn"><input type="checkbox" id="lf-moves" ${ui.hideMoves ? 'checked' : ''}> Hide transfers</label>
     ${tagBar(db)}
     <p class="hint filterhint" id="filterhint">${filterHint()}</p>
     <div id="selbar-wrap">${selBar()}</div>
@@ -938,6 +940,8 @@ export function bindLedger() {
   if (a) a.onchange = () => { ui.acct = a.value; document.getElementById('ledger-list').innerHTML = ledgerRows(get()); };
   const h = document.getElementById('lf-earn');
   if (h) h.onchange = () => { ui.hideEarn = h.checked; try { localStorage.setItem('sukli-hideearn', h.checked ? '1' : '0'); } catch { /* blocked */ } ui.limit = 120; ledgerRefresh(); };
+  const m = document.getElementById('lf-moves');
+  if (m) m.onchange = () => { ui.hideMoves = m.checked; try { localStorage.setItem('sukli-hidemoves', m.checked ? '1' : '0'); } catch { /* blocked */ } ui.limit = 120; ledgerRefresh(); };
   for (const [id, k] of [['lf-cat', 'cat']]) { const e = document.getElementById(id); if (e) e.onchange = () => { ui[k] = e.value; ui.limit = 120; ledgerRefresh(); }; }
 }
 
@@ -1079,7 +1083,7 @@ export function settings(db) {
   const me = signedIn() ? (session() || {}).user : null;
   return settingsGrouped(`${hdr('Settings')}
     <section><h2>Mode</h2><p class="hint">Simple shows just the basics. Advanced shows everything. Switching never deletes anything you entered.</p>
-      ${appMode(db) === 'simple' ? '<p class="hint" id="simplelist"><b>Hidden in Simple mode:</b> Investments, Cash flow, Outlook and Analytics in the menu; Loan planner; the Home cards that analyse your spending (Worth knowing, Pace, Spending vs expected income, Daily average, Next month outlook, Money lost to fees and interest, Last 6 months); the Merchant row on new entries; interest settings on new accounts; Name matching, Coins and tokens and Cloud sync in Settings. Anything you already set up stays visible. Choose Advanced to see them all.</p>' : ''}
+      ${appMode(db) === 'simple' ? '<p class="hint" id="simplelist"><b>Hidden in Simple mode:</b> Debt and Lent, and the extra fields, on a new entry (tap More options there); quick date ranges in Entries; Investments, Cash flow, Outlook and Analytics in the menu; Loan planner; the Home cards that analyse your spending (Worth knowing, Pace, Spending vs expected income, Daily average, Next month outlook, Money lost to fees and interest, Last 6 months); the Merchant row on new entries; interest settings on new accounts; Name matching, Coins and tokens and Cloud sync in Settings. Anything you already set up stays visible. Choose Advanced to see them all.</p>' : ''}
       <div class="segm" role="group" aria-label="Mode">${button({ label: 'Simple', kind: 'plain', cls: `${appMode(db) === 'simple' ? 'on' : ''}`, act: 'set-mode', pressed: appMode(db) === 'simple', attr: { 'data-v': 'simple' } })}${button({ label: 'Advanced', kind: 'plain', cls: `${appMode(db) === 'advanced' ? 'on' : ''}`, act: 'set-mode', pressed: appMode(db) === 'advanced', attr: { 'data-v': 'advanced' } })}</div></section>
     ${merchantsSection(db)}
     ${picturesSection()}
