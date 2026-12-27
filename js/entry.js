@@ -1483,8 +1483,8 @@ export function openEntry(opts = {}) {
     if (f.kind !== 'transfer') {
       if (!cat) {
         let c; commit((d) => { c = findOrAddCategory(d, 'Others', 'Uncategorized', f.kind); });
-        cat = c.id; flag = 'review';
-      } else if (!f.catTouched && !existing && f.pred && f.pred.conf < 0.6 && f.name.trim() && modelFor(f.kind).total > 0) flag = 'review';
+        cat = c.id; if (appMode(get()) !== 'simple') flag = 'review';
+      } else if (appMode(get()) !== 'simple' && !f.catTouched && !existing && f.pred && f.pred.conf < 0.6 && f.name.trim() && modelFor(f.kind).total > 0) flag = 'review';
     } else cat = '';
     if (f.kind === 'expense') {
       items = f.items.filter((i) => i.n.trim() || num(i.amt)).map((i) => { const dsc = discOf(i), o = { n: i.n.trim(), amt: lineOf(i), cat: i.cat || '' }; if (i.q > 1 || dsc > 0) { o.q = i.q > 0 ? i.q : 1; o.u = num(i.amt) || 0; } if (dsc > 0) { o.dm = i.disc.mode; o.dv = num(i.disc.v) || 0; o.d = dsc; } if (i.tx && i.tx.on && num(i.tx.v) > 0) o.tp = num(i.tx.v); return o; });

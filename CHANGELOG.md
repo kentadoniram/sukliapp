@@ -6,6 +6,7 @@ The README keeps only the latest few entries; this file is the full record. Desi
 
 ## What's new in v16
 
+- **16.159:** No category picker in Simple mode, and no "check" mark for unsure guesses there; Edit, Remove and the group budget buttons in one row.
 - **16.158:** Entries has "Hide transfers". Simple mode is simpler: a new entry shows only type, name, amount, account, date and category (the rest is under "More options", including Debt and Lent), text is larger, and Entries drops the quick date ranges.
 - **16.157:** United Stables (U) shows its logo. Long account names in the account picker wrap instead of running into the amount. New "What was it?" box: a category icon, larger type and two-line suggestions. Initials badges skip brackets.
 - **16.156:** People who owe you nothing now wait behind "Show more" (Owed to You and Accounts). United Stables (U) has its own purple badge. The bottom bar no longer covers the last lines of a page.

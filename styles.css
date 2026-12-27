@@ -2098,10 +2098,12 @@ img.rcpt[data-act] { cursor: zoom-in; }
 .ssub[open] > summary::after { transform: rotate(180deg); }
 
 body.simple .adv-only:not(.keep) { display: none !important; }
-#entry.lite :is(.segloan, #merchrow, #adjgroup, #postedrow, #triprow, #reimbrow, #itemsrow, #countsrow, #othrow, #tagsrow, #notesrow, #locrow, #branchrow, #goalrow, #smarthint, #mixhint, #namehelp) { display: none; }
+#entry.lite :is(.segloan, #merchrow, #adjgroup, #postedrow, #triprow, #reimbrow, #itemsrow, #countsrow, #othrow, #tagsrow, #notesrow, #locrow, #branchrow, #goalrow, #smarthint, #mixhint, #namehelp, #catrow) { display: none; }
 #morerow { text-align: center; }
 body.simple .frow3 { flex-wrap: wrap; }
 body.simple .frow3 > .btn { flex-basis: 100%; }
+body.simple #btns { flex-wrap: nowrap; }
+body.simple #btns .btn { padding-inline: var(--sp-5); white-space: nowrap; }
 
 /* 13.9: tidier debt/lent rows, centered flow chips, grouped menu, long names in Owed to you */
 .dbtpair { gap: var(--sp-4); align-items: start; }
@@ -4799,7 +4801,7 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 
 .mgcat { display: grid; grid-template-columns: 1fr auto; gap: var(--sp-1) var(--sp-3); align-items: center; padding: var(--sp-3) 0; border-top: var(--bw) solid var(--rule); }
 .mgcat small { grid-column: 1; color: var(--ink2); }
-.mgbtn { grid-column: 1 / -1; display: flex; gap: var(--sp-2); }
+.mgbtn { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--sp-2); }
 .mgn { font-weight: 600; }
 .mgrp .pl { flex: 1; }
 .sugcard { padding: var(--sp-4) 0; border-top: var(--bw) solid var(--rule); display: grid; gap: var(--sp-2); }

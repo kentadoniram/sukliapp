@@ -29,7 +29,7 @@ with sync_playwright() as p:
     ok('no Debt or Lent', not vis('.segloan'))
     hid = [s for s in ['#adjgroup','#tagsrow','#notesrow','#locrow','#itemsrow','#merchrow'] if pg.locator(s).count() and vis(s)]
     ok('extra fields are out of the way', not hid, hid)
-    ok('name, amount, account, date and category stay', all(vis(s) for s in ['#f-what','#f-amount','#acctrow','#whenrow','#catrow']))
+    ok('name, amount, account and date stay', all(vis(s) for s in ['#f-what','#f-amount','#acctrow','#whenrow']))
     pg.fill('#f-what', 'Matcha'); pg.fill('#f-amount', '150'); pg.wait_for_timeout(500); pg.locator('#f-what').blur(); pg.wait_for_timeout(300)
     pg.screenshot(path='/tmp/claude-0/s_new.png')
     n = pg.evaluate("(async()=>(await import('/js/core.js')).get().txs.length)()")
