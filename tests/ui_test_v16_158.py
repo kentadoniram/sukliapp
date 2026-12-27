@@ -1,6 +1,8 @@
 # v16.158: "Hide transfers" in Entries; Simple mode is pared down (no Debt/Lent, fewer fields, larger text, no quick date ranges)
 import os, sys
 sys.path.insert(0, os.path.dirname(__file__)); import pkhelp
+import os, sys
+sys.path.insert(0, os.path.dirname(__file__)); import pkhelp
 from playwright.sync_api import sync_playwright
 R = []
 def ok(n, c, x=''): R.append(bool(c)); print(('PASS ' if c else 'FAIL ') + n, x if not c else '')
@@ -11,17 +13,17 @@ with sync_playwright() as p:
     pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
     pg.goto('http://localhost:8123/'); pg.wait_for_selector('#first-file', state='attached'); pg.set_input_files('#first-file', '/home/claude/Transactions.csv'); pg.wait_for_selector('#setup', timeout=30000); pg.click('#setup .btn'); pg.wait_for_timeout(900)
     size = lambda: pg.evaluate("parseFloat(getComputedStyle(document.body).fontSize)")
-    pg.evaluate(MODE, 'advanced'); pg.evaluate("location.hash='#/ledger'"); pg.wait_for_selector('#lf-moves')
+    pg.evaluate(MODE, 'advanced'); pg.evaluate("location.hash='#/ledger'"); pkhelp.filters(pg); pg.wait_for_selector('#lf-moves')
     big = size(); ok('Advanced keeps the quick ranges', pg.locator('.fquick').count() == 1)
     ok('transfers are listed to begin with', 'transfer' in pg.evaluate(KINDS))
     pg.check('#lf-moves'); pg.wait_for_timeout(400); k = pg.evaluate(KINDS)
     ok('Hide transfers removes them and keeps the rest', k and 'transfer' not in k, k[:10])
     pg.click('[data-act=filter][data-v=transfer]'); pg.wait_for_timeout(400)
     ok('asking for Transfer still shows them', 'transfer' in pg.evaluate(KINDS))
-    pg.reload(); pg.wait_for_selector('#lf-moves'); ok('the choice is remembered', pg.is_checked('#lf-moves'))
+    pg.reload(); pkhelp.filters(pg); pg.wait_for_selector('#lf-moves'); ok('the choice is remembered', pg.is_checked('#lf-moves'))
     pg.evaluate(MODE, 'simple'); pg.wait_for_timeout(700)
     ok('Simple text is larger', size() > big * 1.1 or pg.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--fs')") > '1.1', [big, size()])
-    ok('Simple has no quick ranges', pg.locator('.fquick').count() == 0 and pg.locator('.fdbtn').count() == 2)
+    pkhelp.filters(pg); ok('Simple has no quick ranges', pg.locator('.fquick').count() == 0 and pg.locator('.fdbtn').count() == 2)
     pg.screenshot(path='/tmp/claude-0/s_led.png')
     pg.evaluate("location.hash='#/home'"); pg.wait_for_timeout(700); pg.screenshot(path='/tmp/claude-0/s_home.png')
     pg.click('[data-act=add]'); pg.wait_for_selector('#entry.lite')

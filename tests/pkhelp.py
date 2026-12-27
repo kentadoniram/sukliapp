@@ -94,3 +94,9 @@ def pick_people(pg, ids):
         pg.click('[data-e=oth-add]'); pg.wait_for_timeout(150)
     for i, v in enumerate(ids):
         pg.evaluate("([i,v])=>{const s=document.querySelectorAll('select.oth-who')[i];s.value=v;s.dispatchEvent(new Event('change',{bubbles:true}))}", [i, v]); pg.wait_for_timeout(200)   # the native select is hidden behind the picker button
+
+# v16.160: Transactions filters live behind the "Filters" button; open it (no-op when it is already open)
+def filters(pg):
+    pg.wait_for_selector('[data-act=f-toggle], .selbar', state='attached')
+    pg.evaluate("if(!document.getElementById('fpanel'))document.querySelector('[data-act=f-toggle]')?.click()")
+    pg.wait_for_selector('#fpanel', state='attached')

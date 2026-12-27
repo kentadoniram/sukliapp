@@ -1,4 +1,6 @@
 # Debts and Owed to You: plan, pay debt, merchants, lent, write-off, safe to spend (one browser and one imported CSV; merged from ui_test61.py, ui_test63.py, ui_test80.py).
+import os, sys
+sys.path.insert(0, os.path.dirname(__file__)); import pkhelp
 from playwright.sync_api import sync_playwright
 import json
 CSV='/home/claude/Transactions.csv'; res=[]
@@ -105,7 +107,7 @@ def part1(p,b,ctx,pg,errs):
     ok('cleared merchant is removed', pg.evaluate("window.sukli.get().txs.find(t=>t.name==='Shopee pork chop').merchant")==None)
     # bulk edit
     pg.evaluate("window.sukli.commit(d=>{for(const t of d.txs){if(['shoes','socks'].includes(t.name))t.deleted=false}})")
-    pg.fill('#q','Shopee pork'); pg.wait_for_timeout(400); pg.click('[data-act=sel-start]'); pg.click('[data-act=sel-all]'); pg.click('[data-act=sel-edit]'); pg.wait_for_selector('#be')
+    pg.fill('#q','Shopee pork'); pg.wait_for_timeout(400); pkhelp.filters(pg); pg.click('[data-act=sel-start]'); pg.click('[data-act=sel-all]'); pg.click('[data-act=sel-edit]'); pg.wait_for_selector('#be')
     ok('bulk edit has Merchant', 'Merchant (expenses)' in pg.inner_text('#be')); pg.fill('#be-merch','Lazada'); pg.click('#be-go'); pg.wait_for_timeout(700)
     ok('bulk edit set merchant', pg.evaluate("window.sukli.get().txs.find(t=>t.name==='Shopee pork chop').merchant")=='Lazada')
     # fill from names

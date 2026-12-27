@@ -4914,6 +4914,11 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 .cftrend .run { fill: none; stroke: var(--line); stroke-width: var(--bw-2); stroke-linejoin: round; }
 .legend i.k.run { background: var(--line); }
 .hideearn { margin: var(--sp-3) 0; font-size: var(--fz-14); }
+.findrow { display: flex; gap: var(--sp-3); align-items: center; margin-bottom: var(--sp-3); }
+.findrow .searchbar { flex: 1; min-width: 0; margin: 0; }
+.findrow > .btn { flex: none; white-space: nowrap; min-height: var(--h-44); gap: var(--sp-2); }
+.findrow > .btn.open .chev { transform: rotate(180deg); }
+.fon { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: var(--sp-3) 0; }
 
 /* Cash Flow, Statistics view */
 .sttable { overflow-x: auto; }

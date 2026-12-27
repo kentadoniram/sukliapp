@@ -27,7 +27,7 @@ def part_phone_sizes():
             ok(f'[{w}] no field under 16px (Safari would zoom in): {small}', not small)
             ok(f'[{w}] no sideways scroll on any screen: {over}', not over)
             pg.goto('http://localhost:8123/#/ledger'); pg.wait_for_timeout(400)
-            g=pg.evaluate("(()=>{const a=[...document.querySelectorAll('.fdbtn')].map(e=>e.getBoundingClientRect());return [a.length,a[0]&&a[1]&&a[0].right<=a[1].left-6,a[0]&&a[0].width>=90]})()")
+            pkhelp.filters(pg); g=pg.evaluate("(()=>{const a=[...document.querySelectorAll('.fdbtn')].map(e=>e.getBoundingClientRect());return [a.length,a[0]&&a[1]&&a[0].right<=a[1].left-6,a[0]&&a[0].width>=90]})()")
             ok(f'[{w}] date range buttons sit apart and are wide enough', g[0]==2 and g[1] and g[2])
         # zoom guards
         pg.set_viewport_size({'width':402,'height':874})
@@ -106,7 +106,7 @@ def part_entry_form_steady():
             ok(f'[{vw}] Home week chart is coloured', pg.locator('.week .wb i[style*=hsl], .week .wtrack i[style*=hsl]').count()>=3)
             pg.goto('http://localhost:8123/#/ledger'); pg.wait_for_timeout(500)
             ok(f'[{vw}] Entries days are not coloured', pg.locator('.dtot[style*=hsl]').count()==0)
-            w=pg.evaluate("[...document.querySelectorAll('.fdbtn')].map(e=>{const r=e.getBoundingClientRect();return [r.left,r.right,r.width]})")
+            pkhelp.filters(pg); w=pg.evaluate("[...document.querySelectorAll('.fdbtn')].map(e=>{const r=e.getBoundingClientRect();return [r.left,r.right,r.width]})")
             ok(f'[{vw}] date range boxes are small and apart', len(w)==2 and w[1][0]-w[0][1]>=6)
             # accounts sorting: assets/debts first, then kinds
             pg.goto('http://localhost:8123/#/accounts'); pg.wait_for_timeout(500)
@@ -250,8 +250,8 @@ def part_clear_button_exports():
             pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
             if pg.locator('.scrim').count(): pg.evaluate("document.querySelector('[data-close]').click()")
             # ---- Entries: Clear all on the same row as the two pickers
-            pg.goto('http://localhost:8123/#/ledger'); pg.wait_for_selector('#acctfilter'); pg.wait_for_timeout(300)
-            r=pg.evaluate("(()=>{const t=s=>Math.round((document.querySelector(s+' + .pkbtn')||document.querySelector(s)).getBoundingClientRect().top);const q=s=>(document.querySelector(s+' + .pkbtn')||document.querySelector(s)).getBoundingClientRect();return [t('#acctfilter'),t('#lf-cat'),t('[data-act=f-clear]'),q('#acctfilter').width,q('#lf-cat').width,document.documentElement.scrollWidth<=innerWidth+1]})()")
+            pg.goto('http://localhost:8123/#/ledger'); pkhelp.filters(pg); pg.wait_for_timeout(300)
+            pkhelp.filters(pg); r=pg.evaluate("(()=>{const t=s=>Math.round((document.querySelector(s+' + .pkbtn')||document.querySelector(s)).getBoundingClientRect().top);const q=s=>(document.querySelector(s+' + .pkbtn')||document.querySelector(s)).getBoundingClientRect();return [t('#acctfilter'),t('#lf-cat'),t('[data-act=f-clear]'),q('#acctfilter').width,q('#lf-cat').width,document.documentElement.scrollWidth<=innerWidth+1]})()")
             ok(f'[{vw}] All accounts, All categories and Clear all are on one row: {r}', abs(r[0]-r[1])<=4 and abs(r[1]-r[2])<=6 and r[3]>=90 and r[4]>=80 and r[5])
             # ---- the Spent total says what it covers
             pg.click('[data-act=filter][data-v=expense]'); pg.wait_for_timeout(300)
@@ -259,7 +259,7 @@ def part_clear_button_exports():
             t=pg.inner_text('#lsum')
             ok(f'[{vw}] summary names the dates covered: {t[:140]!r}', 'Dates covered:' in t and ' to ' in t and 'Total spent' in t)
             ok(f'[{vw}] summary shows an amount, not only a count', re.search(r'[₱¥$]\s?[\d,]+',t) is not None)
-            pg.click('[data-act=f-clear]'); pg.click('[data-act=filter][data-v=expense]'); pg.wait_for_timeout(300)
+            pkhelp.filters(pg); pg.click('[data-act=f-clear]'); pg.click('[data-act=filter][data-v=expense]'); pg.wait_for_timeout(300)
             t=pg.inner_text('#lsum') if pg.locator('#lsum').count() else ''
             ok(f'[{vw}] with no range it says all dates: {t[:100]!r}', 'Dates covered: all dates' in t)
             ok(f'[{vw}] no script errors', not errs)

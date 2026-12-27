@@ -18,7 +18,7 @@ with sync_playwright() as p:
     ok('labels on one side never overlap', all(abs(a['bb'][1] - c['bb'][1]) >= 11 for i, a in enumerate(labs) for c in labs[i + 1:] if (a['last'][0] > 70) == (c['last'][0] > 70)))
     # tags are light
     pg.evaluate("async()=>{const c=await import('/js/core.js');c.commit(d=>{d.txs.filter(x=>!x.deleted&&x.kind==='expense').slice(0,3).forEach(x=>{x.labels='Trip';c.stamp(x)})})}")
-    pg.evaluate("location.hash='#/ledger'"); pg.wait_for_selector('.tagbar .chip'); pg.wait_for_timeout(500)
+    pg.evaluate("location.hash='#/ledger'"); pkhelp.filters(pg); pg.wait_for_selector('.tagbar .chip'); pg.wait_for_timeout(500)
     lum = lambda sel: pg.evaluate("(s)=>{const m=getComputedStyle(document.querySelector(s)).backgroundColor.match(/[\\d.]+/g).map(Number);const k=m.slice(0,3).every(v=>v<=1)?255:1;return (0.2126*m[0]+0.7152*m[1]+0.0722*m[2])*k}", sel)
     ok('tag chips have a light background', lum('.tagbar .chip') > 215, lum('.tagbar .chip'))
     pg.click('.tagbar .chip'); pg.wait_for_timeout(400)

@@ -49,7 +49,7 @@ def part0(p,b,ctx,pg,errs):
     # save a transfer with a far-away date through the app model then find it in input history
     pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
     pg.evaluate("""(async()=>{const m=await import('/js/core.js');m.commit(d=>{const a=d.accounts.find(x=>!x.deleted);d.txs.push(m.stamp({id:'odd1',kind:'expense',date:'2024-01-05 12:00:00',name:'Typo year',amount:123,cur:a.cur,fx:1,acct:a.id,cat:'',createdAt:Date.now()}));});})()""")
-    pg.goto('http://localhost:8123/#/ledger'); pg.wait_for_timeout(500); pg.click('[data-act=ih-open]'); pg.wait_for_selector('#ihlist')
+    pg.goto('http://localhost:8123/#/ledger'); pg.wait_for_timeout(500); pkhelp.filters(pg); pg.click('[data-act=ih-open]'); pg.wait_for_selector('#ihlist')
     ok('input history lists newest typed first', 'Typo year' in pg.inner_text('#ihlist').split('\n')[1:6].__str__() or 'Typo year' in pg.inner_text('#ihlist')[:400])
     pg.click('[data-act=ih-filter][data-v=odd]'); pg.wait_for_timeout(300); ok('odd dates filter flags it', 'Unusual date' in pg.inner_text('#ihlist') and 'Typo year' in pg.inner_text('#ihlist'))
     pg.keyboard.press('Escape'); pg.wait_for_timeout(300)

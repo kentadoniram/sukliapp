@@ -1,5 +1,7 @@
 """v16.150: Transactions can hide interest and crypto earned (off by default); Cash Flow leads with numbers, findings, a money bridge and a trend."""
 import sys
+import os, sys
+sys.path.insert(0, os.path.dirname(__file__)); import pkhelp
 from playwright.sync_api import sync_playwright
 CSV = sys.argv[1] if len(sys.argv) > 1 else '/home/claude/Transactions.csv'
 ok = fail = 0
@@ -14,12 +16,12 @@ with sync_playwright() as p:
     errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto('http://localhost:8123/'); pg.wait_for_selector('.welcome'); pg.wait_for_timeout(500); pg.click('[data-act=wz-old]'); pg.wait_for_selector('#first-file', state='attached'); pg.set_input_files('#first-file', CSV)
     pg.wait_for_selector('#setup'); pg.click('#setup .btn'); pg.wait_for_timeout(600); pg.evaluate(SEED); pg.wait_for_timeout(600)
-    pg.goto('http://localhost:8123/#/ledger'); pg.wait_for_selector('#lf-earn')
+    pg.goto('http://localhost:8123/#/ledger'); pkhelp.filters(pg); pg.wait_for_selector('#lf-earn')
     text = lambda: pg.inner_text('#ledger-list')
     check('unchecked by default, interest listed', not pg.is_checked('#lf-earn') and 'Zz interest' in text())
     pg.check('#lf-earn'); pg.wait_for_timeout(400)
     check('checked: interest hidden, other entries stay', 'Zz interest' not in text() and 'Payday' in text() and 'Zz feast' in text())
-    pg.reload(); pg.wait_for_selector('#lf-earn')
+    pg.reload(); pkhelp.filters(pg); pg.wait_for_selector('#lf-earn')
     check('the choice is remembered', pg.is_checked('#lf-earn') and 'Zz interest' not in text())
     pg.uncheck('#lf-earn'); pg.wait_for_timeout(400)
     check('unchecking brings it back', 'Zz interest' in text())

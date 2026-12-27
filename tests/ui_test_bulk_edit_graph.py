@@ -11,7 +11,7 @@ with sync_playwright() as p:
     pg.evaluate("""(async()=>{const c=await import('/js/core.js');c.commit(d=>{const cat=d.categories.filter(x=>!x.deleted&&x.kind==='expense'),a=d.accounts.find(x=>!x.deleted&&x.cur===c.HOME&&x.type!=='card');
       for(const [i,n,amt] of [['ba','Bulk one',100],['bb','Bulk two',200],['bc','Bulk three',300]]) d.txs.push(c.stamp({id:i,kind:'expense',amount:amt,cur:c.HOME,fx:1,date:'2026-10-2'+(i==='ba'?'1':i==='bb'?'2':'3')+' 10:00:00',name:n,cat:cat[0].id,acct:a.id,labels:i==='ba'?'old':''}))})})()""")
     pg.goto('http://localhost:8123/#/ledger'); pg.wait_for_selector('#ledger-list'); pg.wait_for_timeout(600)
-    pg.click('[data-act=sel-start]'); pg.fill('#q','Bulk'); pg.wait_for_timeout(500)
+    pkhelp.filters(pg); pg.click('[data-act=sel-start]'); pg.fill('#q','Bulk'); pg.wait_for_timeout(500)
     pg.click('[data-act=sel-all]'); pg.wait_for_timeout(300)
     ok('Edit button shows count 3', 'Edit (3)' in pg.inner_text('.selbar'))
     pg.click('[data-act=sel-edit]'); pg.wait_for_selector('#be'); t=pg.inner_text('#be')

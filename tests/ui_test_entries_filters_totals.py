@@ -24,7 +24,7 @@ with sync_playwright() as p:
             if not m.count(): break
             pg.evaluate("document.querySelectorAll('.toast').forEach(e=>e.remove())"); m.first.evaluate('e=>e.click()'); pg.wait_for_timeout(250)
         ok(f'[{vw}] row shows what arrived', any('29,356' in x for x in pg.locator('.row:has-text("Yen Cash") .arrived').all_inner_texts()))
-        pg.select_option('#lf-cat', index=1); pg.wait_for_timeout(300)
+        pkhelp.filters(pg); pg.select_option('#lf-cat', index=1); pg.wait_for_timeout(300)
         ok(f'[{vw}] category filter shows a summary', pg.locator('#lsum').count()==1)
         pg.evaluate("(async()=>{const m=await import('/js/screens.js');m.ui.from='2026-09-08';m.ui.to='2026-09-08';window.dispatchEvent(new Event('sukli-render'))})()"); pg.wait_for_timeout(500)
         days=pg.evaluate("[...document.querySelectorAll('.dayhead .dlabel')].length")

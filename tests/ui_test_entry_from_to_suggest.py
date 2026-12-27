@@ -1,3 +1,5 @@
+import os, sys
+sys.path.insert(0, os.path.dirname(__file__)); import pkhelp
 from playwright.sync_api import sync_playwright
 CSV='/home/claude/Transactions.csv'
 errs=[]; res=[]
@@ -20,7 +22,7 @@ with sync_playwright() as p:
     # multi select
     pg.goto(U+'#/ledger'); pg.wait_for_selector('#ledger-list .row')
     n0=pg.locator('#ledger-list .row').count(); first0=pg.locator('#ledger-list .row').nth(0).inner_text()+'|'+pg.locator('#ledger-list .row').nth(1).inner_text()
-    pg.click('[data-act=sel-start]'); pg.wait_for_timeout(200)
+    pkhelp.filters(pg); pg.click('[data-act=sel-start]'); pg.wait_for_timeout(200)
     pg.click('#ledger-list .row >> nth=0'); pg.click('#ledger-list .row >> nth=1')
     ok('two selected', '2 selected' in pg.inner_text('.selbar'))
     pg.click('[data-act=sel-all]'); ok('select all', f'{n0} selected' in pg.inner_text('.selbar'))

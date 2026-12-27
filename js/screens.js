@@ -887,9 +887,9 @@ export function ledger(db) {
   const RQ = [['7', 'Last 7 days'], ['30', 'Last 30 days'], ['m', 'This month'], ['y', 'This year']];
   const quick = appMode(db) === 'simple' ? '' : t1 ? `<div class="fquick t1q">${t1seg({ options: RQ.map(([v, l]) => ({ value: v, label: l })), value: rangeKey(), act: 'f-range', aria: 'Quick ranges', wide: true })}</div>`
     : `<div class="fquick" role="group" aria-label="Quick ranges">${RQ.map(([v, l]) => `${button({ html: `${l}`, kind: 'chip', act: 'f-range', attr: { 'data-v': v } })}`).join('')}</div>`;
-  return `${head}
-    <div class="searchbar">${ic('search')}<input id="q" type="search" placeholder="Search entries, items, notes" value="${esc(ui.q)}" aria-label="Search entries"></div>
-    ${filt}
+  const on = activeFilters(db), open = !!ui.filtersOpen;
+  // the less used filters stay folded away so the entries start near the top; whatever is narrowing the list is still named
+  const panel = !open ? '' : `<div id="fpanel">
     <div class="frow2">
       <div class="frange">${button({ html: `<small>From</small><b>${ui.from ? esc(fshort(ui.from)) : 'Any date'}</b>`, kind: 'plain', cls: `fdbtn ${ui.from ? 'set' : ''}`, act: 'f-pick', aria: 'From date', attr: { 'data-k': 'from' } })}<span class="fdash" aria-hidden="true">–</span>${button({ html: `<small>To</small><b>${ui.to ? esc(fshort(ui.to)) : 'Any date'}</b>`, kind: 'plain', cls: `fdbtn ${ui.to ? 'set' : ''}`, act: 'f-pick', aria: 'To date', attr: { 'data-k': 'to' } })}</div>
       ${quick}
@@ -901,6 +901,13 @@ export function ledger(db) {
     <label class="check hideearn"><input type="checkbox" id="lf-earn" ${ui.hideEarn ? 'checked' : ''}> Hide interest and crypto earned</label>
     <label class="check hideearn"><input type="checkbox" id="lf-moves" ${ui.hideMoves ? 'checked' : ''}> Hide transfers</label>
     ${tagBar(db)}
+    ${ui.selecting ? '' : `<div class="btnrow left selstart">${button({ html: `${ic('check')} Select entries`, kind: 'ghost', size: 'sm', act: 'sel-start' })}${button({ label: 'Input history', kind: 'ghost', size: 'sm', act: 'ih-open' })}</div>`}
+  </div>`;
+  return `${head}
+    <div class="findrow"><div class="searchbar">${ic('search')}<input id="q" type="search" placeholder="Search entries, items, notes" value="${esc(ui.q)}" aria-label="Search entries"></div>
+      ${button({ html: `Filters${on.length ? ` <b>${on.length}</b>` : ''} ${ic('down', 'chev')}`, kind: 'ghost', size: 'sm', cls: open ? 'open' : '', act: 'f-toggle', pressed: open })}</div>
+    ${filt}
+    ${panel}${!open && on.length ? `<div class="fon" role="group" aria-label="Active filters">${on.map(([k, label]) => button({ html: `${esc(label)} <span aria-hidden="true">×</span>`, kind: 'chip', on: true, act: 'f-drop', aria: `Remove filter: ${label}`, attr: { 'data-k': k } })).join('')}</div>` : ''}
     <p class="hint filterhint" id="filterhint">${filterHint()}</p>
     <div id="selbar-wrap">${selBar()}</div>
     <div id="ledger-list">${ledgerRows(db)}</div>`;
@@ -916,13 +923,31 @@ const FILTER_HINTS = {
 const filterHint = () => esc(FILTER_HINTS[ui.filter] || '');
 // choose several entries and delete them together (they go to the recycle bin and can be undone)
 function selBar() {
-  if (!ui.selecting) return `<div class="btnrow left selstart">${button({ html: `${ic('check')} Select entries`, kind: 'ghost', size: 'sm', act: 'sel-start' })}${button({ label: 'Input history', kind: 'ghost', size: 'sm', act: 'ih-open' })}</div>`;
+  if (!ui.selecting) return '';
   const n = ui.sel.size;
   return `<div class="selbar" role="toolbar" aria-label="Selected entries"><span><b>${n}</b> selected</span>${button({ html: `${n && n >= (ui.shown || []).length ? 'Clear' : 'Select all shown'}`, kind: 'ghost', size: 'sm', act: 'sel-all' })}${button({ html: `Edit (${n})`, kind: 'primary', size: 'sm', act: 'sel-edit', disabled: !n })}${button({ html: `${ic('trash')} Delete (${n})`, kind: 'danger', size: 'sm', act: 'sel-del', disabled: !n })}${button({ label: 'Done', kind: 'ghost', size: 'sm', act: 'sel-end' })}</div>`;
 }
 const selRefresh = () => { const l = document.getElementById('ledger-list'), w = document.getElementById('selbar-wrap'); if (!l) return window.dispatchEvent(new Event('sukli-render')); const y = window.scrollY; l.innerHTML = ledgerRows(get()); w.innerHTML = selBar(); window.scrollTo(0, y); };
-ACT['sel-start'] = () => { ui.selecting = true; ui.sel = new Set(); selRefresh(); };
+ACT['sel-start'] = () => { ui.selecting = true; ui.sel = new Set(); ui.filtersOpen = false; window.dispatchEvent(new Event('sukli-render')); };
 ACT['sel-end'] = () => { ui.selecting = false; ui.sel = new Set(); selRefresh(); };
+ACT['f-toggle'] = () => { ui.filtersOpen = !ui.filtersOpen; window.dispatchEvent(new Event('sukli-render')); };
+ACT['f-drop'] = (el) => {
+  const k = el.dataset.k; ui.limit = 120;
+  if (k === 'hideEarn' || k === 'hideMoves') { ui[k] = false; try { localStorage.setItem(`sukli-${k.toLowerCase()}`, '0'); } catch { /* blocked */ } }
+  else if (k === 'date') ui.from = ui.to = ''; else ui[k] = '';
+  window.dispatchEvent(new Event('sukli-render'));
+};
+// [state key, words] for each folded-away filter that is narrowing the list
+function activeFilters(db) {
+  const on = [];
+  if (ui.from || ui.to) on.push(['date', `${ui.from ? fshort(ui.from) : 'Any date'} – ${ui.to ? fshort(ui.to) : 'Any date'}`]);
+  if (ui.acct) on.push(['acct', accountMap(db).get(ui.acct)?.name || 'Account']);
+  if (ui.cat) on.push(['cat', ui.cat.startsWith('g:') ? `All of ${ui.cat.slice(2)}` : catMap(db).get(ui.cat)?.name || 'Category']);
+  if (ui.tag) on.push(['tag', `#${ui.tag}`]);
+  if (ui.hideEarn) on.push(['hideEarn', 'Interest hidden']);
+  if (ui.hideMoves) on.push(['hideMoves', 'Transfers hidden']);
+  return on;
+}
 ACT['sel-toggle'] = (el) => { const id = el.dataset.id; if (ui.sel.has(id)) ui.sel.delete(id); else ui.sel.add(id); selRefresh(); };
 ACT['sel-all'] = () => { const all = ui.shown || []; if (ui.sel.size >= all.length) ui.sel = new Set(); else ui.sel = new Set(all); selRefresh(); };
 ACT['sel-edit'] = () => { const ids = [...withMates(get(), [...ui.sel])]; /* a shared bill is edited as a whole */ if (ids.length) openBulkEdit(ids, () => { ui.selecting = false; ui.sel = new Set(); }); };

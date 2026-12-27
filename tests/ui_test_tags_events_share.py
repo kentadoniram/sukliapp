@@ -24,7 +24,7 @@ with sync_playwright() as p:
     pg.click('#tagsrow .chip:has-text("#Okinawa trip")'); pg.click('[data-e=save]'); pg.wait_for_timeout(500)
     n=pg.evaluate("window.sukli.get().txs.filter(t=>t.labels==='Okinawa trip').length"); ok(f'two entries tagged: {n}', n==2)
     # Entries: tag bar, filter, total, row shows the tag, search finds it
-    pg.goto(URL+'#/ledger'); pg.wait_for_selector('.tagbar'); pg.wait_for_timeout(300)
+    pg.goto(URL+'#/ledger'); pkhelp.filters(pg); pg.wait_for_selector('.tagbar'); pg.wait_for_timeout(300)
     ok('tag bar shows #Okinawa trip', '#Okinawa trip' in pg.inner_text('.tagbar'))
     pg.click('.tagbar [data-act=tag-filter]'); pg.wait_for_timeout(400)
     t=pg.inner_text('#lsum'); rows=pg.locator('#ledger-list .row').count()
