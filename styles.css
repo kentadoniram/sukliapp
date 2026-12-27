@@ -4815,17 +4815,23 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 .mixpart { display: grid; gap: var(--sp-3); margin: var(--sp-3) 0; }
 .mixleft { margin: var(--sp-3) 0; display: flex; gap: var(--sp-2); align-items: baseline; }
 .sheet:is([data-ek="debt"], [data-ek="lent"]) :is(.segloan button.on, .segsub .chip.on) { background: var(--kc); color: var(--k-ink); border-color: var(--kc); }
-#entry > #convrow { margin: 0 0 var(--sp-6); }
-#entry > #feerow { margin: 0 0 var(--sp-6); }
-#entry > #fxline { margin: 0 0 var(--sp-6); }
+#entry > #convrow { margin: 0 0 var(--sp-3); }
+#entry > #feerow { margin: 0 0 var(--sp-3); }
+#entry > #fxline { margin: 0 0 var(--sp-3); }
 #entry > #whenrow { margin-top: 0; }
 #entry > :is(#convrow, #feerow) > * { margin-block: 0; }
 #entry > #adjgroup { margin: 0; }
+/* the entry form is filled top to bottom in one go, so its blocks sit close and its text links are not as tall as buttons */
+#entry > .field { margin-block: var(--sp-3); }
+#entry > #btns { margin-top: var(--sp-3); }
+#entry :is(.field > span, #adjgroup) .linkbtn { min-height: var(--h-32); padding-block: 0; }
+#entry .linkbtn.split { min-height: var(--h-36); padding-block: 0; }
+#entry .chips.cattiles { row-gap: var(--sp-1); }
 
 @keyframes vin { from { opacity: .35; } to { opacity: 1; } }
 #view.vin { animation: vin var(--t-fast) var(--ease-out); }
 @media (prefers-reduced-motion: reduce) { #view.vin { animation: none; }}
-#entry > #smarthint, #entry > #mixhint { margin: 0 0 var(--sp-6); }
+#entry > #smarthint, #entry > #mixhint { margin: 0 0 var(--sp-3); }
 #entry > #smarthint:empty { display: none; }
 
 

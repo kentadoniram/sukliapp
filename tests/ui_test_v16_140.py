@@ -17,7 +17,7 @@ with sync_playwright() as p:
     k0=kind(); pg.keyboard.type(' cash',delay=60); pg.wait_for_timeout(500)
     ok('typing never switches the type by itself', kind()==k0)
     pg.keyboard.press('Escape')
-    pg.evaluate("location.hash='#/categories'"); pg.wait_for_selector('#catq'); pg.wait_for_timeout(300)
+    pg.wait_for_selector('.sheet', state='detached'); pg.wait_for_timeout(300); pg.evaluate("location.hash='#/categories'"); pg.wait_for_selector('#catq'); pg.wait_for_timeout(300)
     n0=pg.locator('.catgroups > section:visible').count(); ok('groups listed', n0>5)
     pg.fill('#catq','coffee'); pg.wait_for_timeout(250)
     ok('search narrows to the matching category', pg.locator('.cattile[data-n]:visible').count()>=1 and pg.locator('.catgroups > section:visible').count()<n0)

@@ -6,6 +6,7 @@ The README keeps only the latest few entries; this file is the full record. Desi
 
 ## What's new in v16
 
+- **16.161:** Tighter spacing in the New entry form.
 - **16.160:** Transactions: dates, accounts, categories, tags, hide options, Select entries and Input history now sit under "Filters".
 - **16.159:** No category picker in Simple mode, and no "check" mark for unsure guesses there; Edit, Remove and the group budget buttons in one row.
 - **16.158:** Entries has "Hide transfers". Simple mode is simpler: a new entry shows only type, name, amount, account, date and category (the rest is under "More options", including Debt and Lent), text is larger, and Entries drops the quick date ranges.
