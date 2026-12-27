@@ -18,7 +18,7 @@ with sync_playwright() as p:
         ok(f'[{vw}] settings text keeps a side margin', pad>=12)
         ok(f'[{vw}] week chart switch lives in Settings', pg.locator('[data-act=week-mode]').count()==2)
         ok(f'[{vw}] tap feedback options', pg.locator('[data-fb]').count()==4)
-        ok(f'[{vw}] remind me and at on one row', pg.evaluate("(()=>{const a=document.querySelector('[data-bk=mode]'),c=document.querySelector('[data-bk=time]');if(!a||!c)return false;return Math.abs(a.getBoundingClientRect().top-c.getBoundingClientRect().top)<8})()"))
+        ok(f'[{vw}] remind me and at on one row', pg.evaluate("(()=>{const m=document.querySelector('[data-bk=mode]'),a=m&&(m.closest('.field').querySelector('.pkbtn')||m),c=document.querySelector('[data-bk=time]');if(!a||!c)return false;return Math.abs(a.getBoundingClientRect().top-c.getBoundingClientRect().top)<8})()"))
         # home
         pg.goto('http://localhost:8123/#/home'); pg.wait_for_timeout(700)
         ok(f'[{vw}] no chart switch on Home', pg.locator('.week [data-act=week-mode]').count()==0)

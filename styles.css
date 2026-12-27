@@ -1521,13 +1521,14 @@ textarea { resize: vertical; padding: var(--sp-4) var(--sp-5); line-height: 1.35
 
 .amtwrap input, #f-name { line-height: 1.25; }
 
-.bkrow { display: flex; gap: var(--sp-4); align-items: center; flex-wrap: nowrap; }
+.bkrow { display: flex; gap: var(--sp-4); align-items: flex-end; flex-wrap: nowrap; }
 
 .bkrow .field { margin: var(--sp-1) 0; flex: 1 1 0; min-width: 0; }
 
-.bkrow .field.inline { white-space: nowrap; }
 
-.bkrow select, .bkrow input { max-width: none; min-width: 0; flex: 1 1 auto; }
+.bkrow select, .bkrow input, .bkrow .pkbtn { max-width: none; min-width: 0; width: 100%; }
+#bkfolder { align-items: center; flex-wrap: wrap; }
+#bkfolder .hint { flex-basis: 100%; }
 
 .dpago { margin-top: var(--sp-2); }
 
