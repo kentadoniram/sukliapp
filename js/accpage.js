@@ -7,7 +7,7 @@ import { DAY_MS } from './time.js';
 import { dailyRate } from './interestmath.js';
 import { button, textField, selectField, card as uiCard } from './components.js';
 import { pickAll } from './picker.js';
-import { isEarnAcct, EARN_BLOCK, openDateOf, openDates, WALLETS, WALLET_INFO, walletOf, qtyText } from './core.js';
+import { appMode, isEarnAcct, EARN_BLOCK, openDateOf, openDates, WALLETS, WALLET_INFO, walletOf, qtyText } from './core.js';
 import { tipBtn, calcHtml, bindCalc, COMP_LABEL, rateAt, hasRate } from './interest.js';
 import { exchangeOf, canonPlatform, nearPlatform, platformNames, assetPerfHtml, platOf, catOf } from './invest.js';
 import { CATS, setSec, INV } from './invnav.js';
@@ -209,7 +209,7 @@ export function accounts(db) {
     ${side === 'assets' && invAccts.length ? invCards(invAccts, val, db, bal) : ''}
     ${side === 'liabs' && !shown.length ? '<p class="empty">No liabilities. Credit cards, loans and money you owe will be listed here.</p>' : ''}
     ${hidden ? `<p class="muted center">${hidden} archived ${hidden === 1 ? 'account' : 'accounts'}. ${button({ label: 'View archived', kind: 'chip', act: 'acct-archived' })}</p>` : ''}
-    ${netWorthStats(db)}`;
+    ${appMode(db) === 'simple' ? '' : netWorthStats(db)}`;
 }
 document.addEventListener('change', (e) => { const el = e.target.closest && e.target.closest('select[data-aview]'); if (el) { view[el.dataset.aview] = el.value; saveView(); render(); } });
 ACT.accside = (el) => { view.side = el.dataset.v; saveView(); render(); };

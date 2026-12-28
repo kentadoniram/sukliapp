@@ -85,7 +85,7 @@ function firstRun() { return welcomeHtml(firstRunOld()); }
 ACT['start-empty'] = () => { commit((d) => seedCategories(d)); ACT['acct-new'](); };
 
 function tabs(route) {
-  const ids = tabIds(get()), half = Math.ceil(ids.length / 2);
+  const ids = appMode(get()) === 'simple' ? ['home', 'ledger'] : tabIds(get()), half = Math.ceil(ids.length / 2);
   const t = route === 'invest' ? invTabs(currentPlatform(get())) : ids.map((id) => [id, TAB_DEFS[id][0], TAB_DEFS[id][1]]); if (route !== 'invest') t.splice(half, 0, null);
   const n = reviewCount(get());
   return t.map((x) => x === null

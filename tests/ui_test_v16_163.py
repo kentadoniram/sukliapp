@@ -1,0 +1,37 @@
+# v16.163: minimalist Simple mode
+import sys
+from playwright.sync_api import sync_playwright
+R = []
+def ok(n, c, x=''): R.append(bool(c)); print(('PASS ' if c else 'FAIL ') + n, x if not c else '')
+with sync_playwright() as p:
+    b = p.chromium.launch(); pg = b.new_page(viewport={'width': 393, 'height': 852}, service_workers='block'); errs = []
+    pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
+    pg.goto('http://localhost:8123/'); pg.wait_for_selector('#first-file', state='attached'); pg.set_input_files('#first-file', '/home/claude/Transactions.csv'); pg.wait_for_selector('#setup', timeout=30000); pg.click('#setup .btn'); pg.wait_for_timeout(900)
+    mode = lambda m: (pg.evaluate("async(m)=>{const c=await import('/js/core.js');c.commit(d=>{d.settings.mode=m})}", m), pg.wait_for_timeout(800))
+    go = lambda h: (pg.evaluate(f"location.hash='#/{h}'"), pg.wait_for_timeout(1200))
+    vis = lambda s: pg.locator(s).first.is_visible()
+    tabs = lambda: pg.evaluate("[...document.querySelectorAll('#tabs a')].map(a=>a.getAttribute('href'))")
+    mode('simple'); go('home')
+    ok('Home is one total and the latest entries', vis('.calmsum b') and pg.locator('#view .calmrows .row').count() > 0 and not vis('.main-home-card, .spcard, .week'))
+    ok('the total is large', pg.evaluate("parseFloat(getComputedStyle(document.querySelector('.calmsum b')).fontSize)") >= 30)
+    ok('header is one line', pg.evaluate("document.querySelector('header.top').getBoundingClientRect().height") < 70)
+    ok('the bar is Home, Add, Transactions', tabs() == ['#/home', '#/ledger'] and vis('#tabs .fab'), tabs())
+    ok('rows show name and amount only', not vis('.row .rmain > small'))
+    pg.click('[data-act=menu]'); pg.wait_for_timeout(500)
+    ok('Accounts and help are in the menu', vis('.drawer a[href="#/accounts"]') and vis('.drawer [data-act=tab-help]'))
+    pg.click('.drawer [data-x]'); pg.wait_for_timeout(400)
+    go('ledger')
+    ok('Transactions shows search and list only', vis('#q') and not vis('[data-act=filter]') and not vis('.reviewbtn'))
+    pg.click('[data-act=f-toggle]'); pg.wait_for_timeout(300); pg.click('[data-act=filter][data-v=income]'); pg.wait_for_timeout(300); pg.click('[data-act=f-toggle]'); pg.wait_for_timeout(300)
+    ok('a chosen type stays named', vis('.fon [data-k=filter]'))
+    pg.click('.fon [data-k=filter]'); pg.wait_for_timeout(300); ok('and can be removed', pg.locator('.fon').count() == 0)
+    go('home'); pg.click('#tabs .fab'); pg.wait_for_selector('#entry.lite')
+    ok('entry is only what is needed', not vis('#seg [data-v=transfer]') and not vis('#entry .qp') and not vis('#entry .eye') and not vis('#btns .btn.ghost') and vis('#btns .btn:not(.ghost)'))
+    pg.click('#morerow button'); pg.wait_for_timeout(400)
+    ok('More options brings the rest back', vis('#seg [data-v=transfer]') and vis('#catrow') and vis('#btns .btn.ghost'))
+    pg.click('.sheet [aria-label=Close]'); pg.wait_for_timeout(600)
+    mode('advanced'); go('home')
+    ok('Advanced is unchanged', vis('.main-home-card') and len(tabs()) > 2 and pg.locator('.calmsum').count() == 0)
+    ok('no script errors', not errs, errs)
+    b.close()
+print('fails', R.count(False)); sys.exit(1 if False in R else 0)

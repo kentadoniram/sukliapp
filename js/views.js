@@ -48,7 +48,7 @@ ACT.menu = () => {
     ${(() => {
       const adv = (...ids) => ids.filter((h) => !simple || !['invest', 'cashflow', 'outlook', 'analytics', 'spend', 'trips'].includes(h));
       // Home, Entries, Calendar and Accounts are in the bottom bar already: left out here unless Settings > Tabs says otherwise
-      const bar = tabIds(get()), inMenu = ([h]) => !['home', 'ledger', 'calendar', 'accounts'].includes(h) || !bar.includes(h) || !!(get().settings || {}).menuDupes;
+      const bar = simple ? ['home', 'ledger'] : tabIds(get()), inMenu = ([h]) => !['home', 'ledger', 'calendar', 'accounts'].includes(h) || !bar.includes(h) || !!(get().settings || {}).menuDupes;
       const nav = (ids) => ids.map(([h, l, i, b]) => item(h, l, i, b)).join('');
       const act = (a2, l, i) => `<li><a href="#" data-act="${a2}">${ic(i)}<span>${l}</span></a></li>`;
       const groups = [
@@ -61,7 +61,7 @@ ACT.menu = () => {
     })()}
     ${button({ html: `<span>Categories</span>${ic('down', 'chev')}`, kind: 'plain', cls: 'dhead', attr: { 'data-dtoggle': true, 'aria-expanded': catOpen() } })}
     <ul class="dsub" ${catOpen() ? '' : 'hidden'}>${item('categories?k=expense', 'Expense categories', 'tag')}${item('categories?k=income', 'Income categories', 'tag')}</ul>
-    ${undoMenuHtml()}<ul class="last">${item('bin', 'Recycle Bin and Undo History', 'trash')}${item('settings', 'Settings', 'gear')}${simple ? `<li><a href="#" data-act="set-mode" data-v="advanced">${ic('gear')}<span>Show all options (Advanced)</span></a></li>` : ''}</ul></nav>`;
+    ${undoMenuHtml()}<ul class="last">${simple ? `<li><a href="#" data-act="tab-help">${ic('search')}<span>Help for this page</span></a></li>` : ''}${item('bin', 'Recycle Bin and Undo History', 'trash')}${item('settings', 'Settings', 'gear')}${simple ? `<li><a href="#" data-act="set-mode" data-v="advanced">${ic('gear')}<span>Show all options (Advanced)</span></a></li>` : ''}</ul></nav>`;
   document.body.appendChild(wrap);
   document.body.classList.add('noscroll');
   const onKey = (e) => { if (e.key === 'Escape') close(); };

@@ -6,6 +6,7 @@ The README keeps only the latest few entries; this file is the full record. Desi
 
 ## What's new in v16
 
+- **16.163:** Minimalist redesign of Simple mode.
 - **16.162:** Fixed crowded text and boxes in Settings > Backup Reminder.
 - **16.161:** Tighter spacing in the New entry form.
 - **16.160:** Transactions: dates, accounts, categories, tags, hide options, Select entries and Input history now sit under "Filters".

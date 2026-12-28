@@ -2105,6 +2105,18 @@ body.simple .frow3 { flex-wrap: wrap; }
 body.simple .frow3 > .btn { flex-basis: 100%; }
 body.simple #btns { flex-wrap: nowrap; }
 body.simple #btns .btn { padding-inline: var(--sp-5); white-space: nowrap; }
+/* Simple mode is minimalist: one number, a plain list, and only what is needed to write an entry down */
+.calmsum { display: grid; gap: var(--sp-1); text-align: center; padding: var(--sp-6) 0; }
+.calmsum span, .calmsum small { color: var(--ink2); }
+.calmsum b { font-size: var(--fz-40); }
+body.simple .rows::before { display: none; }
+body.simple .t1top.two { flex-wrap: nowrap; }
+body.simple .t1top.two .hl { flex: 0 0 auto; }
+body.simple .t1top.two .hrow { flex: 1 1 auto; min-width: 0; margin-left: 0; }
+#entry.lite #btns .btn { flex: 1; }
+body.simple :is(.helpbtn, .reviewbtn, .burger .dot, .tabs .dot, .row .pill, .row .rmain > :not(strong)) { display: none; }
+body.simple :is(.aview.compact, .topgrp > .hint, .nj-inv, [data-act=loan-plan], [data-act=loan-wizard], .nwcard .nwrow, .nwcard .nwbar, .nwside > :not(.nwsp)) { display: none; }
+#entry.lite :is(.qp, .eye, #seg [data-v=transfer]:not(.on), #btns .btn.ghost) { display: none; }
 
 /* 13.9: tidier debt/lent rows, centered flow chips, grouped menu, long names in Owed to you */
 .dbtpair { gap: var(--sp-4); align-items: start; }
@@ -3500,19 +3512,6 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 
 .sumcard button:focus-visible { outline: var(--bw-2) solid var(--gink); outline-offset: var(--ring-off-out); border-radius: var(--r-s); }
 
-.homemore { margin: var(--sp-4) 0; border-top: var(--bw) solid var(--rule); }
-
-.homemore > summary::-webkit-details-marker { display: none; }
-
-.homemore > summary small { font-weight: 600; color: var(--ink2); background: var(--tint); border-radius: var(--r-pill); padding: var(--sp-0) var(--sp-3); }
-
-.homemore > summary::after { content: ""; width: var(--box-7); height: var(--box-7); margin-left: var(--sp-4); border-right: var(--bw-2) solid var(--ink2); border-bottom: var(--bw-2) solid var(--ink2); transform: rotate(45deg); transition: transform var(--t-base); }
-
-.homemore[open] > summary::after { transform: rotate(-135deg); }
-
-.homemore > summary { color: var(--ink2); font-weight: 650; min-height: var(--h-44); cursor: pointer; list-style: none; flex-wrap: nowrap; }
-
- .homemore > summary > :first-child { flex: 1; }
 
 .strip.sumcard { grid-template-columns: 1fr; border-block: 0; }
 

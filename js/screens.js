@@ -351,19 +351,24 @@ const R = (n) => fmt(n, HOME, { round: true });
 const homeTitles = (h) => h.replace(/(<(?:button) class="collhead"[^>]*><h2>)([^<]*)(<\/h2>)/g, (m, a, t, c) => a + titleCase(t) + c).replace(/(<h3 class="subh">)([^<]*)/g, (m, a, t) => a + titleCase(t));
 // the Home / Investments switch is for people who use Investments: they have an investment account, or the Investments tab is on their tab bar and they have started recording (a first-run Home stays short)
 const showAreaSwitch = (db) => db.accounts.some((a) => !a.deleted && inInvest(a)) || (tabIds(db).includes('invest') && db.txs.some((t) => !t.deleted));
+// Simple mode's whole Home: what was spent this month and the latest entries. Home card choices apply in Advanced.
+function calmHome(db) {
+  const st = monthStats(db, ui.month), accts = accountMap(db), cats = catMap(db), recent = sortedTxs(db).filter((t) => t.date.startsWith(ui.month)).slice(0, 10);
+  return `${monthNav(undefined, { bell: false, label: '' })}${reminderBanner(db)}
+    <section class="calmsum" aria-label="This month"><span>Spent</span><b>${money(st.spent)}</b><small>Income ${money(st.income)}</small></section>
+    ${recent.length ? `<div class="rows calmrows">${recent.map((t) => row(t, accts, cats)).join('')}</div><div class="btnrow"><a href="#/ledger" class="linkbtn">All entries</a></div>`
+    : `<p class="empty">Nothing spent yet. Tap + to write it down.</p>`}`;
+}
 export function home(db) {
+  if (appMode(db) === 'simple') return calmHome(db);
   const st = monthStats(db, ui.month);
   const lay = homeLayout(db);
-  const off = appMode(db) === 'simple' ? [...lay.hidden, ...SIMPLE_HIDDEN] : lay.hidden;
+  const off = lay.hidden;
   const mk = (id) => { const sec = HOME_SECTIONS.find((x) => x[0] === id); if (!sec) return ''; return sec[2] ? `<div class="defer" data-defer="${id}" aria-busy="true"></div>` : homeSection(id, { db }); };
-  const shown = lay.order.filter((id) => !off.includes(id)), t1 = look().design !== 'legacy', calm = t1 && appMode(db) === 'simple';
-  // Theme 1 + Simple mode: only the four things most people open the app for; everything else waits behind one "More" fold
-  const CORE = ['alerts', 'spendable', 'went', 'latest'], rest = calm ? shown.filter((id) => !CORE.includes(id)) : [];
-  const body = (calm ? shown.filter((id) => CORE.includes(id)) : shown).map(mk).join('');
-  const more = calm ? `<details class="homemore"><summary>More on Home${rest.length ? ` <small>${rest.length + 1}</small>` : ''}</summary>${weekBars(db)}${rest.map(mk).join('')}</details>` : '';
+  const body = lay.order.filter((id) => !off.includes(id)).map(mk).join(''), t1 = look().design !== 'legacy';
   const firstEntry = !db.txs.some((t) => !t.deleted) ? `<section class="nextstep"><b>Next step: write down your first spending.</b> ${tipBtn('firstentry')}</section>` : '';
   return `${monthNav(undefined, { bell: true, label: 'Home' })}
-    ${firstEntry}${t1 ? mainHomeCard(st, db) : strip(st)}${homeTitles(calm ? body + more : weekBars(db) + body)}`;
+    ${firstEntry}${t1 ? mainHomeCard(st, db) : strip(st)}${homeTitles(weekBars(db) + body)}`;
 }
 // what was spent on each of the last 7 days: plain HTML (not SVG) so the day, the bar and the amount never overlap and the text stays readable.
 // Horizontal or vertical is a device choice; the data and the numbers are the same in both.
@@ -889,7 +894,8 @@ export function ledger(db) {
     : `<div class="fquick" role="group" aria-label="Quick ranges">${RQ.map(([v, l]) => `${button({ html: `${l}`, kind: 'chip', act: 'f-range', attr: { 'data-v': v } })}`).join('')}</div>`;
   const on = activeFilters(db), open = !!ui.filtersOpen;
   // the less used filters stay folded away so the entries start near the top; whatever is narrowing the list is still named
-  const panel = !open ? '' : `<div id="fpanel">
+  const calm = appMode(db) === 'simple';
+  const panel = !open ? '' : `<div id="fpanel">${calm ? filt : ''}
     <div class="frow2">
       <div class="frange">${button({ html: `<small>From</small><b>${ui.from ? esc(fshort(ui.from)) : 'Any date'}</b>`, kind: 'plain', cls: `fdbtn ${ui.from ? 'set' : ''}`, act: 'f-pick', aria: 'From date', attr: { 'data-k': 'from' } })}<span class="fdash" aria-hidden="true">–</span>${button({ html: `<small>To</small><b>${ui.to ? esc(fshort(ui.to)) : 'Any date'}</b>`, kind: 'plain', cls: `fdbtn ${ui.to ? 'set' : ''}`, act: 'f-pick', aria: 'To date', attr: { 'data-k': 'to' } })}</div>
       ${quick}
@@ -904,9 +910,9 @@ export function ledger(db) {
     ${ui.selecting ? '' : `<div class="btnrow left selstart">${button({ html: `${ic('check')} Select entries`, kind: 'ghost', size: 'sm', act: 'sel-start' })}${button({ label: 'Input history', kind: 'ghost', size: 'sm', act: 'ih-open' })}</div>`}
   </div>`;
   return `${head}
-    <div class="findrow"><div class="searchbar">${ic('search')}<input id="q" type="search" placeholder="Search entries, items, notes" value="${esc(ui.q)}" aria-label="Search entries"></div>
+    <div class="findrow"><div class="searchbar">${ic('search')}<input id="q" type="search" placeholder="${appMode(db) === 'simple' ? 'Search' : 'Search entries, items, notes'}" value="${esc(ui.q)}" aria-label="Search entries"></div>
       ${button({ html: `Filters${on.length ? ` <b>${on.length}</b>` : ''} ${ic('down', 'chev')}`, kind: 'ghost', size: 'sm', cls: open ? 'open' : '', act: 'f-toggle', pressed: open })}</div>
-    ${filt}
+    ${calm ? '' : filt}
     ${panel}${!open && on.length ? `<div class="fon" role="group" aria-label="Active filters">${on.map(([k, label]) => button({ html: `${esc(label)} <span aria-hidden="true">×</span>`, kind: 'chip', on: true, act: 'f-drop', aria: `Remove filter: ${label}`, attr: { 'data-k': k } })).join('')}</div>` : ''}
     <p class="hint filterhint" id="filterhint">${filterHint()}</p>
     <div id="selbar-wrap">${selBar()}</div>
@@ -934,12 +940,13 @@ ACT['f-toggle'] = () => { ui.filtersOpen = !ui.filtersOpen; window.dispatchEvent
 ACT['f-drop'] = (el) => {
   const k = el.dataset.k; ui.limit = 120;
   if (k === 'hideEarn' || k === 'hideMoves') { ui[k] = false; try { localStorage.setItem(`sukli-${k.toLowerCase()}`, '0'); } catch { /* blocked */ } }
-  else if (k === 'date') ui.from = ui.to = ''; else ui[k] = '';
+  else if (k === 'date') ui.from = ui.to = ''; else if (k === 'filter') ui.filter = 'all'; else ui[k] = '';
   window.dispatchEvent(new Event('sukli-render'));
 };
 // [state key, words] for each folded-away filter that is narrowing the list
 function activeFilters(db) {
   const on = [];
+  if (ui.filter !== 'all' && appMode(db) === 'simple') on.push(['filter', ui.filter === 'review' ? 'Check' : KIND_META[ui.filter]?.label || ui.filter]);
   if (ui.from || ui.to) on.push(['date', `${ui.from ? fshort(ui.from) : 'Any date'} – ${ui.to ? fshort(ui.to) : 'Any date'}`]);
   if (ui.acct) on.push(['acct', accountMap(db).get(ui.acct)?.name || 'Account']);
   if (ui.cat) on.push(['cat', ui.cat.startsWith('g:') ? `All of ${ui.cat.slice(2)}` : catMap(db).get(ui.cat)?.name || 'Category']);
@@ -1108,7 +1115,7 @@ export function settings(db) {
   const me = signedIn() ? (session() || {}).user : null;
   return settingsGrouped(`${hdr('Settings')}
     <section><h2>Mode</h2><p class="hint">Simple shows just the basics. Advanced shows everything. Switching never deletes anything you entered.</p>
-      ${appMode(db) === 'simple' ? '<p class="hint" id="simplelist"><b>Hidden in Simple mode:</b> Debt and Lent, and the extra fields, on a new entry (tap More options there); quick date ranges in Entries; Investments, Cash flow, Outlook and Analytics in the menu; Loan planner; the Home cards that analyse your spending (Worth knowing, Pace, Spending vs expected income, Daily average, Next month outlook, Money lost to fees and interest, Last 6 months); the Merchant row on new entries; interest settings on new accounts; Name matching, Coins and tokens and Cloud sync in Settings. Anything you already set up stays visible. Choose Advanced to see them all.</p>' : ''}
+      ${appMode(db) === 'simple' ? '<p class="hint" id="simplelist"><b>Hidden in Simple mode:</b> Home shows only this month’s spending and latest entries; the bar at the bottom is Home, Add and Transactions (everything else is in the menu); Transfer, Debt and Lent, quick picks, the category and the other extra fields on a new entry (tap More options there); quick date ranges in Entries; Investments, Cash flow, Outlook and Analytics in the menu; Loan planner; the Home cards that analyse your spending (Worth knowing, Pace, Spending vs expected income, Daily average, Next month outlook, Money lost to fees and interest, Last 6 months); the Merchant row on new entries; interest settings on new accounts; Name matching, Coins and tokens and Cloud sync in Settings. Anything you already set up stays visible. Choose Advanced to see them all.</p>' : ''}
       <div class="segm" role="group" aria-label="Mode">${button({ label: 'Simple', kind: 'plain', cls: `${appMode(db) === 'simple' ? 'on' : ''}`, act: 'set-mode', pressed: appMode(db) === 'simple', attr: { 'data-v': 'simple' } })}${button({ label: 'Advanced', kind: 'plain', cls: `${appMode(db) === 'advanced' ? 'on' : ''}`, act: 'set-mode', pressed: appMode(db) === 'advanced', attr: { 'data-v': 'advanced' } })}</div></section>
     ${merchantsSection(db)}
     ${picturesSection()}
