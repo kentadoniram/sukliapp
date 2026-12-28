@@ -6,6 +6,7 @@ The README keeps only the latest few entries; this file is the full record. Desi
 
 ## What's new in v16
 
+- **16.164:** Fixed crooked category tiles and names breaking mid-word.
 - **16.163:** Minimalist redesign of Simple mode.
 - **16.162:** Fixed crowded text and boxes in Settings > Backup Reminder.
 - **16.161:** Tighter spacing in the New entry form.
