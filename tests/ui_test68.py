@@ -24,8 +24,8 @@ with sync_playwright() as p:
     pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
     pg.click('[data-act=add]'); pg.wait_for_selector('#entry'); pg.wait_for_timeout(300); ok('Simple entry form hides the Merchant row', not pg.is_visible('#merchrow'))
     pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
-    pg.goto('http://localhost:8123/#/settings'); pg.wait_for_selector('#simplelist'); pg.evaluate("document.querySelectorAll('details.sgroup').forEach(d=>d.open=true)"); pg.wait_for_timeout(200)
-    ok('Settings says what is hidden', 'Hidden in Simple mode' in pg.inner_text('#simplelist'))
+    pg.goto('http://localhost:8123/#/settings'); pg.wait_for_selector('[data-act=set-mode]', state='attached'); pg.evaluate("document.querySelectorAll('details.sgroup').forEach(d=>d.open=true)"); pg.wait_for_timeout(200)
+    ok('Look and Feel has no long paragraphs in Simple mode', pg.evaluate("![...document.querySelectorAll('[data-sgroup=look] p.hint')].some(e=>e.offsetHeight)"))
     ok('Name matching and Cloud sync hidden in Simple', not pg.locator('#nmatch').is_visible())
     ok('data is untouched', J(pg,"return c.get().txs.length")>1000)
     # an entry that already has a merchant keeps showing it
@@ -33,7 +33,7 @@ with sync_playwright() as p:
     pg.goto('http://localhost:8123/#/ledger'); pg.wait_for_selector('#ledger-list'); pg.evaluate("(async()=>{const m=await import('/js/entry.js');const c=await import('/js/core.js');m.openEntry({id:window.__mid})})()"); pg.wait_for_selector('#merchrow'); pg.wait_for_timeout(300); ok('an existing merchant stays visible in Simple', pg.is_visible('#merchrow') and 'Shopee' in pg.inner_text('#merchrow'))
     pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
     # back to Advanced shows all
-    pg.goto('http://localhost:8123/#/settings'); pg.wait_for_selector('#simplelist'); pg.evaluate("document.querySelectorAll('details.sgroup').forEach(d=>d.open=true)"); pg.click('[data-act=set-mode][data-v=advanced]'); pg.wait_for_timeout(500); pg.evaluate("document.querySelectorAll('details.sgroup').forEach(d=>d.open=true)")
+    pg.goto('http://localhost:8123/#/settings'); pg.wait_for_selector('[data-act=set-mode]', state='attached'); pg.evaluate("document.querySelectorAll('details.sgroup').forEach(d=>d.open=true)"); pg.click('[data-act=set-mode][data-v=advanced]'); pg.wait_for_timeout(500); pg.evaluate("document.querySelectorAll('details.sgroup').forEach(d=>d.open=true)")
     ok('Advanced shows Name matching again', pg.locator('#nmatch').is_visible())
     ok('no errors', not errs)
 print('fails=%d'%len([r for r in res if not r]))

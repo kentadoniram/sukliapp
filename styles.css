@@ -2106,9 +2106,29 @@ body.simple .frow3 > .btn { flex-basis: 100%; }
 body.simple #btns { flex-wrap: nowrap; }
 body.simple #btns .btn { padding-inline: var(--sp-5); white-space: nowrap; }
 /* Simple mode is minimalist: one number, a plain list, and only what is needed to write an entry down */
-.calmsum { display: grid; gap: var(--sp-1); text-align: center; padding: var(--sp-6) 0; }
-.calmsum span, .calmsum small { color: var(--ink2); }
-.calmsum b { font-size: var(--fz-40); }
+.calmcard { display: grid; gap: var(--sp-1); text-align: center; padding: var(--sp-6) var(--sp-5) var(--sp-5); margin-bottom: var(--sp-5); border-radius: var(--r-l); color: var(--on-color); background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 45%, var(--xfer))); }
+.calmcard > b { font-size: var(--fz-40); }
+.calmacts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-3); margin-top: var(--sp-5); }
+.calmacts .calmact .dg { width: var(--box-24); height: var(--box-24); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.calmacts .calmact { display: grid; justify-items: center; gap: var(--sp-1); padding: var(--sp-4) 0; border: var(--bw-2) solid color-mix(in srgb, var(--on-color) 55%, transparent); border-radius: var(--r-l); background: color-mix(in srgb, var(--on-color) 12%, transparent); color: inherit; font-size: var(--fz-12); }
+.calmhead { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-4); margin: var(--sp-5) 0 var(--sp-3); }
+.calmhead > :last-child:not(h3) { margin-left: auto; }
+.calmall { padding: var(--sp-2) var(--sp-5); border-radius: var(--r-pill); background: var(--ink); color: var(--paper); text-decoration: none; font-size: var(--fz-14); }
+.rows.calmrows > .row.txrow { background: var(--sheet); border: var(--bw-2) solid var(--rule); border-radius: var(--r-l); padding: var(--sp-4) var(--sp-5); margin-bottom: var(--sp-3); }
+.calmweek svg { width: 100%; height: var(--box-84); display: block; overflow: visible; fill: none; }
+.calmweek .line, .calmweek .pick { stroke: var(--accent); stroke-width: var(--bw-3); stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.calmweek .pick { stroke: var(--ink); stroke-width: var(--sp-4); }
+.calmweek .fill { fill: color-mix(in srgb, var(--accent) 14%, transparent); }
+.calmdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--sp-2); margin-top: var(--sp-3); }
+.calmdays button { min-height: var(--box-36); border: var(--bw-2) solid var(--rule); border-radius: var(--r-m); background: var(--sheet); color: var(--ink); }
+.calmdays button.on { background: var(--ink); color: var(--paper); }
+.calmcats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); }
+.calmcat { display: grid; gap: var(--sp-2); min-width: 0; padding: var(--sp-5); border-radius: var(--r-l); background: var(--sheet); border: var(--bw-2) solid var(--rule); }
+.calmcat > span { display: grid; justify-items: start; gap: var(--sp-3); min-width: 0; overflow-wrap: anywhere; }
+.calmcat > b { font-size: var(--fz-20); }
+.calmcat > small { color: var(--ink2); }
+body.simple #f-amount { font-size: var(--fz-40); text-align: center; }
+body.simple [data-sgroup="look"] p.hint { display: none; }
 body.simple .rows::before { display: none; }
 body.simple .t1top.two { flex-wrap: nowrap; }
 body.simple .t1top.two .hl { flex: 0 0 auto; }

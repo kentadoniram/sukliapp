@@ -352,12 +352,36 @@ const homeTitles = (h) => h.replace(/(<(?:button) class="collhead"[^>]*><h2>)([^
 // the Home / Investments switch is for people who use Investments: they have an investment account, or the Investments tab is on their tab bar and they have started recording (a first-run Home stays short)
 const showAreaSwitch = (db) => db.accounts.some((a) => !a.deleted && inInvest(a)) || (tabIds(db).includes('invest') && db.txs.some((t) => !t.deleted));
 // Simple mode's whole Home: what was spent this month and the latest entries. Home card choices apply in Advanced.
+// Simple Home: one spending card with shortcuts, the latest entries, the last 7 days as a line, and where this month's money went
+let calmDay = 6;   // which of the 7 days is picked (6 = today)
+const calmAct = (act, icon, label, attr) => button({ html: `${icon}<span>${label}</span>`, kind: 'plain', cls: 'calmact', act, attr });
+ACT['calm-new'] = (el) => openEntry({ preset: { kind: el.dataset.k } });
+ACT['calm-go'] = (el) => { location.hash = el.dataset.to; };
+ACT['calm-day'] = (el) => { calmDay = +el.dataset.i; const sec = document.querySelector('.calmweek'); if (sec) sec.outerHTML = calmWeek(get()); };
+// a smooth line through the points: each segment bends through the midpoint between two days
+const smooth = (pts) => pts.slice(1).reduce((d, [x, y], i) => { const [px, py] = pts[i], mx = (px + x) / 2; return `${d} C${mx} ${py} ${mx} ${y} ${x} ${y}`; }, `M${pts[0][0]} ${pts[0][1]}`);
+function calmWeek(db) {
+  const { dates, vals } = dailySpend(db, todayStr(), 7), top = Math.max(...vals, 1);
+  const pts = vals.map((v, i) => [50 + i * 100, Math.round(110 - v / top * 100)]), line = smooth(pts);
+  const name = (d, i) => (i === 6 ? 'Today' : i === 5 ? 'Yesterday' : new Date(d + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long' }));
+  return `<section class="calmweek" aria-label="Spending in the last 7 days"><div class="calmhead"><h3>${name(dates[calmDay], calmDay)}</h3><b>${money(vals[calmDay])}</b></div>
+    <svg viewBox="0 0 700 120" preserveAspectRatio="none" aria-hidden="true"><path class="fill" d="${line} L650 120 L50 120 Z"/><path class="line" d="${line}"/><path class="pick" d="M${pts[calmDay][0]} ${pts[calmDay][1]}h0"/></svg>
+    <div class="calmdays" role="group" aria-label="Choose a day">${dates.map((d, i) => button({ label: String(+d.slice(8)), kind: 'plain', cls: i === calmDay ? 'on' : '', act: 'calm-day', pressed: i === calmDay, aria: `${name(d, i)}: ${priv.on ? 'hidden' : fmt(vals[i], HOME)}`, attr: { 'data-i': i } })).join('')}</div></section>`;
+}
+function calmTop(db, spent) {
+  const by = new Map();
+  for (const q of partsBetween(db, `${ui.month}-01`, `${ui.month}-31`)) if (q.kind === 'expense') by.set(q.group, (by.get(q.group) || 0) + q.v);
+  const top = [...by].sort((a, b) => b[1] - a[1]).slice(0, 4);
+  return top.length && spent > 0 ? `<section aria-label="Top spending"><div class="calmhead"><h3>Top spending</h3></div><div class="calmcats">${top.map(([g, v]) => `<div class="calmcat"><span><i class="badge"${bgStyle(groupColor(g))}>${groupLetter(g)}</i>${esc(g)}</span><b>${Math.round(v / spent * 100)}%</b><small>${money(v)}</small></div>`).join('')}</div></section>` : '';
+}
 function calmHome(db) {
-  const st = monthStats(db, ui.month), accts = accountMap(db), cats = catMap(db), recent = sortedTxs(db).filter((t) => t.date.startsWith(ui.month)).slice(0, 10);
+  const st = monthStats(db, ui.month), accts = accountMap(db), cats = catMap(db), recent = sortedTxs(db).filter((t) => t.date.startsWith(ui.month)).slice(0, 5);
   return `${monthNav(undefined, { bell: false, label: '' })}${reminderBanner(db)}
-    <section class="calmsum" aria-label="This month"><span>Spent</span><b>${money(st.spent)}</b><small>Income ${money(st.income)}</small></section>
-    ${recent.length ? `<div class="rows calmrows">${recent.map((t) => row(t, accts, cats)).join('')}</div><div class="btnrow"><a href="#/ledger" class="linkbtn">All entries</a></div>`
-    : `<p class="empty">Nothing spent yet. Tap + to write it down.</p>`}`;
+    <section class="calmcard" aria-label="This month"><span>Spent</span><b>${money(st.spent)}</b><small>Income ${money(st.income)}</small>
+      <div class="calmacts">${calmAct('calm-new', ic('plus'), 'Expense', { 'data-k': 'expense' })}${calmAct('calm-new', diag(false), 'Income', { 'data-k': 'income' })}${calmAct('calm-go', ic('wallet'), 'Accounts', { 'data-to': '#/accounts' })}${calmAct('calm-go', ic('search'), 'Search', { 'data-to': '#/ledger' })}</div></section>
+    ${recent.length ? `<div class="calmhead"><h3>Latest</h3><a href="#/ledger" class="calmall">View all</a></div><div class="rows calmrows">${recent.map((t) => row(t, accts, cats)).join('')}</div>`
+    : '<p class="empty">Nothing spent yet. Tap Expense to write it down.</p>'}
+    ${ui.month === thisMonth() ? calmWeek(db) : ''}${calmTop(db, st.spent)}`;
 }
 export function home(db) {
   if (appMode(db) === 'simple') return calmHome(db);
@@ -1115,7 +1139,6 @@ export function settings(db) {
   const me = signedIn() ? (session() || {}).user : null;
   return settingsGrouped(`${hdr('Settings')}
     <section><h2>Mode</h2><p class="hint">Simple shows just the basics. Advanced shows everything. Switching never deletes anything you entered.</p>
-      ${appMode(db) === 'simple' ? '<p class="hint" id="simplelist"><b>Hidden in Simple mode:</b> Home shows only this month’s spending and latest entries; the bar at the bottom is Home, Add and Transactions (everything else is in the menu); Transfer, Debt and Lent, quick picks, the category and the other extra fields on a new entry (tap More options there); quick date ranges in Entries; Investments, Cash flow, Outlook and Analytics in the menu; Loan planner; the Home cards that analyse your spending (Worth knowing, Pace, Spending vs expected income, Daily average, Next month outlook, Money lost to fees and interest, Last 6 months); the Merchant row on new entries; interest settings on new accounts; Name matching, Coins and tokens and Cloud sync in Settings. Anything you already set up stays visible. Choose Advanced to see them all.</p>' : ''}
       <div class="segm" role="group" aria-label="Mode">${button({ label: 'Simple', kind: 'plain', cls: `${appMode(db) === 'simple' ? 'on' : ''}`, act: 'set-mode', pressed: appMode(db) === 'simple', attr: { 'data-v': 'simple' } })}${button({ label: 'Advanced', kind: 'plain', cls: `${appMode(db) === 'advanced' ? 'on' : ''}`, act: 'set-mode', pressed: appMode(db) === 'advanced', attr: { 'data-v': 'advanced' } })}</div></section>
     ${merchantsSection(db)}
     ${picturesSection()}
