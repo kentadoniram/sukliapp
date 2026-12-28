@@ -131,7 +131,7 @@ export function monthNav(title, o = {}) {
   syncMonth();
   const isNow = ui.month === thisMonth(), label = esc(title || monthLabel(ui.month));
   if (look().design !== 'legacy') return `<header class="top t1top two"><div class="hl">${burger()}${o.label ? areaTitle('home') : ''}</div><div class="hact hhelp">${helpBtn()}</div>
-    <div class="hrow"><div class="hact hbar">${o.bell && get() ? bellBtn(get()) : ''}${eyeBtn()}<div class="monthsel">${button({ html: `<h1>${title ? label : `<span class="ml-l">${label}</span><span class="ml-s" aria-hidden="true">${label.replace(/^([A-Za-z]{3})[a-z]*/, '$1')}</span>`}</h1>${ic('down', 'chev')}`, kind: 'plain', cls: 'mscard', act: 'msel', aria: 'Choose month', attr: { 'aria-expanded': String(MS.open), 'aria-controls': 'mspanel' } })}</div></div></div></header>
+    <div class="hrow"><div class="hact hbar">${o.bell && get() ? bellBtn(get()) : ''}${o.eye === false ? '' : eyeBtn()}<div class="monthsel">${button({ html: `<h1>${title ? label : `<span class="ml-l">${label}</span><span class="ml-s" aria-hidden="true">${label.replace(/^([A-Za-z]{3})[a-z]*/, '$1')}</span>`}</h1>${ic('down', 'chev')}`, kind: 'plain', cls: 'mscard', act: 'msel', aria: 'Choose month', attr: { 'aria-expanded': String(MS.open), 'aria-controls': 'mspanel' } })}</div></div></div></header>
     <div class="mspanel" id="mspanel" role="group" aria-label="Choose month" ${MS.open ? '' : 'hidden'}>${MS.open ? monthPanel() : ''}</div>`;
   return `<header class="top"><div class="hl">${burger()}<div class="monthbox">${button({ html: `${ic('left')}`, kind: 'plain', cls: 'iconbtn', act: 'month', aria: 'Previous month', attr: { 'data-d': '-1' } })}
     <h1>${label}</h1>
@@ -374,14 +374,20 @@ function calmTop(db, spent) {
   const top = [...by].sort((a, b) => b[1] - a[1]).slice(0, 4);
   return top.length && spent > 0 ? `<section aria-label="Top spending"><div class="calmhead"><h3>Top spending</h3></div><div class="calmcats">${top.map(([g, v]) => `<div class="calmcat"><span><i class="badge"${bgStyle(groupColor(g))}>${groupLetter(g)}</i>${esc(g)}</span><b>${Math.round(v / spent * 100)}%</b><small>${money(v)}</small></div>`).join('')}</div></section>` : '';
 }
+// how far into the month we are, for the month in progress only
+function calmDays() {
+  const day = +todayStr().slice(8), all = daysInMonth(ui.month), left = all - day;
+  return `<div class="calmprog"><span>Day ${day} of ${all}</span><span>${left ? `${left} ${left === 1 ? 'day' : 'days'} left` : 'Last day'}</span><progress max="${all}" value="${day}" aria-label="Days of the month passed"></progress></div>`;
+}
 function calmHome(db) {
-  const st = monthStats(db, ui.month), accts = accountMap(db), cats = catMap(db), recent = sortedTxs(db).filter((t) => t.date.startsWith(ui.month)).slice(0, 5);
-  return `${monthNav(undefined, { bell: false, label: '' })}${reminderBanner(db)}
-    <section class="calmcard" aria-label="This month"><span>Spent</span><b>${money(st.spent)}</b><small>Income ${money(st.income)}</small>
+  const st = monthStats(db, ui.month), now = ui.month === thisMonth(), accts = accountMap(db), cats = catMap(db), recent = sortedTxs(db).filter((t) => t.date.startsWith(ui.month)).slice(0, 5);
+  return `${monthNav(undefined, { bell: false, label: '', eye: false })}${reminderBanner(db)}
+    <section class="calmcard" aria-label="This month"><div class="calmtop"><span>Spent this month</span>${eyeBtn()}</div><b class="calmamt">${money(st.spent)}</b><small>Income ${money(st.income)}</small>
+      ${now ? calmDays() + calmWeek(db) : ''}
       <div class="calmacts">${calmAct('calm-new', ic('plus'), 'Expense', { 'data-k': 'expense' })}${calmAct('calm-new', diag(false), 'Income', { 'data-k': 'income' })}${calmAct('calm-go', ic('wallet'), 'Accounts', { 'data-to': '#/accounts' })}${calmAct('calm-go', ic('search'), 'Search', { 'data-to': '#/ledger' })}</div></section>
     ${recent.length ? `<div class="calmhead"><h3>Latest</h3><a href="#/ledger" class="calmall">View all</a></div><div class="rows calmrows">${recent.map((t) => row(t, accts, cats)).join('')}</div>`
     : '<p class="empty">Nothing spent yet. Tap Expense to write it down.</p>'}
-    ${ui.month === thisMonth() ? calmWeek(db) : ''}${calmTop(db, st.spent)}`;
+    ${calmTop(db, st.spent)}`;
 }
 export function home(db) {
   if (appMode(db) === 'simple') return calmHome(db);

@@ -28,6 +28,13 @@ with sync_playwright() as p:
         pg.wait_for_selector('.calmcard')
         pg.wait_for_timeout(5000)
         at = f'{width} {scheme}'
+        ok(f'{at}: the chart and the eye are inside the card', pg.locator('.calmcard .calmweek').count() == 1 and pg.locator('.calmcard [data-act=eye]').count() == 1 and pg.locator('#view header [data-act=eye]').count() == 0)
+        ok(f'{at}: day of the month and days left', pg.inner_text('.calmprog').split() == 'Day 22 of 31 9 days left'.split(), pg.inner_text('.calmprog'))
+        pg.click('.calmcard [data-act=eye]')
+        pg.wait_for_timeout(800)
+        ok(f'{at}: the eye hides the amount', '71,943' not in pg.inner_text('.calmcard'))
+        pg.click('.calmcard [data-act=eye]')
+        pg.wait_for_timeout(800)
         ok(f'{at}: four shortcuts', pg.locator('.calmact').count() == 4)
         ok(f'{at}: latest is short', 0 < pg.locator('.calmrows .row').count() <= 5)
         ok(f'{at}: seven days', pg.locator('.calmdays button').count() == 7)
