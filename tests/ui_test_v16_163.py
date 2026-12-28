@@ -16,7 +16,7 @@ with sync_playwright() as p:
     ok('the total is large', pg.evaluate("parseFloat(getComputedStyle(document.querySelector('.calmsum b')).fontSize)") >= 30)
     ok('header is one line', pg.evaluate("document.querySelector('header.top').getBoundingClientRect().height") < 70)
     ok('the bar is Home, Add, Transactions', tabs() == ['#/home', '#/ledger'] and vis('#tabs .fab'), tabs())
-    ok('rows show name and amount only', not vis('.row .rmain > small'))
+    ok('rows show name, one detail line and amount', vis('.row .rmain > strong + small') and not vis('.row .eff'))
     pg.click('[data-act=menu]'); pg.wait_for_timeout(500)
     ok('Accounts and help are in the menu', vis('.drawer a[href="#/accounts"]') and vis('.drawer [data-act=tab-help]'))
     pg.click('.drawer [data-x]'); pg.wait_for_timeout(400)

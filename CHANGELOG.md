@@ -6,6 +6,8 @@ The README keeps only the latest few entries; this file is the full record. Desi
 
 ## What's new in v16
 
+- **16.166:** in account rows the balance moved to the right side of the second line, matching entry rows.
+- **16.165:** accounts show the name on one line and the balance under it; entries show the title on one line, then details and amount. Simple mode now shows the category and account under each entry.
 - **16.164:** Fixed crooked category tiles and names breaking mid-word.
 - **16.163:** Minimalist redesign of Simple mode.
 - **16.162:** Fixed crowded text and boxes in Settings > Backup Reminder.

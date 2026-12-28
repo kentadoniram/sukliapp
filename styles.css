@@ -2114,7 +2114,7 @@ body.simple .t1top.two { flex-wrap: nowrap; }
 body.simple .t1top.two .hl { flex: 0 0 auto; }
 body.simple .t1top.two .hrow { flex: 1 1 auto; min-width: 0; margin-left: 0; }
 #entry.lite #btns .btn { flex: 1; }
-body.simple :is(.helpbtn, .reviewbtn, .burger .dot, .tabs .dot, .row .pill, .row .rmain > :not(strong)) { display: none; }
+body.simple :is(.helpbtn, .reviewbtn, .burger .dot, .tabs .dot, .row .pill, .row:not(.txrow) .rmain > :not(strong), .row.txrow .rmain > strong + small ~ *) { display: none; }
 body.simple :is(.aview.compact, .topgrp > .hint, .nj-inv, [data-act=loan-plan], [data-act=loan-wizard], .nwcard .nwrow, .nwcard .nwbar, .nwside > :not(.nwsp)) { display: none; }
 #entry.lite :is(.qp, .eye, #seg [data-v=transfer]:not(.on), #btns .btn.ghost) { display: none; }
 
@@ -4935,3 +4935,20 @@ table.stats { width: 100%; border-collapse: collapse; font-size: var(--fz-13); }
 .cftrend .meanline { stroke: var(--line); stroke-width: var(--bw-2); }
 .cftrend .farbar, .legend i.k.far { fill: var(--warn); background: var(--warn); }
 .brbar .freq { fill: var(--line); }
+
+/* two-line rows: the name has the whole first line; on the second, detail sits left and the amount right */
+.row:is(.txrow, .acct:not(.hold)), .rows > .row:is(.txrow, .acct:not(.hold)) { display: grid; grid-template-columns: var(--box-36) minmax(0, 1fr) auto; column-gap: var(--sp-4); row-gap: var(--sp-1); align-items: start; padding-block: var(--sp-5); }
+.row.acct:not(.hold), .rows > .row.acct:not(.hold) { grid-template-columns: var(--box-28) minmax(0, 1fr) auto; }
+.row:is(.txrow, .acct:not(.hold)) > .badge { grid-area: 1 / 1 / span 2; }
+.row:is(.txrow, .acct:not(.hold)) .rmain, .rows > .row:is(.txrow, .acct:not(.hold)) .rmain { display: contents; }
+.row:is(.txrow, .acct:not(.hold)) .rmain > * { grid-column: 2 / -1; min-width: 0; }
+.row:is(.txrow, .acct:not(.hold)) .rmain > strong { grid-row: 1; }
+.row:is(.txrow, .acct:not(.hold)) .rmain > strong + small { grid-area: 2 / 2; }
+.row:is(.txrow, .acct:not(.hold)) > .ramt { grid-area: 2 / 3; }
+.row.acct:not(.hold) > .ramt { text-align: right; }
+.row.txrow.selrow { grid-template-columns: var(--box-26) var(--box-36) minmax(0, 1fr) auto; }
+.row.txrow.selrow > .selbox { grid-area: 1 / 1 / span 2; }
+.row.txrow.selrow > .badge { grid-area: 1 / 2 / span 2; }
+.row.txrow.selrow .rmain > * { grid-column: 3 / -1; }
+.row.txrow.selrow .rmain > strong + small { grid-area: 2 / 3; }
+.row.txrow.selrow > .ramt { grid-area: 2 / 4; }
