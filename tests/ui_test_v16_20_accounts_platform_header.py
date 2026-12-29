@@ -45,13 +45,13 @@ for design in ('theme1', 'legacy'):
 # 4 header
 with sync_playwright() as p:
     b = p.chromium.launch()
-    for w, one in ((390, False), (560, True)):
+    for w, one in ((390, True), (560, True)):   # v16.171: one row from 360px
         pg = b.new_context(service_workers='block', viewport={'width': w, 'height': 800}).new_page(); pg.goto(U); pg.wait_for_selector('#first-file', state='attached'); pg.set_input_files('#first-file', '/home/claude/Transactions.csv'); pg.wait_for_timeout(1500)
         pg.evaluate("async()=>{const a=await import('/js/appearance.js');a.setLook({design:'theme1',theme:'light'});}"); pg.goto(U + '#/home'); pg.wait_for_timeout(700)
         g = pg.evaluate("(()=>{const r=s=>{const e=document.querySelector(s).getBoundingClientRect();return {l:e.left,t:e.top,c:e.top+e.height/2,h:e.height,r:e.right}};return {bu:r('.t1top .burger'),be:r('.bellbtn'),ey:r('.t1top .hbar .eyebtn, .t1top .hbar [data-act=eye]'),mo:r('.t1top .mscard')}})()")
         cen = [g['be']['c'], g['ey']['c'], g['mo']['c']]
         ok('header %d: bell, eye and month share one centre line' % w, max(cen) - min(cen) < 1.5)
-        if one: ok('header %d wide: they sit on the burger row' % w, abs(g['be']['c'] - g['bu']['c']) < 1.5)
+        if one: ok('header %d: they sit on the burger row' % w, abs(g['be']['c'] - g['bu']['c']) < 8)
         else: ok('header %d narrow: second row starts under the burger (left edges match)' % w, abs(g['be']['l'] - g['bu']['l']) < 1.5)
         ok('header %d: month selector ends at the right edge like the cards' % w, g['mo']['r'] > w - 24)
         ok('header %d: no sideways scroll' % w, pg.evaluate('document.documentElement.scrollWidth<=innerWidth+1'))

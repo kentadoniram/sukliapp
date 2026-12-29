@@ -41,6 +41,6 @@ with sync_playwright() as p:
         pg.tap('.mscard'); pg.wait_for_timeout(150); pg.evaluate("(()=>{const b=[...document.querySelectorAll('.msm')].find(x=>x.dataset.m.endsWith('-10')&&!x.disabled);if(b)b.click()})()"); pg.wait_for_timeout(900)
         # --- mountain
         m=pg.evaluate("(()=>{const a=document.querySelector('.sc-front .sk-area'),g=document.querySelector('.sc-front linearGradient'),st=[...g.querySelectorAll('stop')].map(s=>s.getAttribute('stop-opacity'));return {fill:a.getAttribute('fill'),st}})()")
-        ok('%d: mountain fill fades from strong at the line to clear %s'%(W,m), m['fill'].startswith('url(') and float(m['st'][0])>=.45 and float(m['st'][-1])==0)
+        ok('%d: mountain fill fades softly from the line to clear (v16.171) %s'%(W,m), m['fill'].startswith('url(') and .2<=float(m['st'][0])<=.3 and float(m['st'][-1])==0)
         # (the bell now opens the notification list; tests/ui_test_v16_29_notification_bell.py covers it)
         ok('%d: no page errors %s'%(W,errs), not errs)

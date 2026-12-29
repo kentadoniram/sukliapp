@@ -21,7 +21,7 @@ with sync_playwright() as p:
         h=pg.evaluate("(()=>{const q=s=>document.querySelector(s),a=q('.sc-front .sc-row .sc-vl'),r=e=>e.getBoundingClientRect();const rows=[...document.querySelectorAll('.sc-front .sc-row')].map(e=>{const v=e.querySelector('.sc-val'),m=e.querySelector('.bm-mini');return {same:m?Math.abs(r(v).top+r(v).height/2-(r(m).top+r(m).height/2))<6:null,sep:!!e.querySelector('.sc-sep')}});const bell=q('.bellbtn');return {rows,face:Math.round(r(q('.sc-front')).height),nudge:bell?{cls:bell.classList.contains('ringing'),anim:getComputedStyle(bell.querySelector('svg')).animationName}:null,over:document.documentElement.scrollWidth>innerWidth}})()")
         print(h)
         ok(n+'Income and Expenses show value and % on one line', all(x['same'] and x['sep'] for x in h['rows']) or vw==320)
-        ok(n+'main card is shorter (<=240px at 390, was 262+)', h['face']<=(240 if vw==390 else 255))
+        ok(n+'main card stays compact with the taller graph (v16.171)', h['face']<=(275 if vw==390 else 290))
         ok(n+'bell nudges when unread', h['nudge'] is None or h['nudge']['cls']==(h['nudge']['anim']=='bellnudge') )
         # tooltip contrast
         box=pg.locator('.sc-front .sc-spark').bounding_box(); pg.mouse.move(box['x']+box['width']*.45,box['y']+box['height']/2); pg.wait_for_timeout(250)

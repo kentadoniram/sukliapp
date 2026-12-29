@@ -3935,7 +3935,7 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 .strip.sumcard .sc-rows .sc-row { display: grid; align-content: start; padding: 0 0 0 var(--sp-6); border: 0; min-width: 0; border-left: 0; padding-left: 0; gap: var(--sp-0); }
 .main-home-card .sc-face { position: relative; grid-area: 1 / 1; display: grid; border-radius: var(--r-2xl); overflow: hidden; color: var(--gink); backface-visibility: hidden; -webkit-backface-visibility: hidden; background: linear-gradient(135deg, var(--g1) 0%, var(--g2) 55%, var(--g3) 100%); box-shadow: var(--sh-glow); align-content: space-between; contain: paint; min-height: var(--box-214); gap: var(--sp-2); padding: var(--sp-7) var(--sp-7) var(--sp-5); }
 /* ---- v16: the card graph can be touched ---- */
-:is(.main-home-card, .calmcard) .sc-spark { touch-action: pan-y; cursor: crosshair; outline: none; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; margin: 0 calc(-1 * var(--sp-1)); position: relative; height: var(--box-54); }
+:is(.main-home-card, .calmcard) .sc-spark { touch-action: pan-y; cursor: crosshair; outline: none; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; margin: 0 calc(-1 * var(--sp-1)); position: relative; height: var(--box-84); }
 
 /* burger menu: narrower, with the Home card's gradient */
 :root[data-design="theme1"] .drawer { width: min(68vw, var(--box-264)); background: linear-gradient(165deg, var(--g2) 0%, var(--g1) 34%, var(--paper) 78%); border-radius: 0 var(--r-2xl) var(--r-2xl) 0; box-shadow: var(--sh-side); padding-left: var(--sp-4); padding-right: var(--sp-4); }
@@ -3976,7 +3976,7 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 :root[data-design="theme1"] .week .wc.now .wb i { box-shadow: var(--sh-bar-tint-now); }
 
 /* graph fill: a mountain that is strongest by the line and fades out; the line itself is almost invisible */
-:is(.main-home-card, .calmcard) .sk-line { vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; stroke: var(--gink); fill: none; opacity: .22; stroke-width: 1.5; filter: none; }
+:is(.main-home-card, .calmcard) .sk-line { vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; stroke: var(--gink); fill: none; opacity: .9; stroke-width: 2.5; filter: none; }
 
 :root[data-design="theme1"] .t1line .t1l { opacity: .22; stroke-width: 1.5; filter: none; }
 
@@ -4403,7 +4403,7 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 
 .inv-card .bm-mini.share { background: var(--gchip); color: var(--gink); }
 
-.inv-card .sc-face { min-height: var(--box-237); }
+.inv-card .sc-face { min-height: calc(var(--box-237) + var(--box-30)); }
 
    /* the same height as Home's card (its content, at the default text size, is 237px) */
 
@@ -4490,8 +4490,8 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 .nwcard.plat-hero .dpnl-l em, .nwcard.plat-hero .opnl-l em { font-style: normal; font-weight: 600; color: var(--ink2); margin-right: var(--sp-2); }
 
 .platmain .pc-sec:first-child { margin-top: var(--sp-0); padding-top: var(--sp-0); border-top: 0; }
-/* bell, eye and month (or currency) line up with the burger. Narrow phones: a second row that starts exactly under the burger
-   (bell and eye on the left, month on the right). Wide screens: one row with everything on the same centre line. */
+/* bell, eye and month (or currency) line up with the burger. Very narrow phones (under 360px): a second row that starts exactly under the burger
+   (bell and eye on the left, month on the right). Phones from 360px up: one row with everything on the same centre line. */
 .t1top.two { display: flex; flex-wrap: wrap; row-gap: var(--sp-2); margin-bottom: var(--sp-2); align-items: center; }
 
 .t1top.two .hl, .t1top.two .hhelp, .t1top.two .hbar, .t1top.two .hbar > *, .t1top.two .monthsel { align-items: center; }
@@ -4524,6 +4524,17 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
   .t1top.two .hbar { width: auto; }
   .t1top.two .hbar .monthsel, .t1top.two .hbar .curchip { margin-left: var(--sp-2); }
   .t1top.two .hl { flex: 0 1 auto; }}
+
+/* 360px to 399px (most Android phones): the same single row, with a slightly slimmer month button. Investments already had its own one-row rules. */
+@media (min-width: 360px) and (max-width: 399px) {
+  :not(.invpage) > .t1top.two .hrow { flex: 0 1 auto; margin-left: auto; }
+  :not(.invpage) > .t1top.two .hbar { width: auto; }
+  :not(.invpage) > .t1top.two .hbar .monthsel, :not(.invpage) > .t1top.two .hbar .curchip { margin-left: var(--sp-2); }
+  :not(.invpage) > .t1top.two .hl { flex: 0 1 auto; }
+ }
+@media (min-width: 361px) and (max-width: 399px) {
+  :not(.invpage) > .t1top.two .hbar .mscard { padding-left: var(--sp-4); padding-right: var(--sp-3); }
+  :not(.invpage) > .t1top.two .hbar .mscard h1 { font-size: var(--fz-18); } }
 
 .main-home-card .bm-chip.flat b { color: var(--gsub); }
 

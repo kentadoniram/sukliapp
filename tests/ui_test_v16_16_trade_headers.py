@@ -12,11 +12,11 @@ with sync_playwright() as p:
       commit((d)=>{const mk=(cur,ex,o)=>stamp({id:uid(),name:cur,cur,type:'crypto',open:o,include:true,archived:false,exchange:ex,wallet:'Spot'});
         d.accounts.push(mk('BTC','Bitget',0.0213),mk('USDT','Bitget',1240.5),mk('BNB','Bitget',4.8));
         d.settings.rates=d.settings.rates||{}; Object.assign(d.settings.rates,{BTC:5600000,USDT:58,BNB:2400});});}""")
-    # header: title beside the menu, tools on the row below
+    # header: title, bell, eye and month on one row (v16.171; phones from 360px)
     pg.goto('http://localhost:8123/#/home'); pg.wait_for_timeout(600)
     ok('Home header: small title beside the menu', pg.locator('.t1top .areatitle.on').inner_text().strip() == 'Home')
     ys = pg.evaluate("(()=>{const y=(s)=>document.querySelector(s).getBoundingClientRect().top;return [y('.t1top .burger'),y('.t1top .hbar .eyebtn, .t1top .hbar [data-act=eye]'),y('.t1top .mscard')]})()")
-    ok('bell/eye/month sit on the row below the menu %s' % ys, ys[1] > ys[0] + 20 and abs(ys[1] - ys[2]) < 30)
+    ok('bell/eye/month share the row with the menu %s' % ys, abs(ys[1] - ys[0]) < 12 and abs(ys[2] - ys[0]) < 12)
     ok('Home title is large', float(pg.evaluate("parseFloat(getComputedStyle(document.querySelector('.areatitle.on')).fontSize)")) >= 20)
     ok('no blue dot beside the title', pg.evaluate("getComputedStyle(document.querySelector('.areatitle.on'),'::before').content") in ('none', 'normal'))
     pg.goto('http://localhost:8123/#/invest'); pg.wait_for_timeout(600)

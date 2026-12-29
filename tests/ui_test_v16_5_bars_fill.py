@@ -19,7 +19,7 @@ with sync_playwright() as p:
         cols=pg.evaluate("[...document.querySelectorAll('.week .wc .wb i')].map(e=>e.style.getPropertyValue('--bc'))")
         ok(n+'red/green indicators kept %s'%cols, any(int(x.split()[0][4:])<10 for x in cols if x) and any(int(x.split()[0][4:])>100 for x in cols if x))
         f=pg.evaluate("(()=>({op:[...document.querySelectorAll('.main-home-card .sc-front stop')].map(s=>s.getAttribute('stop-opacity')),line:getComputedStyle(document.querySelector('.main-home-card .sk-line')).opacity}))()")
-        ok(n+'home fill strong at the line, 0 at bottom, line nearly invisible %s'%f, float(f['op'][0])>=.45 and float(f['op'][-1])==0 and float(f['line'])<=.3)
+        ok(n+'home graph is a clear line with a soft fill that fades to 0 (v16.171) %s'%f, float(f['op'][0])<=.3 and float(f['op'][-1])==0 and float(f['line'])>=.8)
         pg.goto('http://localhost:8123/#/analytics'); pg.wait_for_timeout(1200)
         f=pg.evaluate("(()=>({op:[...document.querySelector('svg.t1line').querySelectorAll('stop')].map(s=>s.getAttribute('stop-opacity')),line:getComputedStyle(document.querySelector('svg.t1line .t1l')).opacity}))()")
         ok(n+'analytics fill and line match', float(f['op'][0])>=.45 and float(f['op'][-1])==0 and float(f['line'])<=.3)
