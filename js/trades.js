@@ -1,5 +1,6 @@
 // Buy / sell / convert for crypto, stocks and other investments. Recorded as a movement between your cash account and the holding,
 // marked as a trade (not ordinary spending), with fees saved as a financial loss and gains or losses worked out by average cost.
+import { transferBalances } from './entryview.js';
 import { typeNames } from './accpage.js';
 import { num } from './basics.js';
 import { COIN_COLORS, COIN_FALLBACK } from './palette.js';
@@ -360,7 +361,7 @@ function tradeDetail(t) {
     ${li('Quantity', f.qtyText)}
     ${li('Transaction Value', f.valueText, [f.homeText, f.rateText].filter(Boolean).join(' · '))}
     ${li('Trading Fees', feeVal, f.feePct != null ? `${f.feePct.toFixed(f.feePct < 1 ? 3 : 2)}% of the transaction value` : '')}
-    ${li('Date and Time', f.date)}</ul>${fillsDetail(t, f)}
+    ${li('Date and Time', f.date)}</ul>${fillsDetail(t, f)}${transferBalances(db, t)}
     <div class="btnrow">${button({ label: 'Delete', kind: 'danger-ghost', attr: { 'data-del': true } })}${button({ label: 'Edit', kind: 'ghost', attr: { 'data-edit': true } })}${button({ label: 'Close', kind: 'primary', attr: { 'data-x': true } })}</div>`, { title: 'Trade' });
   s.el.querySelector('[data-edit]').onclick = () => { s.close(); openTrade({ edit: t.id }); };
   { const af = s.el.querySelector('[data-addfill]'), cr = s.el.querySelector('[data-cancelrest]');

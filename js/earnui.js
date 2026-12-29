@@ -1,4 +1,5 @@
 // The Earn schedule window of an Earn account: settings, subscriptions, today's hours and the daily history. Times follow each platform’s own clock.
+import { transferBalances } from './entryview.js';
 import { get, commit, commitQuiet, stamp, fmt, CUR, walletOf } from './core.js';
 import { esc, sheet, toast, ACT } from './ui.js';
 import { button, textField, selectField, card as uiCard } from './components.js';
@@ -129,5 +130,6 @@ export function openEarnDay(t) {
   sheet(`<p class="hint">${esc(a ? a.name : 'Earn')} · ${esc(t.earnDay)} on the platform clock (${tzName(z)}). ${d.done ? 'This day is finished.' : '<b>Still adding up:</b> a new hour is added at the top of every hour until midnight.'}</p>
     <div class="facts three"><div><span>Hours</span><b>${rows.length}</b></div><div><span>Total So Far</span><b class="cg">${num(tot, cur)}</b></div><div><span>Credited To</span><b>${esc(credWallet(db, t))}</b></div></div>
     <p class="hint">The interest was added to <b>${esc(credName(db, t))}</b>.</p>
+    ${transferBalances(db, t)}
     ${rows.length ? `<ul class="calfacts">${rows.map((x) => `<li><span>${esc(e8Label(x[0], z))}</span><b>${num(x[1], cur)}</b></li>`).join('')}</ul>` : '<p class="muted">The hours are no longer kept for this day.</p>'}`, { title: 'Interest Earned', wide: true });
 }

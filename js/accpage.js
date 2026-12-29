@@ -1,5 +1,6 @@
 import { accountStats, netWorthStats } from './statviews.js';
 // Accounts page (grouped and sorted), account detail with history, net worth, interest and credit-card details.
+import { transferBalances } from './entryview.js';
 import { cbPendingCard } from './cashbackui.js';
 import { catIcon } from './caticons.js';
 import { numNaN as num, sum } from './basics.js';
@@ -675,6 +676,7 @@ export function openInterestDetail(t) {
   const pct = t.taxPct != null ? t.taxPct : 0, gross = t.gross != null ? t.gross : t.amount;
   const s = sheet(`<div class="facts three"><div><span>Interest</span><b>${money(gross, a.cur)}</b></div><div><span>Tax ${pct}%</span><b class="cr">${money(t.tax || 0, a.cur)}</b></div><div><span>Credited</span><b class="cg">${money(t.amount, a.cur)}</b></div></div>
     <p class="hint">Credited to <b>${esc(a.name)} (${esc(walletOf(a))})</b> · ${esc(String(t.date).slice(0, 10))}. Current tax rate for this account: <b>${interestTaxPct(a)}%</b>. Changing it recalculates every interest entry this account has earned.</p>
+    ${transferBalances(db, t)}
     <label class="amtwrap sm"><input id="it-pct" inputmode="decimal" value="${interestTaxPct(a)}" aria-label="Tax percent"><b>% tax on interest</b></label>
     <div class="btnrow">${button({ label: 'Close', kind: 'ghost', attr: { 'data-close2': true } })}${button({ label: 'Apply to all', kind: 'primary', attr: { 'data-go': true } })}</div>`, { title: 'Interest Details' });
   s.el.querySelector('[data-close2]').onclick = () => s.close();

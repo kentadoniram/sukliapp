@@ -41,7 +41,8 @@ with sync_playwright() as p:
             ok('calendar Transfer total is a button', pg.locator('.calsum button[data-act=xfer-month]').count() == 1)
             pg.click('.calsum button[data-act=xfer-month]'); pg.wait_for_timeout(400)
             txt = pg.locator('.sheet').last.inner_text(); ok('it lists the month transfers %s' % txt[:80].replace('\\n', ' '), 'Move one' in txt and 'Move two' in txt)
-            pg.click('.sheet [data-act=xfer-rel] >> nth=0'); pg.wait_for_timeout(300); ok('Related entries shows the transfers between the same accounts', pg.locator('.sheet').last.inner_text().count('Move') >= 2)
+            pg.click('.sheet [data-act=xfer-rel] >> nth=0'); pg.wait_for_timeout(300); rel = pg.evaluate("(()=>{const s=[...document.querySelectorAll('.sheet')].pop();return {pair:(s.querySelector('.hint').textContent.split('·')[0]).split('⇄').map(x=>x.trim()),subs:[...s.querySelectorAll('.row.txrow .rmain > strong + small')].map(e=>e.textContent)}})()")
+            ok('Related entries shows the transfers between the same accounts', len(rel['subs']) >= 2 and all(a in x for x in rel['subs'] for a in rel['pair']))
             pg.keyboard.press('Escape'); pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
             # 8 investment calendar + button
             go_invest(pg, None) if False else pg.goto('http://localhost:8123/#/invest'); pg.wait_for_timeout(700)

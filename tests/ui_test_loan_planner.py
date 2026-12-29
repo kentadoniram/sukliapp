@@ -19,7 +19,9 @@ with sync_playwright() as p:
     pg.click('[data-rec]'); pg.wait_for_timeout(300); ok('asks to confirm fees', 'deducted upfront' in pg.inner_text('.confirm-text'))
     pg.click('[data-yes]'); pg.wait_for_timeout(700)
     pg.goto(U+'#/ledger'); pg.wait_for_timeout(500)
-    lt=pg.inner_text('#view'); ok('loan is one entry: borrowed, fees deducted, received', 'Loan: borrowed' in lt and 'fees' in lt and 'received' in lt and 'Loan fees:' not in lt)
+    lt=pg.inner_text('#view'); lid=pg.evaluate("(async()=>{const c=await import('/js/core.js');return c.get().txs.find(t=>t.loanNet&&!t.deleted).id})()")
+    pg.click(f'.row.txrow[data-id="{lid}"]'); pg.wait_for_selector('.evw'); d=pg.inner_text('.evw'); pg.keyboard.press('Escape'); pg.wait_for_timeout(400)   # v16.173: what the entry did is in the tap view
+    ok('loan is one entry: borrowed, fees deducted, received', 'Loan: borrowed' in d and 'fees' in d and 'received' in d and 'Loan fees:' not in lt)
     pg.goto(U+'#/accounts'); pg.wait_for_timeout(500)
     pg.select_option('[data-aview=group]','class'); pg.wait_for_timeout(300)
     pg.click('[data-act=accside][data-v=liabs]'); pg.wait_for_timeout(300); tx=pg.inner_text('#view'); ok('assets/debts grouping with the new loan', 'Liabilities' in tx and 'Home loan' in tx)

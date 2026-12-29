@@ -21,9 +21,11 @@ with sync_playwright() as p:
     pg.goto('http://localhost:8123/#/ledger'); pg.wait_for_timeout(500)
     while pg.locator('[data-act=month][data-d="1"]:not([disabled])').count(): pg.click('[data-act=month][data-d="1"]'); pg.wait_for_timeout(200)
     pg.wait_for_timeout(500); t=pg.inner_text('#view')
-    ok('one trade row, fee inside it', 'Buy 10 ZZZ' in t and 'recorded as an expense' in t and 'Trading fee:' not in t)
+    # v16.173: the list is name, detail and amount; what the entry did is read in the view that opens on tap
+    pg.locator('.row.txrow').filter(has_text='Buy 10 ZZZ').first.click(); pg.wait_for_selector('.tradefacts'); d=pg.inner_text('.sheet'); pg.keyboard.press('Escape'); pg.wait_for_timeout(500)
+    ok('one trade row, fee inside it', 'Buy 10 ZZZ' in t and 'Trading Fees' in d and '100 ZZZ' in d and 'Trading fee:' not in t)
     ok('no "Financial loss" label in Entries', 'Financial loss' not in t)
-    ok('purpose line on rows', 'Expense recorded' in t or 'Income recorded' in t or 'not counted as spending' in t)
+    ok('tap view shows the balances', 'Balances' in d and '→' in d)
     # fee reaches the balances: cash account paid 30,000 + 100
     tx=pg.evaluate("(async()=>{const m=await import('/js/core.js');const d=m.get();const t=d.txs.find(x=>x.trade && /ZZZ/.test(x.name));return {fee:t.fee,by:t.feeBy,amount:t.amount}})()"); print(tx)
     ok('fee stored on the trade', tx['fee']==100 and tx['by'] in ('from','to'))

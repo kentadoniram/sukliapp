@@ -4,6 +4,7 @@ import { esc, ACT, sheet, toast, confirmDialog } from './ui.js';
 import { splitOf, openSplit, deleteWithMates } from './splitbill.js';
 import { openMixed } from './mixeddeposit.js';
 import { mixOf } from './mixgroups.js';
+import { effectLine } from './screens.js';
 import { button, card as uiCard } from './components.js';
 import { cbBox } from './cashbackui.js';
 import { parseTags, joinTags, tagCounts } from './tags.js';
@@ -65,9 +66,10 @@ function payBox(db, t) {
 }
 // a transfer: what each account held just before and just after it
 export function transferBalances(db, t) {
-  if (t.kind !== 'transfer') return '';
-  const A = new Map(db.accounts.map((a) => [a.id, a])), side = (label, id) => { const a = A.get(id); if (!a) return ''; const b = balanceAround(db, id, t); return `<li><span>${label} · ${esc(a.name)}</span><b>${esc(fmt(b.before, a.cur))} → ${esc(fmt(b.after, a.cur))}</b></li>`; };
-  return `<h4>Balances</h4><ul class="calfacts">${side('From', t.acct)}${side('To', t.toAcct)}</ul><p class="hint">Before and after this transfer. They update by themselves when an earlier entry changes.</p>`;
+  const tr = t.kind === 'transfer';
+  const A = new Map(db.accounts.map((a) => [a.id, a])), side = (label, id) => { const a = A.get(id); if (!a) return ''; const b = balanceAround(db, id, t), up = b.after > b.before + 0.00001, dn = b.after < b.before - 0.00001; return `<li><span>${label}${esc(a.name)}</span><b class="${up ? 'up' : dn ? 'dn' : ''}"><i aria-hidden="true">${up ? '▲' : dn ? '▼' : '•'}</i> <span class="sr">${up ? 'Up' : dn ? 'Down' : 'No change'}: </span>${esc(fmt(b.before, a.cur))} → ${esc(fmt(b.after, a.cur))}</b></li>`; };
+  const list = tr ? side('From · ', t.acct) + side('To · ', t.toAcct) : side('', t.acct);
+  return list ? `<h4>Balances</h4><ul class="calfacts">${list}</ul><p class="hint">Before and after this ${tr ? 'transfer' : 'entry'}. They update by themselves when an earlier entry changes.</p>` : '';
 }
 // the items of a saved entry, closed until opened: name, price of one, quantity, the shop price and its currency, and the amount in the currency it was paid in
 export function savedItemDetails(t, db = get()) {
@@ -91,6 +93,7 @@ export function openEntryView(id) {
   const g = splitOf(db, id), hp = homePer(db, t), f = entryFacts(db, t), mineAmt = g ? Math.max(0, Math.round((g.total - g.people.reduce((q, x) => q + x.amt, 0)) * 100) / 100) : 0, big = `${t.kind === 'income' ? '+' : t.kind === 'expense' ? '−' : ''}${fmt(t.amount, t.cur)}`;
   const s = sheet(`<div class="evw"><div class="evtop"><h3>${esc(t.name || 'Untitled')}</h3><b class="ramt ${t.kind}">${esc(big)}</b></div>
     <ul class="calfacts">${f.rows.map(([k, v]) => `<li><span>${esc(k)}</span><b>${esc(v)}</b></li>`).join('')}</ul>
+    <p class="hint">${effectLine(t, null)}</p>
     <div id="evbal">${transferBalances(db, t)}</div>
     ${f.reimb ? `${uiCard({ kind: 'reimbview', tag: 'div', body: `<h4>Reimbursable <em class="pill reimbpill ${f.reimb.paid ? 'paid' : ''}">${f.reimb.paid ? 'Reimbursed' : 'Waiting'}</em></h4><ul class="calfacts">${f.reimb.rows.map(([k, v]) => `<li><span>${esc(k)}</span><b>${esc(v)}</b></li>`).join('')}</ul><p class="hint">Mark it as paid back from Reimbursement in the menu.</p>` })}` : ''}
     ${cbBox(db, t)}

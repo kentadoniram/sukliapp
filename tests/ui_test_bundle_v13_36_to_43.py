@@ -268,9 +268,13 @@ def part8(p,b,ctx,pg,errs):
     ok('the next hour adds to the same entry (no new row)', n1[0] is not None and n1[0]>=n0[0] and n1[1]<=n0[1]+1)
     # entry list note and breakdown
     pg.evaluate("location.hash='#/ledger'"); pg.wait_for_timeout(900); t=pg.inner_text('body')
-    ok('Entries shows Interest Earned with the still-adding-up note', 'Interest Earned' in t and 'adding up' in t)
+    ok('Entries shows Interest Earned', 'Interest Earned' in t)
     pg.evaluate("(async()=>{const c=await import('/js/core.js'),m=await import('/js/accpage.js');m.openInterestDetail(c.get().txs.find(x=>x.earnDay))})()"); pg.wait_for_timeout(500)
     t=pg.inner_text('.sheet'); ok('tapping shows the hourly list %s'%t[:70].replace('\n',' '), 'Interest Earned' in t and 'platform clock' in t and t.count('0.')>=2)
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(500)
+    # v16.173: the still-adding-up note moved from the list to the tap view of the entry that is still open
+    pg.evaluate("(async()=>{const c=await import('/js/core.js'),m=await import('/js/accpage.js');m.openInterestDetail(c.get().txs.find(x=>x.earnDay&&x.earnOpen&&!x.deleted))})()"); pg.wait_for_timeout(900)
+    ok('tapping the open day says it is still adding up', 'adding up' in pg.locator('.sheet').last.inner_text())
     pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
     # account types per exchange
     r=pg.evaluate("(async()=>{const t=await import('/js/tokens.js'),c=await import('/js/core.js');t.addAccountType('Ex','Copy Trading');return t.accountTypesOf(c.get(),'Ex').includes('Copy Trading')})()"); ok('account type added for one exchange', r is True)

@@ -1099,6 +1099,9 @@ html.kb .scrim { inset: auto; left: 0; right: 0; top: var(--vvt, 0px); height: v
 
 .calfacts { list-style: none; margin: 0; padding: 0; }
 .calfacts li { padding: var(--sp-3) 0; border-bottom: var(--bw) solid var(--rule); }
+.calfacts b.up { color: var(--in); }
+.calfacts b.dn { color: var(--bad); }
+.calfacts b i { font-style: normal; font-size: var(--fz-11); }
 
  .calfacts li span { color: var(--ink2); }
 
@@ -4990,6 +4993,9 @@ table.stats { width: 100%; border-collapse: collapse; font-size: var(--fz-13); }
 .row:is(.txrow, .acct:not(.hold)) > .ramt { grid-area: 2 / 3; }
 .row.acct:not(.hold) > .ramt { text-align: right; }
 .row:is(.txrow, .acct:not(.hold)) .rmain > strong + small, .row:is(.txrow, .acct:not(.hold)) > .ramt { align-self: baseline; }
+/* a list shows each entry as name, one detail line and amount; what it did to the balances is in the view that opens on tap */
+.row .rmain > :is(.eff, .bal) { display: none; }
+.rows > .row.txrow { padding-block: var(--sp-4); }
 .row.txrow.selrow { grid-template-columns: var(--box-26) var(--box-36) minmax(0, 1fr) auto; }
 .row.txrow.selrow > .selbox { grid-area: 1 / 1 / span 2; }
 .row.txrow.selrow > .badge { grid-area: 1 / 2 / span 2; }
