@@ -2106,11 +2106,12 @@ body.simple .frow3 > .btn { flex-basis: 100%; }
 body.simple #btns { flex-wrap: nowrap; }
 body.simple #btns .btn { padding-inline: var(--sp-5); white-space: nowrap; }
 /* Simple mode is minimalist: one number, a plain list, and only what is needed to write an entry down */
-.calmcard { display: grid; gap: var(--sp-1); padding: var(--sp-5); margin-bottom: var(--sp-5); border-radius: var(--box-24); background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 16%, var(--sheet)), var(--sheet) 55%, color-mix(in srgb, var(--xfer) 14%, var(--sheet))); border: var(--bw-2) solid color-mix(in srgb, var(--accent) 22%, transparent); box-shadow: 0 var(--sp-3) var(--sp-6) color-mix(in srgb, var(--accent) 12%, transparent); }
-.calmtop { display: flex; align-items: center; gap: var(--sp-3); color: var(--ink2); }
-.calmtop > button { margin-left: auto; }
-.calmcard > .calmamt { font-size: var(--fz-40); line-height: 1.15; overflow-wrap: anywhere; }
-.calmcard > small { color: var(--ink2); }
+.calmcard { --gink: var(--accent); --g1: var(--sheet); display: grid; gap: var(--sp-1); padding: var(--sp-5); margin-bottom: var(--sp-5); border-radius: var(--box-24); background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 16%, var(--sheet)), var(--sheet) 55%, color-mix(in srgb, var(--xfer) 14%, var(--sheet))); border: var(--bw-2) solid color-mix(in srgb, var(--accent) 22%, transparent); box-shadow: 0 var(--sp-3) var(--sp-6) color-mix(in srgb, var(--accent) 12%, transparent); }
+.calmtop { display: grid; grid-template-columns: var(--box-36) minmax(0, 1fr) var(--box-36); align-items: center; text-align: center; color: var(--ink2); }
+.calmtop > span { grid-column: 2; }
+.calmtop > button { grid-column: 3; justify-self: end; }
+.calmcard > .calmamt { text-align: center; font-size: var(--fz-30); line-height: 1.15; overflow-wrap: anywhere; }
+.calmcard > small { text-align: center; color: var(--ink2); }
 .calmprog { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--sp-5); row-gap: var(--sp-2); margin-top: var(--sp-4); font-size: var(--fz-14); }
 .calmprog span + span { justify-self: end; color: var(--ink2); }
 .calmprog progress { grid-column: 1 / -1; width: 100%; height: var(--sp-3); appearance: none; border: 0; border-radius: var(--r-pill); overflow: hidden; background: color-mix(in srgb, var(--accent) 16%, transparent); }
@@ -2126,13 +2127,11 @@ body.simple #btns .btn { padding-inline: var(--sp-5); white-space: nowrap; }
 .calmall { padding: var(--sp-2) var(--sp-5); border-radius: var(--r-pill); background: var(--ink); color: var(--paper); text-decoration: none; font-size: var(--fz-14); }
 .rows.calmrows > .row.txrow { background: var(--sheet); border: var(--bw-2) solid var(--rule); border-radius: var(--r-l); padding: var(--sp-4) var(--sp-5); margin-bottom: var(--sp-3); }
 .calmweek .calmhead h3 { font-size: var(--fz-14); }
-.calmweek svg { width: 100%; height: var(--box-84); display: block; overflow: visible; fill: none; }
-.calmweek .line, .calmweek .pick { stroke: var(--accent); stroke-width: var(--bw-3); stroke-linecap: round; vector-effect: non-scaling-stroke; }
-.calmweek .pick { stroke: var(--ink); stroke-width: var(--sp-4); }
-.calmweek .fill { fill: color-mix(in srgb, var(--accent) 14%, transparent); }
-.calmdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--sp-2); margin-top: var(--sp-3); }
-.calmdays button { min-height: var(--box-36); border: 0; border-radius: var(--r-pill); background: color-mix(in srgb, var(--sheet) 70%, transparent); color: var(--ink); }
-.calmdays button.on { background: var(--ink); color: var(--paper); }
+.calmcard .calmweek .sc-spark { height: var(--box-84); margin: 0 calc(100% / 14) var(--sp-4); }
+.calmcard .calmweek .sk-line { opacity: .9; stroke-width: 2.5; }
+.calmdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--sp-2); }
+.calmdays button { display: grid; justify-items: center; min-width: 0; padding: var(--sp-2) 0; border: 0; border-radius: var(--r-pill); background: color-mix(in srgb, var(--sheet) 70%, transparent); color: var(--ink2); font-size: var(--fz-12); }
+.calmdays button.on { background: var(--ink); color: var(--paper); font-weight: 700; }
 .calmcats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); }
 .calmcat { display: grid; gap: var(--sp-2); min-width: 0; padding: var(--sp-5); border-radius: var(--r-l); background: var(--sheet); border: var(--bw-2) solid var(--rule); }
 .calmcat > span { display: grid; justify-items: start; gap: var(--sp-3); min-width: 0; overflow-wrap: anywhere; }
@@ -3709,9 +3708,9 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 
 .main-home-card .sc-face .sc-swap, .main-home-card .sc-face .sc-swap * { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 
-.main-home-card .sc-spark svg { display: block; width: 100%; height: 100%; overflow: visible; }
+:is(.main-home-card, .calmcard) .sc-spark svg { display: block; width: 100%; height: 100%; overflow: visible; }
 
-.main-home-card .sk-area { stroke: none; }
+:is(.main-home-card, .calmcard) .sk-area { stroke: none; }
 
 .main-home-card .sk-base { stroke: var(--gline); stroke-width: 1.5; stroke-dasharray: 3 5; vector-effect: non-scaling-stroke; }
 
@@ -3828,17 +3827,17 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 
 @media (max-width: 360px) { .t1seg.wide .t1s-slot { font-size: var(--fz-12); }}
 
-.main-home-card .sc-spark:focus-visible { outline: var(--bw-2) solid var(--gink); outline-offset: var(--ring-off); border-radius: var(--r-s); }
+:is(.main-home-card, .calmcard) .sc-spark:focus-visible { outline: var(--bw-2) solid var(--gink); outline-offset: var(--ring-off); border-radius: var(--r-s); }
 
-.main-home-card .sk-dot { box-shadow: var(--sh-soft); border: var(--bw-dot) solid var(--dot-ring); background: var(--gink); border-radius: 50%; margin: calc(-1 * var(--sp-2)) 0 0 calc(-1 * var(--sp-2)); height: var(--box-13); width: var(--box-13); position: absolute; transition: width var(--t-fast), height var(--t-fast), margin var(--t-fast); pointer-events: none; z-index: var(--z-over); }
+:is(.main-home-card, .calmcard) .sk-dot { box-shadow: var(--sh-soft); border: var(--bw-dot) solid var(--dot-ring); background: var(--gink); border-radius: 50%; margin: calc(-1 * var(--sp-2)) 0 0 calc(-1 * var(--sp-2)); height: var(--box-13); width: var(--box-13); position: absolute; transition: width var(--t-fast), height var(--t-fast), margin var(--t-fast); pointer-events: none; z-index: var(--z-over); }
 
-.main-home-card .sk-dot.held { width: var(--box-17); height: var(--box-17); margin: calc(-1 * var(--sp-3)) 0 0 calc(-1 * var(--sp-3)); }
+:is(.main-home-card, .calmcard) .sk-dot.held { width: var(--box-17); height: var(--box-17); margin: calc(-1 * var(--sp-3)) 0 0 calc(-1 * var(--sp-3)); }
 
-.main-home-card .sk-tip::after { content: ""; position: absolute; left: var(--cx, 50%); bottom: calc(var(--sp-1) * -1); width: var(--box-8); height: var(--box-8); margin-left: calc(-1 * var(--sp-1)); background: inherit; transform: rotate(45deg); border-radius: 0 0 var(--r-xxs) 0; }
+:is(.main-home-card, .calmcard) .sk-tip::after { content: ""; position: absolute; left: var(--cx, 50%); bottom: calc(var(--sp-1) * -1); width: var(--box-8); height: var(--box-8); margin-left: calc(-1 * var(--sp-1)); background: inherit; transform: rotate(45deg); border-radius: 0 0 var(--r-xxs) 0; }
 
-.main-home-card .sk-tip.below::after { bottom: auto; top: calc(var(--sp-1) * -1); border-radius: var(--r-xxs) 0 0 0; }
+:is(.main-home-card, .calmcard) .sk-tip.below::after { bottom: auto; top: calc(var(--sp-1) * -1); border-radius: var(--r-xxs) 0 0 0; }
 
-.main-home-card .sk-tip[hidden] { display: none; }
+:is(.main-home-card, .calmcard) .sk-tip[hidden] { display: none; }
 /* v16: tags in a row's sub line may not run past the (now padded) day card */
 .rtags { font-weight: 400; color: var(--xfer); display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
 
@@ -3923,7 +3922,7 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 
 @media (prefers-reduced-motion: reduce) { :root[data-design="theme1"] .iconbtn.ringing svg, :root[data-design="theme1"] .iconbtn.ringing .bdot { animation: none; }}
 /* graph tag: the card gradient flips light/dark, so the tag takes the card's own two colours (readable in both) */
-.main-home-card .sk-tip { position: absolute; z-index: var(--z-3); pointer-events: none; white-space: nowrap; padding: var(--sp-1) var(--sp-4); border-radius: var(--r-ctl); font-size: var(--fz-12); font-weight: 650; line-height: 1.3; backface-visibility: hidden; -webkit-backface-visibility: hidden; background: var(--gink); color: var(--g1); box-shadow: var(--sh-soft); }
+:is(.main-home-card, .calmcard) .sk-tip { position: absolute; z-index: var(--z-3); pointer-events: none; white-space: nowrap; padding: var(--sp-1) var(--sp-4); border-radius: var(--r-ctl); font-size: var(--fz-12); font-weight: 650; line-height: 1.3; backface-visibility: hidden; -webkit-backface-visibility: hidden; background: var(--gink); color: var(--g1); box-shadow: var(--sh-soft); }
 
 /* main card: figure and comparison on one line; shorter card */
 .main-home-card .sc-vl { display: flex; align-items: center; flex-wrap: wrap; gap: 0 var(--sp-2); min-width: 0; }
@@ -3936,7 +3935,7 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 .strip.sumcard .sc-rows .sc-row { display: grid; align-content: start; padding: 0 0 0 var(--sp-6); border: 0; min-width: 0; border-left: 0; padding-left: 0; gap: var(--sp-0); }
 .main-home-card .sc-face { position: relative; grid-area: 1 / 1; display: grid; border-radius: var(--r-2xl); overflow: hidden; color: var(--gink); backface-visibility: hidden; -webkit-backface-visibility: hidden; background: linear-gradient(135deg, var(--g1) 0%, var(--g2) 55%, var(--g3) 100%); box-shadow: var(--sh-glow); align-content: space-between; contain: paint; min-height: var(--box-214); gap: var(--sp-2); padding: var(--sp-7) var(--sp-7) var(--sp-5); }
 /* ---- v16: the card graph can be touched ---- */
-.main-home-card .sc-spark { touch-action: pan-y; cursor: crosshair; outline: none; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; margin: 0 calc(-1 * var(--sp-1)); position: relative; height: var(--box-54); }
+:is(.main-home-card, .calmcard) .sc-spark { touch-action: pan-y; cursor: crosshair; outline: none; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; margin: 0 calc(-1 * var(--sp-1)); position: relative; height: var(--box-54); }
 
 /* burger menu: narrower, with the Home card's gradient */
 :root[data-design="theme1"] .drawer { width: min(68vw, var(--box-264)); background: linear-gradient(165deg, var(--g2) 0%, var(--g1) 34%, var(--paper) 78%); border-radius: 0 var(--r-2xl) var(--r-2xl) 0; box-shadow: var(--sh-side); padding-left: var(--sp-4); padding-right: var(--sp-4); }
@@ -3977,7 +3976,7 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 :root[data-design="theme1"] .week .wc.now .wb i { box-shadow: var(--sh-bar-tint-now); }
 
 /* graph fill: a mountain that is strongest by the line and fades out; the line itself is almost invisible */
-.main-home-card .sk-line { vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; stroke: var(--gink); fill: none; opacity: .22; stroke-width: 1.5; filter: none; }
+:is(.main-home-card, .calmcard) .sk-line { vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; stroke: var(--gink); fill: none; opacity: .22; stroke-width: 1.5; filter: none; }
 
 :root[data-design="theme1"] .t1line .t1l { opacity: .22; stroke-width: 1.5; filter: none; }
 
@@ -4506,7 +4505,6 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 
 .t1top.two .hbar .bellbtn, .t1top.two .hbar .iconbtn { margin: 0; }
 
-.t1top.two .mscard .ml-s { display: none; }
 
 /* Investments: the title, eye, Update price and currency stay on one row at every width; on a phone Update price shrinks to its icon */
 .invpage > .t1top.two .hrow { flex: 0 1 auto; margin-left: auto; }
@@ -4590,9 +4588,7 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 .pill.tagpill { font-weight: 600; background: color-mix(in srgb, var(--xfer) 14%, var(--sheet)); color: var(--xfer); border: var(--bw) solid color-mix(in srgb, var(--xfer) 28%, var(--sheet)); margin-left: var(--sp-2); }
 
 /* on phones about 400-440px wide (iPhone 16 Pro is 402) the long month name pushed the bell, eye and month onto a second row; the short month ("Oct 2026") keeps everything on one row with the burger */
-@media (min-width: 400px) and (max-width: 439px) {
-  .t1top.two .mscard .ml-l { display: none; }
-  .t1top.two .mscard .ml-s { display: inline; }}
+@media (min-width: 400px) and (max-width: 439px) {}
 
 /* Investments > Accounts: one gradient card per category; platforms are plain rows that open the platform's tab */
 .invacc { display: grid; gap: var(--sp-3); }
@@ -4723,7 +4719,6 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 }
 
 /* one month label at a time: the long form, and the short form only where a top bar is narrow */
-.mscard .ml-s { display: none; }
 /* Home and the account filter share one row of the Investments calendar */
 .invcal > .invact .invacctpick { flex: 1 1 0; min-width: 0; margin: 0; }
 .invcal > .invact .acctsel { min-width: 0; max-width: 100%; padding-inline: var(--sp-5) var(--sp-4); gap: var(--sp-2); }
@@ -4742,7 +4737,6 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 .sc-go { margin-left: var(--sp-2); font-style: normal; color: var(--gsub); }
 .pnlbig { display: block; font-size: var(--fz-30); font-weight: 750; margin-bottom: var(--sp-4); }
 /* the month selector shares the calendar's top row: short label on narrow phones */
-@media (max-width: 520px) { .invcal > .invact .mscard .ml-l { display: none; } .invcal > .invact .mscard .ml-s { display: inline; } }
 .earnsum { margin: 0 0 var(--sp-3); }
 
 /* Platform > Performance card: the next section draws the line between them, so the Performance section has none of its own (one divider, not two) */
@@ -4977,6 +4971,7 @@ table.stats { width: 100%; border-collapse: collapse; font-size: var(--fz-13); }
 .row:is(.txrow, .acct:not(.hold)) .rmain > strong + small { grid-area: 2 / 2; }
 .row:is(.txrow, .acct:not(.hold)) > .ramt { grid-area: 2 / 3; }
 .row.acct:not(.hold) > .ramt { text-align: right; }
+.row:is(.txrow, .acct:not(.hold)) .rmain > strong + small, .row:is(.txrow, .acct:not(.hold)) > .ramt { align-self: baseline; }
 .row.txrow.selrow { grid-template-columns: var(--box-26) var(--box-36) minmax(0, 1fr) auto; }
 .row.txrow.selrow > .selbox { grid-area: 1 / 1 / span 2; }
 .row.txrow.selrow > .badge { grid-area: 1 / 2 / span 2; }

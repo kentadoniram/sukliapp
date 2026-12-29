@@ -125,13 +125,13 @@ try { document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && MS
 export function monthSelect() {
   syncMonth();
   const label = esc(monthLabel(ui.month));
-  return `<div class="monthsel">${button({ html: `<h1><span class="ml-l">${label}</span><span class="ml-s" aria-hidden="true">${label.replace(/^([A-Za-z]{3})[a-z]*/, '$1')}</span></h1>${ic('down', 'chev')}`, kind: 'plain', cls: 'mscard', act: 'msel', aria: 'Choose month', attr: { 'aria-expanded': String(MS.open), 'aria-controls': 'mspanel' } })}<div class="mspanel" id="mspanel" role="group" aria-label="Choose month" ${MS.open ? '' : 'hidden'}>${MS.open ? monthPanel() : ''}</div></div>`;
+  return `<div class="monthsel">${button({ html: `<h1>${label.replace(/^([A-Za-z]{3})[a-z]*/, '$1')}</h1>${ic('down', 'chev')}`, kind: 'plain', cls: 'mscard', act: 'msel', aria: 'Choose month', attr: { 'aria-expanded': String(MS.open), 'aria-controls': 'mspanel' } })}<div class="mspanel" id="mspanel" role="group" aria-label="Choose month" ${MS.open ? '' : 'hidden'}>${MS.open ? monthPanel() : ''}</div></div>`;
 }
 export function monthNav(title, o = {}) {
   syncMonth();
   const isNow = ui.month === thisMonth(), label = esc(title || monthLabel(ui.month));
   if (look().design !== 'legacy') return `<header class="top t1top two"><div class="hl">${burger()}${o.label ? areaTitle('home') : ''}</div><div class="hact hhelp">${helpBtn()}</div>
-    <div class="hrow"><div class="hact hbar">${o.bell && get() ? bellBtn(get()) : ''}${o.eye === false ? '' : eyeBtn()}<div class="monthsel">${button({ html: `<h1>${title ? label : `<span class="ml-l">${label}</span><span class="ml-s" aria-hidden="true">${label.replace(/^([A-Za-z]{3})[a-z]*/, '$1')}</span>`}</h1>${ic('down', 'chev')}`, kind: 'plain', cls: 'mscard', act: 'msel', aria: 'Choose month', attr: { 'aria-expanded': String(MS.open), 'aria-controls': 'mspanel' } })}</div></div></div></header>
+    <div class="hrow"><div class="hact hbar">${o.bell && get() ? bellBtn(get()) : ''}${o.eye === false ? '' : eyeBtn()}<div class="monthsel">${button({ html: `<h1>${title ? label : label.replace(/^([A-Za-z]{3})[a-z]*/, '$1')}</h1>${ic('down', 'chev')}`, kind: 'plain', cls: 'mscard', act: 'msel', aria: 'Choose month', attr: { 'aria-expanded': String(MS.open), 'aria-controls': 'mspanel' } })}</div></div></div></header>
     <div class="mspanel" id="mspanel" role="group" aria-label="Choose month" ${MS.open ? '' : 'hidden'}>${MS.open ? monthPanel() : ''}</div>`;
   return `<header class="top"><div class="hl">${burger()}<div class="monthbox">${button({ html: `${ic('left')}`, kind: 'plain', cls: 'iconbtn', act: 'month', aria: 'Previous month', attr: { 'data-d': '-1' } })}
     <h1>${label}</h1>
@@ -166,7 +166,7 @@ export function strip(st) {
 // Theme 1 Home card: net income large on top; below it, Income (arrow down = money in) and Expense (arrow up = money out) side by side in one row, each with its amount underneath in the heading (H2) size.
 // smooth line for the Home card: a spline through the points, a soft shadow, and a round marker on the last point. The line is stretched to the card; the marker is a separate round element so it never gets squashed.
 let SKN = 0;
-function spark(vals, label, tips) {
+function spark(vals, label, tips, at) {
   const gid = `skg${++SKN}`;
   const W = 300, H = 64, pad = 8;
   if (!vals || vals.length < 2) return `<div class="sc-spark empty" role="img" aria-label="${esc(label)}: not enough days yet"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="${H / 2}" x2="${W}" y2="${H / 2}" class="sk-base"/></svg></div>`;
@@ -177,10 +177,10 @@ function spark(vals, label, tips) {
     const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2, c = (v) => Math.max(pad / 2, Math.min(H - pad / 2, v));
     d += `C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)},${c(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)},${c(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
   }
-  const end = pts[pts.length - 1], area = `${d}L${end[0].toFixed(1)},${H}L0,${H}Z`;
+  const end = pts[pts.length - 1], rest = at ?? pts.length - 1, mark = pts[rest], area = `${d}L${end[0].toFixed(1)},${H}L0,${H}Z`;
   // every point can be picked: its place on the line (in %) and the text for its tooltip
   const sel = JSON.stringify(pts.map((q, i) => [+(q[0] / W * 100).toFixed(2), +(q[1] / H * 100).toFixed(2), (tips && tips[i]) || '']));
-  return `<div class="sc-spark" tabindex="0" role="slider" aria-label="${esc(label)}, drag to see each point" aria-valuemin="0" aria-valuemax="${pts.length - 1}" aria-valuenow="${pts.length - 1}" aria-valuetext="${esc((tips && tips[pts.length - 1]) || '')}" data-pts='${esc(sel)}'><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="stop-gink" stop-opacity=".5"/><stop offset=".45" class="stop-gink" stop-opacity=".2"/><stop offset="1" class="stop-gink" stop-opacity="0"/></linearGradient></defs><path d="${area}" class="sk-area" fill="url(#${gid})"/><path d="${d}" class="sk-line"/></svg><i class="sk-dot"style="left:${(end[0] / W * 100).toFixed(2)}%;top:${(end[1] / H * 100).toFixed(2)}%"></i><span class="sk-tip" role="status" hidden></span></div>`;
+  return `<div class="sc-spark" tabindex="0" role="slider" aria-label="${esc(label)}, drag to see each point" aria-valuemin="0" aria-valuemax="${pts.length - 1}" aria-valuenow="${rest}" aria-valuetext="${esc((tips && tips[rest]) || '')}" data-home="${rest}" data-pts='${esc(sel)}'><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="stop-gink" stop-opacity=".5"/><stop offset=".45" class="stop-gink" stop-opacity=".2"/><stop offset="1" class="stop-gink" stop-opacity="0"/></linearGradient></defs><path d="${area}" class="sk-area" fill="url(#${gid})"/><path d="${d}" class="sk-line"/></svg><i class="sk-dot"style="left:${(mark[0] / W * 100).toFixed(2)}%;top:${(mark[1] / H * 100).toFixed(2)}%"></i><span class="sk-tip" role="status" hidden></span></div>`;
 }
 const FACE = { worth: false };   // Net income is showing every time the app opens; the flip is remembered only until it is closed
 export function mainHomeCard(st, db) {
@@ -209,7 +209,7 @@ export function mainHomeCard(st, db) {
 const SPK = { timer: 0 };
 function spkShow(sp, i) {
   let pts; try { pts = sp._pts || (sp._pts = JSON.parse(sp.dataset.pts)); } catch { return; }
-  const last = pts.length - 1, k = i == null ? last : Math.max(0, Math.min(last, i)), q = pts[k], dot = sp.querySelector('.sk-dot'), tip = sp.querySelector('.sk-tip'); if (!dot || !tip) return;
+  const last = pts.length - 1, k = i == null ? +(sp.dataset.home ?? last) : Math.max(0, Math.min(last, i)), q = pts[k], dot = sp.querySelector('.sk-dot'), tip = sp.querySelector('.sk-tip'); if (!dot || !tip) return;
   dot.style.left = q[0] + '%'; dot.style.top = q[1] + '%'; dot.classList.toggle('held', i != null);
   sp.setAttribute('aria-valuenow', String(k)); sp.setAttribute('aria-valuetext', q[2]);
   if (i == null) { tip.hidden = true; sp.dataset.k = ''; return; }
@@ -358,15 +358,15 @@ const calmAct = (act, icon, label, attr) => button({ html: `${icon}<span>${label
 ACT['calm-new'] = (el) => openEntry({ preset: { kind: el.dataset.k } });
 ACT['calm-go'] = (el) => { location.hash = el.dataset.to; };
 ACT['calm-day'] = (el) => { calmDay = +el.dataset.i; const sec = document.querySelector('.calmweek'); if (sec) sec.outerHTML = calmWeek(get()); };
-// a smooth line through the points: each segment bends through the midpoint between two days
-const smooth = (pts) => pts.slice(1).reduce((d, [x, y], i) => { const [px, py] = pts[i], mx = (px + x) / 2; return `${d} C${mx} ${py} ${mx} ${y} ${x} ${y}`; }, `M${pts[0][0]} ${pts[0][1]}`);
+// the same smooth, shaded line as the Advanced card, for the last 7 days; drag along it, or tap a day under it
 function calmWeek(db) {
-  const { dates, vals } = dailySpend(db, todayStr(), 7), top = Math.max(...vals, 1);
-  const pts = vals.map((v, i) => [50 + i * 100, Math.round(110 - v / top * 100)]), line = smooth(pts);
-  const name = (d, i) => (i === 6 ? 'Today' : i === 5 ? 'Yesterday' : new Date(d + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long' }));
+  const { dates, vals } = dailySpend(db, todayStr(), 7);
+  const at = (d, o) => new Date(d + 'T12:00:00').toLocaleDateString('en-US', o);
+  const name = (d, i) => (i === 6 ? 'Today' : i === 5 ? 'Yesterday' : at(d, { weekday: 'long' }));
+  const said = vals.map((v, i) => `${name(dates[i], i)}: ${priv.on ? 'hidden' : fmt(v, HOME)}`);
   return `<section class="calmweek" aria-label="Spending in the last 7 days"><div class="calmhead"><h3>${name(dates[calmDay], calmDay)}</h3><b>${money(vals[calmDay])}</b></div>
-    <svg viewBox="0 0 700 120" preserveAspectRatio="none" aria-hidden="true"><path class="fill" d="${line} L650 120 L50 120 Z"/><path class="line" d="${line}"/><path class="pick" d="M${pts[calmDay][0]} ${pts[calmDay][1]}h0"/></svg>
-    <div class="calmdays" role="group" aria-label="Choose a day">${dates.map((d, i) => button({ label: String(+d.slice(8)), kind: 'plain', cls: i === calmDay ? 'on' : '', act: 'calm-day', pressed: i === calmDay, aria: `${name(d, i)}: ${priv.on ? 'hidden' : fmt(vals[i], HOME)}`, attr: { 'data-i': i } })).join('')}</div></section>`;
+    ${spark(vals, 'Spending in the last 7 days', said, calmDay)}
+    <div class="calmdays" role="group" aria-label="Choose a day">${dates.map((d, i) => button({ html: `<span>${at(d, { weekday: 'short' })}</span><small>${+d.slice(8)}</small>`, kind: 'plain', cls: i === calmDay ? 'on' : '', act: 'calm-day', pressed: i === calmDay, aria: said[i], attr: { 'data-i': i } })).join('')}</div></section>`;
 }
 function calmTop(db, spent) {
   const by = new Map();
@@ -380,7 +380,7 @@ function calmDays() {
   return `<div class="calmprog"><span>Day ${day} of ${all}</span><span>${left ? `${left} ${left === 1 ? 'day' : 'days'} left` : 'Last day'}</span><progress max="${all}" value="${day}" aria-label="Days of the month passed"></progress></div>`;
 }
 function calmHome(db) {
-  const st = monthStats(db, ui.month), now = ui.month === thisMonth(), accts = accountMap(db), cats = catMap(db), recent = sortedTxs(db).filter((t) => t.date.startsWith(ui.month)).slice(0, 5);
+  const st = monthStats(db, ui.month), now = ui.month === thisMonth(), accts = accountMap(db), cats = catMap(db), recent = sortedTxs(db).filter((t) => t.date.startsWith(ui.month)).slice(0, 2);
   return `${monthNav(undefined, { bell: false, label: '', eye: false })}${reminderBanner(db)}
     <section class="calmcard" aria-label="This month"><div class="calmtop"><span>Spent this month</span>${eyeBtn()}</div><b class="calmamt">${money(st.spent)}</b><small>Income ${money(st.income)}</small>
       ${now ? calmDays() + calmWeek(db) : ''}

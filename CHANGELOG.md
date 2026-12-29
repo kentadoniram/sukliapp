@@ -6,6 +6,8 @@ The README keeps only the latest few entries; this file is the full record. Desi
 
 ## What's new in v16
 
+- **16.170:** Simple Home: day bars replaced by the Advanced card's smooth gradient line (drag it or tap a day); month amount centred and smaller; Latest limited to two entries.
+- **16.169:** month selector shows Oct 2026; the Simple Home line graph is replaced by seven tappable day bars; detail and amount in account and entry rows are aligned on the same baseline.
 - **16.168:** Simple Home card: light gradient, 7-day chart inside, eye button moved into the card, and a month progress bar (Day 22 of 31, 9 days left).
 - **16.167:** redesigned Simple Home (spending card with Expense, Income, Accounts and Search shortcuts, latest entry cards, a 7-day chart you can tap, top spending tiles). The New entry amount is larger. The long list of hidden features was removed from Settings.
 - **16.166:** in account rows the balance moved to the right side of the second line, matching entry rows.
