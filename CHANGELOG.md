@@ -6,6 +6,7 @@ The README keeps only the latest few entries; this file is the full record. Desi
 
 ## What's new in v16
 
+- **16.172:** Statistics now explain themselves: a plain-language Significance Report (which patterns are likely real and what to do), plus PACF, chi-square, ANOVA and Pareto/ABC analysis.
 - **16.171:** the header stays on one row from 360px wide (bell and eye top right); the Home and Investments card graph is taller with a clear line and a lighter fill.
 - **16.170:** Simple Home: day bars replaced by the Advanced card's smooth gradient line (drag it or tap a day); month amount centred and smaller; Latest limited to two entries.
 - **16.169:** month selector shows Oct 2026; the Simple Home line graph is replaced by seven tappable day bars; detail and amount in account and entry rows are aligned on the same baseline.

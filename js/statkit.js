@@ -1,6 +1,6 @@
 // Shared statistics blocks: mode, skewness, kurtosis, CAGR and autocorrelation with plain-language readings.
 // Every screen that shows statistics builds them here (maths in stats.js), so they are worded and limited the same way everywhere.
-import { mean, median, mode, skewness, kurtosis, cagr, autocorr } from './stats.js';
+import { mean, median, mode, skewness, kurtosis, cagr, autocorr, pacf } from './stats.js';
 import { DAY_MS } from './time.js';
 
 export const MIN_SHAPE = 8;   // below this, skewness and kurtosis swing too much to mean anything
@@ -36,10 +36,10 @@ export function autocorrBlock(series, lags, unit) {
   for (const [lag, label] of lags) {
     const r = autocorr(series, lag);
     if (r === null) short.push(`${label} needs ${Math.max(8, 2 * lag)} ${unit}`);
-    else rows.push(`<tr><td>${label}</td><td>${num(r)}</td><td>${acWord(r, band)}</td></tr>`);
+    else rows.push(`<tr><td>${label}</td><td>${num(r)}</td><td>${num(pacf(series, lag))}</td><td>${acWord(r, band)}</td></tr>`);
   }
   if (!rows.length) return `<p class="empty">Not enough history: ${series.length} ${unit} so far (at least 8 are needed, and they must vary).</p>`;
-  return `${stable(['Repeats after', 'r', 'Meaning'], rows)}<p class="hint">r runs from −1 to +1. Within ±${band.toFixed(2)} it cannot be told apart from chance (${series.length} ${unit}).${short.length ? ` Not shown yet: ${short.join(', ')}.` : ''}</p>`;
+  return `${stable(['Repeats after', 'ACF', 'PACF', 'Meaning'], rows)}<p class="hint">ACF is the whole link with that earlier value; PACF is what is left after the steps in between. Both run from −1 to +1. Within ±${band.toFixed(2)} it cannot be told apart from chance (${series.length} ${unit}).${short.length ? ` Not shown yet: ${short.join(', ')}.` : ''}</p>`;
 }
 
 export const yearsBetween = (a, b) => (Date.parse(b) - Date.parse(a)) / (365.25 * DAY_MS);

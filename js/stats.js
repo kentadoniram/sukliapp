@@ -169,3 +169,39 @@ export function autocorr(a, lag) {
   let num = 0; for (let i = 0; i + lag < n; i++) num += (a[i] - m) * (a[i + lag] - m);
   return num / den;
 }
+
+// partial autocorrelation at one lag: the link left after the shorter lags have had their say (Durbin-Levinson). Same data rules as autocorr.
+export function pacf(a, lag) {
+  const r = [1]; for (let k = 1; k <= lag; k++) { const v = autocorr(a, k); if (v === null) return null; r.push(v); }
+  let phi = [];
+  for (let k = 1; k <= lag; k++) {
+    let top = r[k], bottom = 1;
+    phi.forEach((f, j) => { top -= f * r[k - 1 - j]; bottom -= f * r[j + 1]; });
+    const kk = Math.abs(bottom) > 1e-12 ? top / bottom : 0;
+    phi = [...phi.map((f, j) => f - kk * phi[phi.length - 1 - j]), kk];
+  }
+  return phi[lag - 1];
+}
+// one-way ANOVA: do these groups have different averages? p is fP from mlkit.js. etaSq = share of all the variation the grouping explains.
+export function anova(groups, p) {
+  const g = groups.filter((x) => x.length > 1), n = sum(g.map((x) => x.length)), k = g.length;
+  if (k < 2 || n <= k) return null;
+  const grand = sum(g.map(sum)) / n, between = sum(g.map((x) => x.length * (mean(x) - grand) ** 2)), within = sum(g.map((x) => { const m = mean(x); return sum(x.map((v) => (v - m) ** 2)); }));
+  if (!(within > 0)) return null;
+  const F = between / (k - 1) / (within / (n - k));
+  return { F, df1: k - 1, df2: n - k, p: p(F, k - 1, n - k), etaSq: between / (between + within) };
+}
+// chi-square test of independence on a table of counts. p is chiSqP from mlkit.js. minExpected under 5 means the answer cannot be trusted.
+export function chiSquare(table, p) {
+  const rows = table.map(sum), cols = table[0] ? table[0].map((_, j) => sum(table.map((r) => r[j]))) : [], n = sum(rows);
+  if (rows.length < 2 || cols.length < 2 || rows.some((v) => !v) || cols.some((v) => !v)) return null;
+  let chi = 0, minExpected = Infinity; const expected = table.map((r, i) => r.map((v, j) => { const e = (rows[i] * cols[j]) / n; chi += (v - e) ** 2 / e; minExpected = Math.min(minExpected, e); return e; }));
+  const df = (rows.length - 1) * (cols.length - 1);
+  return { chi, df, p: p(chi, df), expected, minExpected, v: Math.sqrt(chi / (n * (Math.min(rows.length, cols.length) - 1))), n };
+}
+// ABC / Pareto: largest first; A = the items that make up the first 80% of the total, B the next 15%, C the rest
+export function abc(list) {
+  const sorted = list.filter((x) => x.v > 0).sort((a, b) => b.v - a.v), total = sum(sorted.map((x) => x.v));
+  let run = 0;
+  return sorted.map((x) => { const before = run / total; run += x.v; return { ...x, share: x.v / total, cum: run / total, cls: before < 0.8 ? 'A' : before < 0.95 ? 'B' : 'C' }; });
+}

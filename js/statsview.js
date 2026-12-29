@@ -13,6 +13,7 @@ import { addDays, DAY_MS } from './time.js';
 import { bgStyle } from './dyn.js';
 import { shapeBlock, modeText, autocorrBlock, flowGrowth } from './statkit.js';
 import { skewness } from './stats.js';
+import { significanceReport, chiSection, anovaSection, paretoSection } from './significance.js';
 
 const R = (n) => `${n < -0.5 ? '−' : ''}${fmt(Math.abs(n), HOME, { round: true })}`;
 const short = (v) => `${v < 0 ? '−' : ''}${compact(Math.abs(v), '')}`;
@@ -232,6 +233,7 @@ ACT['st-kind'] = (el) => { ui.stKind = el.dataset.v; render(); };
 export function statsBody(db, r) {
   const hist = history(db, r.to), ym = (r.to < today() ? r.to : today()).slice(0, 7);
   return `${seg({ options: KINDS, value: kindOf(), act: 'st-kind', aria: 'What to measure', t1: true })}
+    ${coll('st-sig', 'Significance Report', significanceReport(db))}
     ${coll('st-sum', 'Minimum, Maximum and Summary', summary(hist))}
     ${coll('st-mom', 'Month on Month', monthly(hist))}
     ${coll('st-ema', 'Exponential Moving Average', smooth(hist))}
@@ -239,7 +241,10 @@ export function statsBody(db, r) {
     ${coll('st-budget', 'Budget Variance', budgetVariance(db, ym))}
     ${coll('st-freq', 'Frequency Distribution', distribution(db, r))}
     ${coll('st-shape', 'Mode, Skewness and Kurtosis', shape(db, r))}
-    ${coll('st-auto', 'Autocorrelation', repeats(hist))}
+    ${coll('st-auto', 'Autocorrelation and PACF', repeats(hist))}
+    ${coll('st-anova', 'ANOVA: Days of the Week', anovaSection(db))}
+    ${coll('st-chi', 'Chi-Square Test', chiSection(db))}
+    ${coll('st-abc', 'Pareto and ABC Analysis', paretoSection(db, r))}
     ${coll('st-cagr', 'Compound Annual Growth Rate', growth(hist))}
     ${coll('st-season', 'Seasonal Decomposition', season(db, hist))}
     ${coll('st-yoy', 'Year on Year', yearly(db, hist, +r.to.slice(0, 4)))}`;

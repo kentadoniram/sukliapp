@@ -43,6 +43,17 @@ function lgamma(x) { const c = [76.18009172947146, -86.50532032941677, 24.014098
 function betacf(a, b, x) { let qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < 1e-30) d = 1e-30; d = 1 / d; let h = d; for (let m = 1; m <= 200; m++) { const m2 = 2 * m; let aa = m * (b - m) * x / ((qam + m2) * (a + m2)); d = 1 + aa * d; if (Math.abs(d) < 1e-30) d = 1e-30; c = 1 + aa / c; if (Math.abs(c) < 1e-30) c = 1e-30; d = 1 / d; h *= d * c; aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)); d = 1 + aa * d; if (Math.abs(d) < 1e-30) d = 1e-30; c = 1 + aa / c; if (Math.abs(c) < 1e-30) c = 1e-30; d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < 3e-12) break; } return h; }
 const ibeta = (x, a, b) => { if (x <= 0) return 0; if (x >= 1) return 1; const bt = Math.exp(lgamma(a + b) - lgamma(a) - lgamma(b) + a * Math.log(x) + b * Math.log(1 - x)); return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b; };
 export const tTwoSidedP = (t, df) => (df > 0 ? ibeta(df / (df + t * t), df / 2, 0.5) : 1);
+// chance of a chi-square this large or larger (the upper regularised gamma: series for small x, continued fraction otherwise)
+export function chiSqP(x, df) {
+  if (!(x > 0) || !(df > 0)) return 1;
+  const a = df / 2, h = x / 2, lead = Math.exp(a * Math.log(h) - h - lgamma(a));
+  if (h < a + 1) { let term = 1 / a, total = term; for (let n = 1; n < 500; n++) { term *= h / (a + n); total += term; if (term < total * 1e-14) break; } return Math.max(0, 1 - total * lead); }
+  let b = h + 1 - a, c = 1e300, d = 1 / b, f = d;
+  for (let i = 1; i < 500; i++) { const an = -i * (i - a); b += 2; d = an * d + b; if (Math.abs(d) < 1e-300) d = 1e-300; c = b + an / c; if (Math.abs(c) < 1e-300) c = 1e-300; d = 1 / d; const del = d * c; f *= del; if (Math.abs(del - 1) < 1e-14) break; }
+  return f * lead;
+}
+// chance of an F ratio this large or larger
+export const fP = (F, d1, d2) => (F > 0 && d1 > 0 && d2 > 0 ? ibeta(d2 / (d2 + d1 * F), d2 / 2, d1 / 2) : 1);
 
 // Pearson's r = cov(x, y) / (sd(x) sd(y)); t = r sqrt((n-2)/(1-r^2)); 95% interval by the Fisher z transform.
 export function pearson(x, y) {

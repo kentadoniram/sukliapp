@@ -60,13 +60,14 @@ export const STAT_AUDIT = [
     'Balances, net worth and prices with a year of history; income and spending with 24 finished months. Never annualised from less than a year.'],
   ['Autocorrelation (ACF)', FULL, 'stats.js autocorr; statkit.js autocorrBlock',
     'Income and spending by month and day, balance changes and price returns. Needs 8 evenly spaced values and twice the lag.'],
-  ['Partial autocorrelation (PACF)', NONE, '-', 'Not calculated; ARIMA picks its order by AICc instead.'],
-  ['Chi-square test', NONE, '-',
-    'Not implemented.'],
-  ['ANOVA', NONE, '-',
-    'Not implemented.'],
-  ['Pareto (80/20) or ABC analysis', NONE, '-',
-    'Groups are ranked by size, without the cumulative 80% cut.'],
+  ['Partial autocorrelation (PACF)', FULL, 'stats.js pacf; statkit.js autocorrBlock, significance.js',
+    'Durbin-Levinson, shown beside ACF. ARIMA still picks its order by AICc.'],
+  ['Chi-square test', FULL, 'stats.js chiSquare; significance.js',
+    'Cash Flow > Statistics: does the mix of what you buy differ between weekdays and weekends. Small groups are folded together until every expected count is 5 or more.'],
+  ['ANOVA', FULL, 'stats.js anova; significance.js',
+    'Cash Flow > Statistics: do the days of the week differ in average spending (one-way, with eta squared). Needs 8 weeks.'],
+  ['Pareto (80/20) or ABC analysis', FULL, 'stats.js abc; significance.js',
+    'Cash Flow > Statistics: groups or shops ranked with a running share; A to 80%, B to 95%, C the rest.'],
 ];
 
 // One entry per model. m: formulas. p: parameters. c: steps. l: limits.

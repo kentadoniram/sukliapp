@@ -575,7 +575,8 @@ input:focus, select:focus, textarea:focus { outline: var(--bw-2) solid var(--lin
 
 .pierow summary::-webkit-details-marker { display: none; }
 
-.pierow .dot2, .pielegend .dot2, .pvhead .dot2, .brl .dot2 { width: var(--box-14); height: var(--box-14); border-radius: 50%; flex: none; }
+.sttable .dot2, .pierow .dot2, .pielegend .dot2, .pvhead .dot2, .brl .dot2 { width: var(--box-14); height: var(--box-14); border-radius: 50%; flex: none; }
+.sttable .dot2 { display: inline-block; margin-right: var(--sp-2); }
 
 .pierow .pl { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 
@@ -2132,6 +2133,12 @@ body.simple #btns .btn { padding-inline: var(--sp-5); white-space: nowrap; }
 .calmdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--sp-2); }
 .calmdays button { display: grid; justify-items: center; min-width: 0; padding: var(--sp-2) 0; border: 0; border-radius: var(--r-pill); background: color-mix(in srgb, var(--sheet) 70%, transparent); color: var(--ink2); font-size: var(--fz-12); }
 .calmdays button.on { background: var(--ink); color: var(--paper); font-weight: 700; }
+.siglist { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-4); }
+.sig { display: grid; gap: var(--sp-1); padding: var(--sp-4) var(--sp-5); border: var(--bw-2) solid var(--rule); border-radius: var(--r-l); }
+.sig h3, .sig p { margin: 0; }
+.sigstate { justify-self: start; padding: var(--sp-1) var(--sp-4); border-radius: var(--r-pill); background: var(--rule); font-weight: 700; }
+.sig.yes { border-color: var(--accent); }
+.sig.yes .sigstate { background: var(--accent); color: var(--on-color); }
 .calmcats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); }
 .calmcat { display: grid; gap: var(--sp-2); min-width: 0; padding: var(--sp-5); border-radius: var(--r-l); background: var(--sheet); border: var(--bw-2) solid var(--rule); }
 .calmcat > span { display: grid; justify-items: start; gap: var(--sp-3); min-width: 0; overflow-wrap: anywhere; }
