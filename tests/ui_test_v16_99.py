@@ -31,10 +31,10 @@ with sync_playwright() as p:
     # Recent transactions filter tabs
     pg.evaluate("(async()=>{const m=await import('/js/invnav.js');m.INV.plat='Bitget';m.setSec('platform');window.dispatchEvent(new Event('sukli-render'))})()"); pg.wait_for_timeout(900)
     pg.locator('[data-act=plat-tx]').first.click(); pg.wait_for_timeout(700)
-    tabs = pg.locator('.sheet .txfbar .txtab'); ok('five filter tabs with counts', tabs.count() == 5 and pg.locator('.sheet .txfbar .txtab small').count() == 5)
-    ok('tabs sit in one line', pg.evaluate("(()=>{const t=[...document.querySelectorAll('.sheet .txtab')].map(x=>Math.round(x.getBoundingClientRect().top));return new Set(t).size===1})()"))
+    tabs = pg.locator('.sheet .txtab[data-act=inv-txf]'); ok('seven filter tabs with counts', tabs.count() == 7 and pg.locator('.sheet .txtab[data-act=inv-txf] small').count() == 7)
+    ok('tabs sit in one line', pg.evaluate("(()=>{const t=[...document.querySelectorAll('.sheet .txtab[data-act=inv-txf]')].map(x=>Math.round(x.getBoundingClientRect().top));return new Set(t).size===1})()"))
     ok('no box around a tab', pg.evaluate("getComputedStyle(document.querySelector('.sheet .txtab')).borderTopWidth")=='0px')
-    n_all = int(pg.locator('.sheet .txtab small').nth(0).inner_text()); n_buy = int(pg.locator('.sheet .txtab small').nth(1).inner_text())
+    n_all = int(pg.locator('.sheet .txtab[data-act=inv-txf] small').nth(0).inner_text()); n_buy = int(pg.locator('.sheet .txtab[data-act=inv-txf] small').nth(1).inner_text())
     rows0 = pg.locator('.sheet .invtx .row').count()
     pg.locator('.sheet .txtab[data-v=buy]').click(); pg.wait_for_timeout(500)
     ok('Buy tab turns on and shows only its entries', pg.locator('.sheet .txtab.on[data-v=buy]').count() == 1 and 0 < pg.locator('.sheet .invtx .row').count() <= n_buy and n_buy < n_all)

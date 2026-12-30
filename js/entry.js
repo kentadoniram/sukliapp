@@ -388,6 +388,7 @@ export function openEntry(opts = {}) {
         <div class="field"><span>To</span>${button({ html: `${esc(accDot(acctOf(f.toAcct)) || 'Choose')} ▾${balLine(f.toAcct)}`, kind: 'plain', cls: 'acctbtn', e: 'acctpick', attr: { 'data-which': 'to' } })}<select id="f-to" hidden aria-hidden="true">${acctOptions(f.toAcct, f.acct, undefined, true)}</select></div></div>${coin ? `<p class="hint">Moves ${esc(coin)} as it is. To swap it for another coin, use Trade.</p>` : ''}`;
     }
     renderConv();
+    if (f.kind === 'transfer' && $f('fxline')) renderFx();
     renderFee();
     renderAdj();
     renderSafety();
@@ -427,12 +428,15 @@ export function openEntry(opts = {}) {
     else { const r = num(f.cRate); if (amt > 0 && r > 0) { f.toAmount = String(Math.round(amt * r * 1e6) / 1e6); ta.value = f.toAmount; } }
     showInv();
   }
+  // a transfer of one asset from one place to another: no conversion, no rate
+  const movesSame = () => { const a = acctOf(f.acct), b = acctOf(f.toAcct); return f.kind === 'transfer' && !f.debt && !!a && !!b && a.cur === b.cur; };
   function renderFx() {
     renderShop();
     const a = acctOf(f.acct);
     const el = $f('fxline');
     if (!a || a.cur === HOME || a.cur === BASE) { el.innerHTML = ''; return; }
     if (!f.fx && f.fxMode !== 'peso') { const r = homeFx(get(), a.cur); f.fx = r ? prec(r) : ''; }
+    if (movesSame()) { el.innerHTML = ''; return; }   // the same asset moving between places: nothing is converted, so no rate is asked
     // the rate and the home value are kept in two hidden fields; the person sees "Exchange Rate" and a three-line summary
     el.innerHTML = `${fxBlockHtml({ from: a.cur, to: HOME, amount: num(f.amount), rate: num(f.fx), always: true, open: 'data-e="fxopen"' })}<input id="f-fx" type="hidden" value="${esc(f.fx)}"><input id="f-peso" type="hidden" value="${esc(f.peso)}">`;
     updateFxVal();
@@ -1464,8 +1468,8 @@ export function openEntry(opts = {}) {
       const hr = homeRate(db2, f.date);
       let fh = num(f.fx);
       if (f.fxMode === 'peso' && num(f.peso) > 0) fh = num(f.peso) / amount;
-      if (!(fh > 0)) return fail(`Enter the exchange rate (how many ${HOME} one ${a.cur} is worth).`);
-      { const ref = homeFx(db2, a.cur); fxmV = ref > 0 && Math.abs(fh / ref - 1) > 0.005; }
+      if (!(fh > 0) && !movesSame()) return fail(`Enter the exchange rate (how many ${HOME} one ${a.cur} is worth).`);
+      { const ref = homeFx(db2, a.cur); fxmV = ref > 0 && fh > 0 && Math.abs(fh / ref - 1) > 0.005; }
       fx = fh * hr; hfxV = fh;      // hfxV: the home value of one unit that you saw and accepted; kept with the entry for good
     }
     let toAmount = null;

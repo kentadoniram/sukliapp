@@ -317,7 +317,7 @@ export function row(t, accts, cats, sel, trail) {
   const a = accts.get(t.acct), c = cats.get(t.cat), tr = t.kind === 'transfer';
   const group = tr ? 'Transfer' : (c ? c.group : 'Uncategorized');
   const title = t.name || (c ? c.name : 'Untitled');
-  const sub0 = tr ? `${t.trade ? (t.trade.fills && t.trade.fills.length > 1 ? `Trade · ${t.trade.fills.length} fills · ` : 'Trade · ') : t.debtPay ? 'Pay debt · ' : t.debtBorrow ? 'Borrowed · ' : t.lent ? 'Lent · ' : t.lentBack ? 'Paid back · ' : t.advance ? 'Advance · ' : t.advSettle ? 'Advance settled · ' : 'Transfer · '}${esc(a ? a.name : '?')} → ${esc((accts.get(t.toAcct) || {}).name || '?')}`
+  const sub0 = tr ? `${t.trade && t.trade.p2p ? 'P2P · ' : t.trade ? (t.trade.fills && t.trade.fills.length > 1 ? `Trade · ${t.trade.fills.length} fills · ` : 'Trade · ') : t.debtPay ? 'Pay debt · ' : t.debtBorrow ? 'Borrowed · ' : t.lent ? 'Lent · ' : t.lentBack ? 'Paid back · ' : t.advance ? 'Advance · ' : t.advSettle ? 'Advance settled · ' : 'Transfer · '}${esc(a ? a.name : '?')} → ${esc((accts.get(t.toAcct) || {}).name || '?')}`
     : `${esc(c ? c.name : 'No category')}${t.merchant ? ` · ${esc(t.merchant)}${t.branch ? ' ' + esc(t.branch) : ''}` : ''} · ${esc(a ? a.name : '')}${t.items && t.items.length ? ` · ${esc(itemLine(t))}` : ''}`;
   const sub = t._sub || sub0;
   const tb = tagBits(t), tagPill = tb.pill, sub2 = tb.line ? `${sub} · ${tb.line}` : sub;
@@ -328,7 +328,7 @@ export function row(t, accts, cats, sel, trail) {
   return `${button({ kind: 'plain', cls: `row txrow ${sel ? 'selrow' : ''} ${on ? 'picked' : ''}`, act: sel ? 'sel-toggle' : 'edit', attr: { 'data-id': t.id, ...(sel ? { role: 'checkbox', 'aria-checked': String(!!on) } : {}) }, html: `
     ${sel ? `<i class="selbox ${on ? 'on' : ''}">${on ? ic('check') : ''}</i>` : ''}
     <i class="badge"${bgStyle(tr ? 'var(--xfer)' : groupColor(group))}>${tr || !c ? groupLetter(group) : catIcon(c)}</i>
-    <span class="rmain"><strong><span class="tt">${esc(title)}</span>${t._tag || ''}${t.flag === 'review' ? '<em class="pill">Check</em>' : ''}${t.reimb ? `<em class="pill reimbpill ${t.reimb.st === 'paid' ? 'paid' : ''}">${t.reimb.st === 'paid' ? 'Reimbursed' : 'Reimbursable'}</em>` : ''}${tagPill}</strong><small>${sub2}</small><small class="eff">${effectLine(t, accts)}</small>${balLines(t, accts, trail)}</span>
+    <span class="rmain"><strong><span class="tt">${esc(title)}</span>${t.trade && t.trade.p2p ? `<em class="pill p2ptag ${t.trade.side}">${t.trade.side === 'buy' ? 'Buy' : 'Sell'}</em>` : ''}${t._tag || ''}${t.flag === 'review' ? '<em class="pill">Check</em>' : ''}${t.reimb ? `<em class="pill reimbpill ${t.reimb.st === 'paid' ? 'paid' : ''}">${t.reimb.st === 'paid' ? 'Reimbursed' : 'Reimbursable'}</em>` : ''}${tagPill}</strong><small>${sub2}</small><small class="eff">${effectLine(t, accts)}</small>${balLines(t, accts, trail)}</span>
     <span class="ramt ${t.kind}"><b>${t.kind === 'income' ? '+' : ''}${signed}</b>${base}${arr}</span>` })}`;
 }
 // a tapped entry opens to read only; Edit and Delete are separate buttons inside it

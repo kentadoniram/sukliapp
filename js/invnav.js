@@ -76,8 +76,23 @@ export function invTxs(db, ids) { return db.txs.filter((t) => isInvTx(t, ids)).s
 
 // transaction list for one platform (newest first, in steps)
 // the filters of the Recent Transactions list: what to show by kind of entry
-const TXF = [['all', 'All', 'Everything on this platform'], ['buy', 'Buy', 'Buy only'], ['sell', 'Sell', 'Sell only'], ['trade', 'Buy & sell', 'Buy and sell'], ['earn', 'Earn', 'Interest earn only']];
-const txFilter = (db, f) => { if (f === 'buy' || f === 'sell') return (t) => t.trade && t.trade.side === f; if (f === 'trade') return (t) => t.trade && (t.trade.side === 'buy' || t.trade.side === 'sell'); if (f === 'earn') return earnedPred(db); return () => true; };
+const TXF = [['all', 'All', 'Everything on this platform'], ['buy', 'Buy', 'Buy only'], ['sell', 'Sell', 'Sell only'], ['trade', 'Buy & sell', 'Buy and sell'], ['p2p', 'P2P', 'P2P buys and sells'], ['transfer', 'Transfer', 'Transfers and moves only'], ['earn', 'Earn', 'Interest earn only']];
+const txFilter = (db, f) => { if (f === 'buy' || f === 'sell') return (t) => t.trade && t.trade.side === f; if (f === 'trade') return (t) => t.trade && (t.trade.side === 'buy' || t.trade.side === 'sell'); if (f === 'p2p') return (t) => t.trade && t.trade.p2p; if (f === 'transfer') { const e = earnedPred(db); return (t) => t.kind === 'transfer' && !t.trade && !e(t); } if (f === 'earn') return earnedPred(db); return () => true; };
+// the platforms the entries of a list touch (besides the platform whose page this is); a choice keeps the entries that touch it
+const PF = {};
+const platsOf = (t, accts) => [...new Set([accts.get(t.acct), accts.get(t.toAcct)].filter((a) => a && inInvest(a)).map((a) => platOf(a)))];
+export function platformPick(key, list, accts, here = '') {
+  const count = new Map(); for (const t of list) for (const p of platsOf(t, accts)) if (p && p !== here) count.set(p, (count.get(p) || 0) + 1);
+  if (count.size < (here ? 1 : 2)) return { html: '', keep: () => true };
+  const on = count.has(PF[key]) ? PF[key] : '';
+  const tab = (v, label, n) => button({ html: `<span>${esc(label)}</span><small>${n}</small>`, kind: 'plain', cls: `txtab${v === on ? ' on' : ''}`, pressed: v === on, act: 'inv-pf', data: 'v', v, attr: { 'data-k': key }, title: v ? `Only entries with ${label}` : 'Every platform' });
+  return { html: `<div class="txfbar" role="group" aria-label="Show which platform">${tab('', 'All platforms', list.length)}${[...count].sort((a, b) => a[0].localeCompare(b[0])).map(([p, n]) => tab(p, p, n)).join('')}</div>`, keep: on ? (t) => platsOf(t, accts).includes(on) : () => true };
+}
+export const pickPlatform = (key, v) => { PF[key] = v; };
+// interest and crypto earned can be hidden here too; it is the same choice as on the Entry tab
+export const hideEarned = (db, list) => { if (!ui.hideEarn) return list; const e = earnedPred(db); return list.filter((t) => !e(t)); };
+export const hideEarnBox = (n) => (n || ui.hideEarn ? `<label class="check hideearn"><input type="checkbox" data-hideearn ${ui.hideEarn ? 'checked' : ''}> Hide interest and crypto earned${n ? ` <small class="muted">(${n})</small>` : ''}</label>` : '');
+const setHideEarn = (on) => { ui.hideEarn = on; try { localStorage.setItem('sukli-hideearn', on ? '1' : '0'); } catch { /* private window */ } };
 // the date range of a list (From / To, either may be empty = no limit); kept per list while the app is open
 const TXR = {};
 const inRange = (key) => { const r = TXR[key] || {}; return (t) => (!r.from || String(t.date).slice(0, 10) >= r.from) && (!r.to || String(t.date).slice(0, 10) <= r.to); };
@@ -89,11 +104,14 @@ export const txCard = (db, key) => `${key === '@cal' ? `<div class="invacctpick"
 const refreshTx = (key) => { const card = document.querySelector(`.invcard[data-key="${key}"]`); if (card && !card.closest('#plattx')) { card.innerHTML = txCard(get(), key); return true; } return false; };
 export function txList(db, ids, key, step = 25) {
   const fl = String(rd('sukli-invtxf', 'all')), f = TXF.some((x) => x[0] === fl) ? fl : 'all', keep = txFilter(db, f);
-  const every = invTxs(db, ids).filter(inRange(key)), all = every.filter(keep), n = Math.max(step, +(rd('sukli-invtx-' + key, '') || step)), accts = accountMap(db), cats = catMap(db);
+  const inDates = invTxs(db, ids).filter(inRange(key)), accts = accountMap(db), cats = catMap(db);
   const wh = key === '@cal' ? 'for this choice' : 'on this platform';
-  if (!every.length) return `${dateBar(key)}<p class="empty">No transactions ${wh}${TXR[key] && (TXR[key].from || TXR[key].to) ? ' in these dates' : ' yet'}.</p>`;
+  const here = key === '@cal' ? '' : key, pf = platformPick(key, inDates, accts, here);
+  const shown = f === 'earn' ? inDates : hideEarned(db, inDates), every = shown.filter(pf.keep), all = every.filter(keep), n = Math.max(step, +(rd('sukli-invtx-' + key, '') || step));
+  const hideBox = hideEarnBox(inDates.filter(earnedPred(db)).length);
+  if (!inDates.length) return `${dateBar(key)}<p class="empty">No transactions ${wh}${TXR[key] && (TXR[key].from || TXR[key].to) ? ' in these dates' : ' yet'}.</p>`;
   // v16.99: filter tabs with the number of entries under each, in one scrolling line (an underline marks the one shown), instead of a boxed wrapping switch
-  const bar = `${dateBar(key)}<div class="txfbar" role="group" aria-label="Show which transactions">${TXF.map(([v, label, title]) => button({ html: `<span>${esc(label)}</span><small>${every.filter(txFilter(db, v)).length}</small>`, kind: 'plain', cls: `txtab${v === f ? ' on' : ''}`, pressed: v === f, act: 'inv-txf', data: 'v', v, title })).join('')}</div>`;
+  const bar = `${dateBar(key)}${pf.html}<div class="txfbar" role="group" aria-label="Show which transactions">${TXF.map(([v, label, title]) => button({ html: `<span>${esc(label)}</span><small>${(v === 'earn' ? inDates.filter(pf.keep) : every).filter(txFilter(db, v)).length}</small>`, kind: 'plain', cls: `txtab${v === f ? ' on' : ''}`, pressed: v === f, act: 'inv-txf', data: 'v', v, title })).join('')}</div>${hideBox}`;
   if (!all.length) return `${bar}<p class="empty">Nothing of this kind ${wh} yet.</p>`;
   return `${bar}<div class="rows invtx">${all.slice(0, n).map((t) => row(t, accts, cats)).join('')}</div>${all.length > n ? `<div class="btnrow left">${button({ label: `Show more (${all.length - n} left)`, kind: 'ghost', size: 'sm', act: 'inv-more', attr: { 'data-k': key, 'data-n': n + step } })}</div>` : ''}`;
 }
@@ -102,6 +120,17 @@ ACT['inv-txf'] = (el) => {
   const card = el.closest('.invcard');   // the card inside a sheet is not redrawn by the page, so redraw it here
   if (card && card.parentElement && !card.closest('#plattx')) card.innerHTML = txCard(get(), card.dataset.key); else rerender();
 };
+ACT['inv-pf'] = (el) => {
+  PF[el.dataset.k] = el.dataset.v;
+  const card = el.closest('.invcard');
+  if (card && card.parentElement && !card.closest('#plattx')) card.innerHTML = txCard(get(), card.dataset.key); else rerender();
+};
+document.addEventListener('change', (e) => {
+  const c = e.target.closest && e.target.closest('.invcard [data-hideearn]'); if (!c) return;
+  setHideEarn(c.checked);
+  const card = c.closest('.invcard');
+  if (!card.closest('#plattx')) card.innerHTML = txCard(get(), card.dataset.key); else rerender();
+});
 ACT['inv-txd'] = (el) => {
   const k = el.dataset.k, w = el.dataset.w, r = TXR[k] || (TXR[k] = {}), done = () => { if (!refreshTx(k)) rerender(); };
   if (w === 'clear') { delete TXR[k]; return done(); }
@@ -158,6 +187,6 @@ ACT['inv-cal-acct'] = () => {
 };
 ACT['inv-day'] = (el) => {
   const db = get(), date = el.dataset.d, ids = new Set(db.accounts.filter((a) => !a.deleted && inInvest(a)).map((a) => a.id)), accts = accountMap(db), cats = catMap(db);
-  const list = db.txs.filter((t) => isInvTx(t, ids) && String(t.date).startsWith(date));
-  sheet(list.length ? `<div class="rows">${list.map((t) => row(t, accts, cats)).join('')}</div>` : '<p class="empty">No investment entries on this day.</p>', { title: dayLabel(date) });
+  const found = db.txs.filter((t) => isInvTx(t, ids) && String(t.date).startsWith(date)), list = hideEarned(db, found), hid = found.length - list.length;
+  sheet(`${list.length ? `<div class="rows">${list.map((t) => row(t, accts, cats)).join('')}</div>` : `<p class="empty">${hid ? 'Only interest and crypto earned on this day.' : 'No investment entries on this day.'}</p>`}${hid ? `<p class="hint">${hid} interest or crypto earned ${hid === 1 ? 'entry is' : 'entries are'} hidden.</p>` : ''}`, { title: dayLabel(date) });
 };

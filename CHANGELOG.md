@@ -6,6 +6,7 @@ The README keeps only the latest few entries; this file is the full record. Desi
 
 ## What's new in v16
 
+- **16.175:** Investments: new P2P entry (green Buy, red Sell tag, price kept as a buy or sell so cost and profit include it); Futures moved to the bottom of the menu; platform chips and P2P and Transfer filters; Hide interest and crypto earned (same choice as the Entry tab); a same-asset transfer no longer shows an exchange rate; From and To, labels and P2P rows aligned.
 - **16.174:** Investments: the + button on a platform page is about that platform; account lists drop the platform name under its heading; Transfer/Move out of an exchange keeps the same coin (changing it is Trade).
 - **16.173:** Lists show each entry as name, one detail line and amount, so more fit on a screen; tap one to see what it did and the balances before and after.
 - **16.172:** Statistics now explain themselves: a plain-language Significance Report (which patterns are likely real and what to do), plus PACF, chi-square, ANOVA and Pareto/ABC analysis.

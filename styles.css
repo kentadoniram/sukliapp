@@ -936,6 +936,9 @@ button.gbar { width: 100%; text-align: left; background: none; border: 0; color:
 .nmnote { color: var(--ok); }
 
 .pill.warn { background: var(--warn); }
+.pill.p2ptag { margin-left: var(--sp-2); }
+.pill.p2ptag.buy { background: var(--good); }
+.pill.p2ptag.sell { background: var(--bad); }
 
 .namemap .mapt { font-size: var(--fz-13); fill: var(--ink); paint-order: stroke; stroke: var(--bg); stroke-width: var(--bw-4); stroke-linejoin: round; }
 
@@ -1337,9 +1340,9 @@ html.kb .scrim { inset: auto; left: 0; right: 0; top: var(--vvt, 0px); height: v
 .chips.qpone .chip small{font-size:var(--fz-13)}
 .qptabs .qtab { border: 0; background: none; padding: var(--sp-1) var(--sp-3); border-radius: var(--r-pill); color: var(--ink2); cursor: pointer; font-weight: 600; font-size: var(--fz-13); }
 
-.two.sw { gap: var(--sp-3); grid-template-columns: 1fr auto 1fr; align-items: stretch; }
-.two.sw > .field { margin: 0; min-width: 0; }
-.two.sw .acctbtn { min-height: var(--h-52); display: flex; flex-direction: column; justify-content: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.two.sw { gap: var(--sp-3); grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: stretch; }
+.two.sw > .field { margin: 0; min-width: 0; grid-template-rows: auto 1fr; }
+.two.sw .acctbtn { min-height: var(--h-52); display: flex; flex-direction: column; justify-content: center; padding-inline: var(--sp-4); overflow-wrap: anywhere; }
 
 .swapcol{margin:0;display:grid;grid-template-rows:auto 1fr;gap:var(--sp-2);align-content:stretch}
 
@@ -2930,7 +2933,7 @@ img.cimg { width: 100%; height: 100%; border-radius: inherit; object-fit: cover;
 .feehead .segm > button { flex: 1 1 auto; padding: 0 var(--sp-3); font-size: var(--fz-13); white-space: nowrap; border: var(--bw) solid color-mix(in srgb, var(--line) 35%, transparent); border-radius: var(--r-pill); background: var(--sheet); }
 .feehead .segm > button.on { border-color: var(--line); }
 
-.feehead .feelab { flex: 1 0 100%; font-size: var(--fz-14); color: var(--ink2); white-space: nowrap; }
+.feehead .feelab { flex: 1 0 100%; font-size: var(--fz-14); color: var(--ink2); font-weight: 550; white-space: nowrap; }
 
 /* fee details: the amount (or %) and Fee Responsibility share one row; the calculation note, fee type and who pays take the full width below */
 .feebox { gap: var(--sp-3); margin: var(--sp-4) 0; }
@@ -4774,6 +4777,10 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 .shopcurbtn { width: 100%; justify-content: flex-start; gap: var(--sp-2); min-height: var(--h-42); }
 .amtlabel { display: flex; align-items: baseline; gap: var(--sp-2); }
 .amtlabel > :last-child { margin-left: auto; }
+.amtlabel > b { font-weight: inherit; }
+.p2pf > .two { margin: var(--sp-6) 0; }
+.p2pf > .two > .field { margin: 0; align-content: end; }
+@media (max-width: 340px) { .two.sw .acctbtn { padding-inline: var(--sp-3); font-size: var(--fz-13); } .two.sw .swapbtn { width: var(--box-32); } .two.sw .swapbtn .ic { width: var(--box-16); height: var(--box-16); } .segm > .segint, .segm > .segint ~ .segi, .segm:has(> .segint) > .segi { min-width: 0; padding-inline: var(--sp-1); } }
 
 /* 16.99: Investments: the Update price / currency row sits close to the Home, Crypto Loan, Add asset, Recent transactions row under it */
 .invpage > header.top { padding-bottom: var(--sp-1); row-gap: var(--sp-2); }

@@ -5,6 +5,7 @@ import { ACT, sheet, esc } from './ui.js';
 import { button, segChoice } from './components.js';
 import { inInvest } from './finance.js';
 import { row } from './screens.js';
+import { platformPick, pickPlatform, hideEarned } from './invnav.js';
 
 const isXfer = (t) => !t.deleted && t.kind === 'transfer';
 const pairKey = (t) => [t.acct, t.toAcct].sort().join('|');
@@ -15,18 +16,22 @@ export const relatedTo = (db, t) => db.txs.filter((x) => !x.deleted && x.id !== 
 const invIdsOf = (db) => new Set(db.accounts.filter((a) => !a.deleted && inInvest(a)).map((a) => a.id));
 export function openTransfers(ym, ids = null, scope = ids ? 'inv' : 'all') {
   const db = get(), accts = accountMap(db), cats = catMap(db), use = ids || (scope === 'inv' ? invIdsOf(db) : null);
-  const list = sortedTxs(db).filter((t) => isXfer(t) && t.date.startsWith(ym) && (!use || use.has(t.acct) || use.has(t.toAcct)));
+  const found = sortedTxs(db).filter((t) => isXfer(t) && t.date.startsWith(ym) && (!use || use.has(t.acct) || use.has(t.toAcct)));
+  const pf = platformPick('@xfer', found, accts), list = found.filter(pf.keep);
   const total = list.reduce((s, t) => s + t.amount * factorFor(db, t), 0);
   const top = `<div class="segm" role="group" aria-label="Which transfers">${segChoice({ label: 'All transfers', on: scope === 'all', attr: { 'data-sc': 'all' } })}${segChoice({ label: 'Investment', on: scope === 'inv', attr: { 'data-sc': 'inv' } })}</div>`;
   const body = list.length ? `<div class="gdhead"><span class="muted">${list.length} ${list.length === 1 ? 'transfer' : 'transfers'} · ${esc(fmt(total, HOME, { round: true }))}</span></div>${list.map((t) => { const n = relatedTo(db, t).length, tag = n ? `<span class="relink" role="link" tabindex="0" data-act="xfer-rel" data-id="${esc(t.id)}" aria-label="Related entries: ${n}">Related (${n})</span>` : ''; return `<div class="xferitem">${row(n ? { ...t, _tag: tag } : t, accts, cats)}</div>`; }).join('')}<p class="hint">Tap a transfer to read it. Related shows everything else between the same two accounts.</p>` : '<p class="empty">No transfers this month.</p>';
-  const s = sheet(top + `<div id="xfbody">${body}</div>`, { title: `Transfers · ${monthLabel(ym)}`, wide: true });
-  s.el.addEventListener('click', (e) => { const b = e.target.closest('[data-sc]'); if (!b || b.dataset.sc === scope) return; s.close(); openTransfers(ym, null, b.dataset.sc); });
+  const s = sheet(top + pf.html + `<div id="xfbody">${body}</div>`, { title: `Transfers · ${monthLabel(ym)}`, wide: true });
+  s.el.addEventListener('click', (e) => {
+    const p = e.target.closest('[data-k="@xfer"]'), b = e.target.closest('[data-sc]');
+    if (p) { e.stopPropagation(); pickPlatform('@xfer', p.dataset.v); s.close(); openTransfers(ym, ids, scope); } else if (b && b.dataset.sc !== scope) { s.close(); openTransfers(ym, null, b.dataset.sc); }
+  });
   return s;
 }
 // Inflow or Outflow of a month for a set of accounts (the Investments calendar): the entries behind the total
 export function openFlows(kind, ym, ids, label) {
   const db = get(), accts = accountMap(db), cats = catMap(db), isIn = kind === 'inflow';
-  const list = sortedTxs(db).filter((t) => !t.deleted && t.date.startsWith(ym) && (ids.has(t.acct) || ids.has(t.toAcct)) && (isIn ? t.kind === 'income' : t.kind !== 'income' && t.kind !== 'transfer'));
+  const list = hideEarned(db, sortedTxs(db)).filter((t) => !t.deleted && t.date.startsWith(ym) && (ids.has(t.acct) || ids.has(t.toAcct)) && (isIn ? t.kind === 'income' : t.kind !== 'income' && t.kind !== 'transfer'));
   const total = list.reduce((s, t) => s + t.amount * factorFor(db, t), 0);
   return sheet(list.length ? `<div class="gdhead"><span class="muted">${esc(label)} · ${list.length} ${list.length === 1 ? 'entry' : 'entries'} · ${esc(fmt(total, HOME, { round: true }))}</span></div><div class="rows">${list.map((t) => row(t, accts, cats)).join('')}</div>` : `<p class="empty">No ${isIn ? 'inflow' : 'outflow'} this month.</p>`, { title: `${isIn ? 'Inflow' : 'Outflow'} · ${monthLabel(ym)}`, wide: true });
 }

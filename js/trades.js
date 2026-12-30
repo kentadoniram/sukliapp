@@ -16,6 +16,7 @@ import { priceDay } from './timezone.js';
 import { TOP_TOKENS, ensureAsset, ensureUsdt } from './tokens.js';
 import { openDatePicker } from './datepicker.js';
 import { tradeFacts } from './tradefacts.js';
+import { openP2P } from './p2p.js';
 import { pairBase, STABLES, isMoney, quoteInverted, flipPrice } from './tradecalc.js';
 import { fillsMarkup, attachFills, fillStats, statusWord, exactQty } from './tradefills.js';
 const PEGGED = [...STABLES, 'USD'];   // a stablecoin is not priced by the rate of one trade: that trade's rate stays on that trade
@@ -34,6 +35,7 @@ const DEF_FEE_PCT = 0.1;   // a typical exchange fee, in % of the trade; every n
 export function openTrade(pre = {}) {
   try { ensureUsdt(); } catch { /* keep going */ }
   const db = get(), old = pre.edit ? db.txs.find((q) => q.id === pre.edit && !q.deleted && q.trade) : null;
+  if (old && old.trade.p2p) return openP2P({ edit: old.id });
   if (old) {   // editing: start from what was saved
     const x = old.trade, kid = db.txs.find((q) => !q.deleted && q.tradeOf === old.id), feeAcct = old.fee > 0 ? (old.feeBy === 'from' ? old.acct : old.toAcct) : kid ? kid.acct : '';
     pre = { ...pre, side: x.side, asset: x.asset, asset2: x.asset2, cashAcct: x.side === 'buy' ? old.acct : x.side === 'sell' ? old.toAcct : (feeAcct || ''), edit: old.id };
@@ -362,7 +364,7 @@ function tradeDetail(t) {
     ${li('Transaction Value', f.valueText, [f.homeText, f.rateText].filter(Boolean).join(' · '))}
     ${li('Trading Fees', feeVal, f.feePct != null ? `${f.feePct.toFixed(f.feePct < 1 ? 3 : 2)}% of the transaction value` : '')}
     ${li('Date and Time', f.date)}</ul>${fillsDetail(t, f)}${transferBalances(db, t)}
-    <div class="btnrow">${button({ label: 'Delete', kind: 'danger-ghost', attr: { 'data-del': true } })}${button({ label: 'Edit', kind: 'ghost', attr: { 'data-edit': true } })}${button({ label: 'Close', kind: 'primary', attr: { 'data-x': true } })}</div>`, { title: 'Trade' });
+    <div class="btnrow">${button({ label: 'Delete', kind: 'danger-ghost', attr: { 'data-del': true } })}${button({ label: 'Edit', kind: 'ghost', attr: { 'data-edit': true } })}${button({ label: 'Close', kind: 'primary', attr: { 'data-x': true } })}</div>`, { title: t.trade.p2p ? `P2P ${f.side.toLowerCase()}` : 'Trade' });
   s.el.querySelector('[data-edit]').onclick = () => { s.close(); openTrade({ edit: t.id }); };
   { const af = s.el.querySelector('[data-addfill]'), cr = s.el.querySelector('[data-cancelrest]');
     if (af) af.onclick = () => { s.close(); openTrade({ edit: t.id, addFill: true }); };
