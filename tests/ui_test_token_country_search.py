@@ -49,11 +49,9 @@ with sync_playwright() as p:
     pg.select_option('#f-to','')if False else None
     # choose BBSOL account as receiver
     rid=pg.evaluate("window.sukli.get().accounts.find(a=>a.name==='Bybit BBSOL').id")
-    # v16.174: a swap into another coin is made in Trade; Transfer keeps the coin
-    pg.select_option('#f-to',rid); pg.wait_for_timeout(300)
-    ok('another coin is not a transfer: no conversion, Trade is pointed to', pg.locator('#f-conv').count() == 0 and 'use Trade' in pg.inner_text('#acctrow'))
-    pg.select_option('#f-to', pg.evaluate("window.sukli.get().accounts.find(a=>a.type==='bank'&&a.cur==='PHP'&&!a.deleted).id")); pg.wait_for_timeout(300)
-    pg.check('#f-conv'); pg.fill('#f-amount','100'); pg.fill('#f-toamt','5600'); pg.wait_for_timeout(200)
-    ok('a bank can still be chosen, and the price shows', '1 USDT' in pg.inner_text('#convrow') or '1 PHP' in pg.inner_text('#convrow'))
+    pg.select_option('#f-to',rid); pg.wait_for_timeout(200)
+    ok('trade wording shown', 'Trade' in pg.inner_text('#convrow'))
+    pg.check('#f-conv'); pg.fill('#f-amount','100'); pg.fill('#f-toamt','0.5'); pg.wait_for_timeout(200)
+    ok('inverse price shown', '1 BBSOL =' in pg.inner_text('#convrow'))
     b.close()
 print('ERRORS',errs); print(sum(res),'/',len(res))

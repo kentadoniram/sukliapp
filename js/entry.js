@@ -49,7 +49,7 @@ import { personName, siblingsOf, addCurrencyNow } from './people.js';
 import { applyHide } from './appearance.js';
 import { openDatePicker, prettyDate } from './datepicker.js';
 import { openCurrencyPicker, favCurs, flagOf, curIcon, isCoin } from './curpicker.js';
-import { openAccountPicker } from './acctpicker.js';
+import { openAccountPicker, balLine as holding } from './acctpicker.js';
 import { ensureAsset } from './tokens.js';
 import { pickerList, enhanceSelect } from './picker.js';
 import { similarNames } from './merchants.js';
@@ -351,11 +351,11 @@ export function openEntry(opts = {}) {
     const el = form.querySelector('#f-what'); if (!el) return;
     el.placeholder = f.kind === 'transfer' && f.debt ? 'Optional. Blank is filled in for you' : f.kind === 'transfer' ? (acctOf(f.acct) && acctOf(f.toAcct) ? `Leave blank: ${acctOf(f.acct).name} - ${acctOf(f.toAcct).name}` : 'Leave blank to use the two account names') : f.kind === 'income' ? 'e.g. Salary, Bonus, Refund, . . .' : 'e.g. Grab, Matcha, Cheesecake, . . .';
   }
-  // what the account holds right now, shown under its name in a transfer
-  const balLine = (id) => { const a = acctOf(id); if (!a) return ''; const v = balances(get()).get(id) || 0; return `<small class="acctbal ${v < 0 ? 'neg' : ''}">${a.exchange && a.wallet ? `${esc(a.wallet)} · ` : ''}Balance ${esc(fmt(v, a.cur, { force: !priv.on }))}</small>`; };
-  // Transfer/Move from a crypto exchange never assumes a conversion: another coin account must hold the same coin (swapping coins is Trade).
-  // Banks, cash and e-wallets stay choosable, so selling a coin for pesos or yen is still possible when you pick one yourself.
-  const moveCoin = () => { const a = acctOf(f.acct); if (f.kind !== 'transfer' || f.debt || !a || !platformOf(a) || !isCoin(a.cur)) return ''; const to = existing && acctOf(existing.toAcct); return to && to.cur !== a.cur && existing.acct === a.id ? '' : a.cur; };
+  const balLine = (id) => holding(acctOf(id));
+  // In Investments a Transfer/Move only moves an asset: another coin account must hold the same coin (swapping is Trade), and nothing is converted.
+  // Everywhere else a transfer may convert, so any account can be chosen and the rate is shown.
+  const moveOnly = () => location.hash.startsWith('#/invest');
+  const moveCoin = () => { const a = acctOf(f.acct); if (!moveOnly() || f.kind !== 'transfer' || f.debt || !a || !platformOf(a) || !isCoin(a.cur)) return ''; const to = existing && acctOf(existing.toAcct); return to && to.cur !== a.cur && existing.acct === a.id ? '' : a.cur; };
   const sameCoinTo = (coin) => { const a = acctOf(f.acct), hints = transferHints(get()).routes.filter((r) => r.from === f.acct).sort((x, y) => y.n - x.n).map((r) => acctOf(r.to)); const ok = (o) => o && !o.deleted && !o.archived && o.id !== a.id && o.cur === coin; return (hints.find(ok) || get().accounts.find((o) => ok(o) && platformOf(o) && platformOf(o) !== platformOf(a) && isSpotAcct(o)) || {}).id || ''; };
   // exchanges you use that have no line for this coin yet
   const otherPlats = (coin) => { const live = get().accounts.filter((o) => !o.deleted && !o.archived && o.type === 'crypto' && o.exchange), mine = platformOf(acctOf(f.acct)); return [...new Set(live.map((o) => o.exchange))].filter((p) => p !== mine && !live.some((o) => o.exchange === p && o.cur === coin)).sort().map((p) => ({ label: p, run: () => { const n = ensureAsset(p, coin); f.toAcct = n.id; renderAccts(); renderFx(); syncCross(); } })); };
@@ -429,7 +429,7 @@ export function openEntry(opts = {}) {
     showInv();
   }
   // a transfer of one asset from one place to another: no conversion, no rate
-  const movesSame = () => { const a = acctOf(f.acct), b = acctOf(f.toAcct); return f.kind === 'transfer' && !f.debt && !!a && !!b && a.cur === b.cur; };
+  const movesSame = () => { const a = acctOf(f.acct), b = acctOf(f.toAcct); return moveOnly() && f.kind === 'transfer' && !f.debt && !!a && !!b && a.cur === b.cur; };
   function renderFx() {
     renderShop();
     const a = acctOf(f.acct);

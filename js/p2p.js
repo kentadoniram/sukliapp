@@ -1,12 +1,12 @@
 // P2P: buying or selling a coin with a bank or e-wallet, person to person on an exchange. It moves money like a transfer
 // (bank to exchange or back) at the price you agreed, and it is kept as a buy or sell so cost, profit and filters see it.
-import { get, commit, uid, stamp, nowStamp, rateFor, homeFx, accLabel, isSpotAcct, fmt, HOME, balances, findOrAddCategory, money } from './core.js';
+import { get, commit, uid, stamp, nowStamp, rateFor, homeFx, isSpotAcct, accDot, fmt, HOME, balances, findOrAddCategory, money } from './core.js';
 import { num } from './basics.js';
-import { button, textField, selectField } from './components.js';
-import { sheet, esc, toast, confirmDialog } from './ui.js';
+import { button, textField } from './components.js';
+import { sheet, esc, toast, confirmDialog, ic } from './ui.js';
 import { isLiability } from './finance.js';
 import { inInvest, exchangeOf } from './invest.js';
-import { pickAll } from './picker.js';
+import { openAccountPicker, balLine } from './acctpicker.js';
 import { openDatePicker, prettyDate } from './datepicker.js';
 import { ensureUsdt } from './tokens.js';
 
@@ -24,12 +24,10 @@ export function openP2P({ edit = '', asset = '', platform = '', side = 'buy' } =
   let way = old ? old.trade.side : side, when = old ? old.date : nowStamp();
   const coin0 = old ? old.trade.asset : (coins.find((a) => a.id === asset) || coins.find((a) => exchangeOf(a) === platform && a.cur === 'USDT') || coins.find((a) => a.cur === 'USDT') || coins[0]).id;
   const bank0 = old ? (way === 'buy' ? old.acct : old.toAcct) : (banks.find((a) => a.id === db.settings.lastP2pBank) || banks.find((a) => a.cur === HOME && a.type === 'bank') || banks.find((a) => a.cur === HOME) || banks[0]).id;
-  const opts = (l, sel) => l.map((a) => `<option value="${a.id}" ${a.id === sel ? 'selected' : ''}>${esc(accLabel(a))} · ${esc(a.cur)}</option>`).join('');
   const x = old ? old.trade : null;
   const s = sheet(`<form id="p2pf" class="p2pf">
     <div class="segm" role="group" aria-label="Buy or sell">${['buy', 'sell'].map((v) => button({ html: v === 'buy' ? 'Buy' : 'Sell', kind: 'plain', cls: `${way === v ? 'on' : ''}`, attr: { 'data-side': v } })).join('')}</div>
-    ${selectField({ label: 'Coin', spanId: 'p2p-coinl', name: 'coin', aria: null, optionsHtml: opts(coins, coin0) })}
-    ${selectField({ label: 'Bank or e-wallet', spanId: 'p2p-bankl', name: 'bank', aria: null, optionsHtml: opts(banks, bank0) })}
+    <input type="hidden" name="coin" value="${esc(coin0)}"><input type="hidden" name="bank" value="${esc(bank0)}"><div id="p2p-accts"></div>
     <div class="two">${textField({ label: 'Quantity', spanId: 'p2p-ql', name: 'qty', inputmode: 'decimal', placeholder: 'e.g. 100', value: x ? String(x.qty) : '' })}${textField({ label: 'Price', spanId: 'p2p-pl', name: 'price', inputmode: 'decimal', placeholder: '0', value: x && x.qty > 0 ? String(r6(x.paidAmt / x.qty)) : '' })}</div>
     <div class="two">${textField({ label: 'Total', spanId: 'p2p-tl', name: 'total', inputmode: 'decimal', placeholder: '0', value: x ? String(r6(x.paidAmt)) : '' })}${textField({ label: 'Bank fee (optional)', name: 'fee', inputmode: 'decimal', placeholder: '0', value: old && old.fee > 0 ? String(old.fee) : '' })}</div>
     <div class="field"><span>When</span>${button({ label: '', kind: 'plain', cls: 'whenbtn', attr: { 'data-when': true } })}</div>
@@ -37,12 +35,17 @@ export function openP2P({ edit = '', asset = '', platform = '', side = 'buy' } =
     <p class="hint" id="p2p-sum"></p>
     <div class="btnrow">${button({ label: old ? 'Save' : 'Record', kind: 'primary', attr: { 'data-save': true } })}</div></form>`, { title: old ? 'Edit P2P' : 'P2P' });
   const root = s.el.querySelector('#p2pf'), f = root.elements, $ = (q) => root.querySelector(q);
-  pickAll(root, { coin: { title: 'Coin' }, bank: { title: 'Bank or e-wallet' } });
   const coinA = () => db.accounts.find((a) => a.id === f.coin.value), bankA = () => db.accounts.find((a) => a.id === f.bank.value);
+  // From, swap, To: the same boxes as a transfer. Buying moves money from the bank to the coin; selling is the other way round.
+  const box = (label, which, a) => `<div class="field"><span>${label}</span>${button({ html: `${esc(accDot(a))} ▾${balLine(a)}`, kind: 'plain', cls: 'acctbtn', attr: { 'data-pick': which } })}</div>`;
+  const accts = () => {
+    const buy = way === 'buy', from = box('From', buy ? 'bank' : 'coin', buy ? bankA() : coinA()), to = box('To', buy ? 'coin' : 'bank', buy ? coinA() : bankA());
+    $('#p2p-accts').innerHTML = `<div class="two sw">${from}<div class="swapcol field"><span aria-hidden="true">&nbsp;</span>${button({ html: ic('swap'), kind: 'plain', cls: 'swapbtn', attr: { 'data-swap': true }, aria: 'Swap From and To', title: 'Swap From and To' })}</div>${to}</div>`;
+  };
+  const setWay = (v) => { way = v; root.querySelectorAll('[data-side]').forEach((q) => q.classList.toggle('on', q.dataset.side === v)); paint(); };
   const paint = () => {
     const a = coinA(), c = bankA(), buy = way === 'buy', q = num(f.qty.value), t = num(f.total.value);
-    $('#p2p-coinl').textContent = buy ? 'Coin you receive' : 'Coin you send';
-    $('#p2p-bankl').textContent = buy ? 'Paid from' : 'Received into';
+    accts();
     $('#p2p-ql').textContent = `Quantity (${a.cur})`; $('#p2p-pl').textContent = `${buy ? 'Buy' : 'Sell'} price (${c.cur})`; $('#p2p-tl').textContent = `Total (${c.cur})`;
     $('[data-when]').textContent = prettyDate(when);
     $('#p2p-sum').textContent = q > 0 && t > 0 ? `${buy ? 'Buy' : 'Sell'} ${q} ${a.cur} for ${money(t, c.cur)}. 1 ${a.cur} = ${r6(t / q)} ${c.cur}. This is not counted as spending.` : '';
@@ -54,9 +57,14 @@ export function openP2P({ edit = '', asset = '', platform = '', side = 'buy' } =
     else if (q > 0 && p > 0) f.total.value = String(r2(q * p));
     paint();
   };
-  root.querySelectorAll('[data-side]').forEach((b) => { b.onclick = () => { way = b.dataset.side; root.querySelectorAll('[data-side]').forEach((q) => q.classList.toggle('on', q === b)); paint(); }; });
+  root.querySelectorAll('[data-side]').forEach((b) => { b.onclick = () => setWay(b.dataset.side); });
+  root.addEventListener('click', (e) => {
+    if (e.target.closest('[data-swap]')) { setWay(way === 'buy' ? 'sell' : 'buy'); return; }
+    const p = e.target.closest('[data-pick]'); if (!p) return;
+    const which = p.dataset.pick, list = which === 'coin' ? coins : banks, ids = new Set(list.map((a) => a.id));
+    openAccountPicker({ title: (way === 'buy') === (which === 'bank') ? 'From account' : 'To account', selected: f[which].value, keep: (a) => ids.has(a.id) }, (id) => { f[which].value = id; paint(); });
+  });
   root.addEventListener('input', (e) => { if (['qty', 'price', 'total'].includes(e.target.name)) work(e.target.name); });
-  root.addEventListener('change', (e) => { if (e.target.tagName === 'SELECT') paint(); });
   $('[data-when]').onclick = () => openDatePicker(when, (v) => { when = v; paint(); });
   root.onsubmit = (e) => e.preventDefault();
   $('[data-save]').onclick = async () => {
