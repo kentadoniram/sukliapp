@@ -1348,7 +1348,8 @@ html.kb .scrim { inset: auto; left: 0; right: 0; top: var(--vvt, 0px); height: v
 
 .swapcol > span{visibility:hidden}
 
-.swapcol .swapbtn{align-self:center;height:var(--h-44);margin:0}
+/* every swap button between two boxes is a box itself: same height, corners and border as its neighbours */
+.swapcol .swapbtn{align-self:stretch;height:auto;width:var(--box-44);border-radius:var(--r-m);margin:0}
 
 .collbody[hidden]{display:none}
 
@@ -2449,13 +2450,12 @@ body.simple :is(.aview.compact, .topgrp > .hint, .nj-inv, [data-act=loan-plan], 
 
 .itx .field select{width:100%;padding:0 var(--sp-5)}
 
-.itx .itrow{display:grid;grid-template-columns:minmax(0,1fr) var(--box-56) minmax(0,1fr);gap:var(--sp-3);align-items:start}
+.itx .itrow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:var(--sp-3);align-items:stretch}
+.itx .itrow > .field{grid-template-rows:auto 1fr}
 
 .itx .itrow .field{margin:var(--sp-6) 0}
 
-.itx .itrev{height:var(--h-56);min-height:var(--h-56);width:var(--box-56);box-sizing:border-box;padding:0;display:flex;align-items:center;justify-content:center;font-size:var(--fz-24);line-height:1}
 
-.itx .itrev small{font-size:var(--fz-11)}
 
 .itx .itamt { --ct-shadow: none; --ct-pad: 0 var(--sp-3) 0 var(--sp-5); --ct-r: var(--r-ctl); --ct-bd: var(--rule); --ct-bg: var(--sheet); display: flex; align-items: center; gap: var(--sp-3); border: var(--bw) solid var(--ct-bd); border-radius: var(--ct-r); padding: var(--ct-pad); background: var(--ct-bg); }
 
@@ -4780,7 +4780,7 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 .amtlabel > b { font-weight: inherit; }
 .p2pf > .two { margin: var(--sp-6) 0; }
 .p2pf > .two > .field { margin: 0; align-content: end; }
-@media (max-width: 340px) { .two.sw .acctbtn { padding-inline: var(--sp-3); font-size: var(--fz-13); } .two.sw .swapbtn { width: var(--box-32); } .two.sw .swapbtn .ic { width: var(--box-16); height: var(--box-16); } .segm > .segint, .segm > .segint ~ .segi, .segm:has(> .segint) > .segi { min-width: 0; padding-inline: var(--sp-1); } }
+@media (max-width: 340px) { .two.sw .acctbtn { padding-inline: var(--sp-3); font-size: var(--fz-13); } .swapcol .swapbtn { width: var(--box-32); } .swapcol .swapbtn .ic { width: var(--box-16); height: var(--box-16); } .segm > .segint, .segm > .segint ~ .segi, .segm:has(> .segint) > .segi { min-width: 0; padding-inline: var(--sp-1); } }
 
 /* 16.99: Investments: the Update price / currency row sits close to the Home, Crypto Loan, Add asset, Recent transactions row under it */
 .invpage > header.top { padding-bottom: var(--sp-1); row-gap: var(--sp-2); }

@@ -1146,7 +1146,9 @@ li.ohr > b { flex: none; text-align: right; }
 
 .tr-pair .tp-cell > .tr-cap { font-size: var(--fz-12); font-weight: 600; letter-spacing: .04em; color: var(--ink2); }
 
-.tr-pair .tr-swap { margin: calc(var(--sp-1) * -1) auto; flex: none; }
+.tr-pair .tr-swap { width: 100%; height: var(--h-44); margin: 0; border-radius: var(--r-m); color: var(--xfer); flex: none; }
+
+.tr-pair .tr-swap .ic { width: var(--box-20); height: var(--box-20); transform: rotate(90deg); }
 
 .tr-pair .tr-slot { margin: 0; }
 

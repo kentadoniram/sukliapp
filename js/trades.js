@@ -7,7 +7,7 @@ import { COIN_COLORS, COIN_FALLBACK } from './palette.js';
 import { accLabel, assetName, isEarnAcct, isSpotAcct, get, commit, uid, stamp, nowStamp, rateFor, homeFx, walletOf, fmt, HOME, balances, findOrAddCategory, softDelete, exactAmt, qtyText, money } from './core.js';
 import { seg, button, textField, selectField } from './components.js';
 import { look } from './appearance.js';
-import { ACT, sheet, esc, toast, confirmDialog } from './ui.js';
+import { ACT, sheet, esc, toast, confirmDialog, ic } from './ui.js';
 import { isLiability } from './finance.js';
 import { inInvest, pushHistory, exchangeOf, addAsset } from './invest.js';
 import { enhanceSelect } from './picker.js';
@@ -81,7 +81,7 @@ export function openTrade(pre = {}) {
     ${sideSeg}
     ${t1 ? button({ html: '', kind: 'plain', cls: 'tr-plat', id: 'tr-platbar' }) : ''}
     ${selectField({ label: 'Platform', cls: hide.trim(), name: 'plat', aria: null, optionsHtml: platOpt(plat0) })}
-    <div id="tr-pair" class="tr-pair" hidden><div class="tp-cell" id="tp-from"></div>${button({ html: '<span aria-hidden="true">⇅</span>', kind: 'plain', cls: 'tr-swap', id: 'tr-swap-p', aria: 'Swap the two assets', attr: { type: 'button', title: 'Swap the two assets' } })}<div class="tp-cell" id="tp-to"></div></div>
+    <div id="tr-pair" class="tr-pair" hidden><div class="tp-cell" id="tp-from"></div>${button({ html: ic('swap'), kind: 'plain', cls: 'tr-swap', id: 'tr-swap-p', aria: 'Swap the two assets', attr: { type: 'button', title: 'Swap the two assets' } })}<div class="tp-cell" id="tp-to"></div></div>
     ${t1 ? `<div class="tr-card tr-tiles">${tile('a', 'YOU GET')}${button({ html: '<span aria-hidden="true">⇅</span>', kind: 'plain', cls: 'tr-swap', id: 'tr-swap', aria: 'Swap the two sides', attr: { type: 'button', title: 'Swap the two sides' } })}${tile('b', 'CONVERT INTO')}${tile('c', 'YOU PAY WITH')}</div>` : ''}
     ${selectField({ label: 'Holding', spanId: 'l-asset', cls: hide.trim(), name: 'asset', aria: null, optionsHtml: opt(holdFor(plat0), pre.asset) })}
     ${t1 ? '' : `<div class="tr-swaprow">${button({ html: '<span aria-hidden="true">⇅</span> Swap', kind: 'plain', cls: 'tr-swap', id: 'tr-swap-l', aria: 'Swap the two sides', attr: { type: 'button' } })}</div>`}
