@@ -28,8 +28,10 @@ with sync_playwright() as p:
     rows=pg.evaluate("[...document.querySelectorAll('#aclist .row:not([disabled])')].map(r=>r.innerText.replace(/\\n/g,' '))")
     ok('search "kucoin futures" finds nothing: Transfer offers Spot wallets only (%s)'%rows, len(rows)==0)
     pg.fill('#acq','kucoin spot'); pg.wait_for_timeout(300)
-    pg.click('#aclist .row:not([disabled]):has-text("BTC")'); pg.wait_for_timeout(300)
-    ok('To button says where it is', 'KuCoin' in pg.inner_text('[data-which=to]') and 'Spot' in pg.inner_text('[data-which=to]'))
+    ok('v16.174: Transfer does not offer another coin', pg.locator('#aclist .row:not([disabled]):has-text("BTC")').count() == 0)
+    pg.fill('#acq','bitget usdt'); pg.wait_for_timeout(300)
+    pg.locator('#aclist .row:not([disabled]), #aclist [data-more]').first.click(); pg.wait_for_timeout(500)
+    ok('To button says where it is', 'Bitget' in pg.inner_text('[data-which=to]'))
     pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
     # account form: wallet field
     pg.evaluate("""(async()=>{const u=await import('/js/ui.js');u.ACT.acct({dataset:{id:'k2'}})})()""")

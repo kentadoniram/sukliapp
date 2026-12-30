@@ -922,6 +922,8 @@ function oddPrices(h) {
 
 // One entry menu for investments, same order everywhere: Trade, Transfer, Expense, Income.
 // From a platform or an asset the platform is already chosen; fees of trades are booked as expenses on their own.
+// on a platform's page the + button is already about that platform
+export const hereAccount = () => (INV.sec === 'platform' && currentPlatform(get()) ? { ex: currentPlatform(get()) } : {});
 export function invEntryMenu({ id = '', ex = '' } = {}) {
   const db = get(), a0 = db.accounts.find((x) => x.id === id), plat0 = ex || (a0 ? exchangeOf(a0) : '');
   const items = live(db.accounts).filter((x) => !x.archived && inInvest(x));

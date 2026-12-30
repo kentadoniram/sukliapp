@@ -336,7 +336,7 @@ ACT['edit-now'] = (el) => { const t = get().txs.find((x) => x.id === el.dataset.
 ACT.edit = (el) => { const t = get().txs.find((x) => x.id === el.dataset.id); if (t && t.auto && t.kind === 'income' && openInterestDetail(t)) return; if (!openEntryView(el.dataset.id)) ACT['edit-now'](el); };
 ACT.add = async () => {
   // on the Investments tab the + button asks which account and what kind of entry
-  if ((location.hash.replace(/^#\/?/, '').split('?')[0]) === 'invest') { (await import('./invest.js')).invEntryMenu(); return; }
+  if ((location.hash.replace(/^#\/?/, '').split('?')[0]) === 'invest') { const m = await import('./invest.js'); m.invEntryMenu(m.hereAccount()); return; }
   const db = get(), k = startKind(db);
   if (k) { openEntry(k === 'expense' ? {} : { preset: { kind: k } }); return; }
   // "Ask me every time": pick the type first, so the wrong window is never opened by accident

@@ -11,7 +11,7 @@ import { iconGroupsFull, catIcon, ICONS, ICON_KEYS, iconKeyOf, iconSvg, guessIco
 import { GICONS, GKEYS, gsvg, pickOwnImage, merchPic } from './pictures.js';
 import {
   get, commit, undoLast, uid, stamp, nowStamp, toLocalInput, fromLocalInput, rateFor, fmt, freqNames, accountMap, catMap,
-  findOrAddCategory, groupColor, groupLetter, accLabel, accDot, BASE, HOME, homeFx, homeRate, balances, CUR, priv, softDelete, exactAmt, r9, qtyR, commitQuiet, isEarnAcct, isSpotAcct, EARN_MSG, appMode
+  findOrAddCategory, groupColor, groupLetter, accLabel, accDot, BASE, HOME, homeFx, homeRate, balances, CUR, priv, softDelete, exactAmt, r9, qtyR, commitQuiet, isEarnAcct, isSpotAcct, platformOf, EARN_MSG, appMode
 } from './core.js';
 import { buildGraph, makeResolver, explain } from './simgraph.js';
 import { priceCurs } from './paycompare.js';
@@ -48,8 +48,9 @@ import { esc, sheet, toast, ic, confirmDialog, promptDialog, keepScroll } from '
 import { personName, siblingsOf, addCurrencyNow } from './people.js';
 import { applyHide } from './appearance.js';
 import { openDatePicker, prettyDate } from './datepicker.js';
-import { openCurrencyPicker, favCurs, flagOf, curIcon } from './curpicker.js';
+import { openCurrencyPicker, favCurs, flagOf, curIcon, isCoin } from './curpicker.js';
 import { openAccountPicker } from './acctpicker.js';
+import { ensureAsset } from './tokens.js';
 import { pickerList, enhanceSelect } from './picker.js';
 import { similarNames } from './merchants.js';
 import { openMerchantPicker, canonMerchant, guessMerchant } from './merchantpick.js';
@@ -352,6 +353,12 @@ export function openEntry(opts = {}) {
   }
   // what the account holds right now, shown under its name in a transfer
   const balLine = (id) => { const a = acctOf(id); if (!a) return ''; const v = balances(get()).get(id) || 0; return `<small class="acctbal ${v < 0 ? 'neg' : ''}">${a.exchange && a.wallet ? `${esc(a.wallet)} · ` : ''}Balance ${esc(fmt(v, a.cur, { force: !priv.on }))}</small>`; };
+  // Transfer/Move from a crypto exchange never assumes a conversion: another coin account must hold the same coin (swapping coins is Trade).
+  // Banks, cash and e-wallets stay choosable, so selling a coin for pesos or yen is still possible when you pick one yourself.
+  const moveCoin = () => { const a = acctOf(f.acct); if (f.kind !== 'transfer' || f.debt || !a || !platformOf(a) || !isCoin(a.cur)) return ''; const to = existing && acctOf(existing.toAcct); return to && to.cur !== a.cur && existing.acct === a.id ? '' : a.cur; };
+  const sameCoinTo = (coin) => { const a = acctOf(f.acct), hints = transferHints(get()).routes.filter((r) => r.from === f.acct).sort((x, y) => y.n - x.n).map((r) => acctOf(r.to)); const ok = (o) => o && !o.deleted && !o.archived && o.id !== a.id && o.cur === coin; return (hints.find(ok) || get().accounts.find((o) => ok(o) && platformOf(o) && platformOf(o) !== platformOf(a) && isSpotAcct(o)) || {}).id || ''; };
+  // exchanges you use that have no line for this coin yet
+  const otherPlats = (coin) => { const live = get().accounts.filter((o) => !o.deleted && !o.archived && o.type === 'crypto' && o.exchange), mine = platformOf(acctOf(f.acct)); return [...new Set(live.map((o) => o.exchange))].filter((p) => p !== mine && !live.some((o) => o.exchange === p && o.cur === coin)).sort().map((p) => ({ label: p, run: () => { const n = ensureAsset(p, coin); f.toAcct = n.id; renderAccts(); renderFx(); syncCross(); } })); };
   function renderAccts() {
     updateNamePh();
     const el = $f('acctrow');
@@ -373,10 +380,12 @@ export function openEntry(opts = {}) {
       const mBtn = `<div class="field"><span>${fl.mLabel}</span>${button({ html: `${esc(accLabel(ma) || 'Choose')} ▾${balLine(f[mk])}`, kind: 'plain', cls: 'acctbtn', e: 'acctpick', attr: { 'data-which': which(mk) } })}${sel(mk, f[pk], mk === 'acct' ? '' : undefined)}</div>`;
       el.innerHTML = `<div class="two dbtpair">${pBtn}${mBtn}</div>${q}<p class="hint">${fl.hint}</p>`;
     } else {
-      if (!f.toAcct) { const o = get().accounts.find((x) => !x.deleted && !x.archived && x.id !== f.acct); f.toAcct = o ? o.id : ''; }
+      const coin = moveCoin();
+      if (coin) { const to = acctOf(f.toAcct); if (!to || (to.cur !== coin && isCoin(to.cur))) f.toAcct = sameCoinTo(coin); }
+      else if (!f.toAcct) { const o = get().accounts.find((x) => !x.deleted && !x.archived && x.id !== f.acct); f.toAcct = o ? o.id : ''; }
       el.innerHTML = `<div class="two sw"><div class="field"><span>From</span>${button({ html: `${esc(accDot(acctOf(f.acct)) || 'Choose')} ▾${balLine(f.acct)}`, kind: 'plain', cls: 'acctbtn', e: 'acctpick', attr: { 'data-which': 'acct' } })}<select id="f-acct" hidden aria-hidden="true">${acctOptions(f.acct, f.toAcct, '', true)}</select></div>
         <div class="swapcol field"><span aria-hidden="true">&nbsp;</span>${button({ html: `${ic('swap')}`, kind: 'plain', cls: 'swapbtn', e: 'swapacct', aria: 'Swap From and To', title: 'Swap From and To' })}</div>
-        <div class="field"><span>To</span>${button({ html: `${esc(accDot(acctOf(f.toAcct)) || 'Choose')} ▾${balLine(f.toAcct)}`, kind: 'plain', cls: 'acctbtn', e: 'acctpick', attr: { 'data-which': 'to' } })}<select id="f-to" hidden aria-hidden="true">${acctOptions(f.toAcct, f.acct, undefined, true)}</select></div></div>`;
+        <div class="field"><span>To</span>${button({ html: `${esc(accDot(acctOf(f.toAcct)) || 'Choose')} ▾${balLine(f.toAcct)}`, kind: 'plain', cls: 'acctbtn', e: 'acctpick', attr: { 'data-which': 'to' } })}<select id="f-to" hidden aria-hidden="true">${acctOptions(f.toAcct, f.acct, undefined, true)}</select></div></div>${coin ? `<p class="hint">Moves ${esc(coin)} as it is. To swap it for another coin, use Trade.</p>` : ''}`;
     }
     renderConv();
     renderFee();
@@ -1283,7 +1292,7 @@ export function openEntry(opts = {}) {
       case 'pick': if (Date.now() - sgDone > 700) applyPick(v); break;
       case 'pickx': if (Date.now() - sgDone > 700) applyCross(($f('sugg')._cross || [])[+v]); break;
       case 'acctpick': { const to = b.dataset.which === 'to', sel = $f(to ? 'f-to' : 'f-acct'), a = acctOf(f.acct);
-        openAccountPicker({ spot: f.kind === 'transfer' && !f.debt, selected: sel.value, skip: to ? f.acct : (f.kind === 'transfer' ? f.toAcct : ''), cur: to ? '' : (a && a.cur) || '', only: f.debt ? (isPersonSide(to) ? FLOWS[f.flow].only : 'pay') : '', add: f.debt ? (isPersonSide(to) ? { label: f.flow === 'borrow' ? 'Add a new lender' : f.flow === 'pay' ? 'Add a new card or loan' : 'Add a new person', run: addPerson } : { label: 'Add a new account', run: addMine }) : null, title: f.debt ? (isPersonSide(to) ? FLOWS[f.flow].pLabel : FLOWS[f.flow].mLabel) : to ? 'To account' : f.kind === 'transfer' ? 'From account' : 'Account' }, (id) => { sel.value = id; sel.dispatchEvent(new Event('change', { bubbles: true })); }); break; }
+        const coin = to ? moveCoin() : ''; openAccountPicker({ coin, more: coin ? otherPlats(coin) : [], spot: f.kind === 'transfer' && !f.debt, selected: sel.value, skip: to ? f.acct : (f.kind === 'transfer' ? f.toAcct : ''), cur: to ? '' : (a && a.cur) || '', only: f.debt ? (isPersonSide(to) ? FLOWS[f.flow].only : 'pay') : '', add: f.debt ? (isPersonSide(to) ? { label: f.flow === 'borrow' ? 'Add a new lender' : f.flow === 'pay' ? 'Add a new card or loan' : 'Add a new person', run: addPerson } : { label: 'Add a new account', run: addMine }) : null, title: f.debt ? (isPersonSide(to) ? FLOWS[f.flow].pLabel : FLOWS[f.flow].mLabel) : to ? 'To account' : f.kind === 'transfer' ? 'From account' : 'Account' }, (id) => { sel.value = id; sel.dispatchEvent(new Event('change', { bubbles: true })); }); break; }
       case 'curpick': openCurrencyPicker((c) => { const sel = $f('f-cur'); if (![...sel.options].some((o) => o.value === c)) sel.add(new Option(c, c)); sel.value = c; sel.dispatchEvent(new Event('change', { bubbles: true })); }, { title: 'Currency' }); break;
       case 'route': pickRoute(b.dataset.from, b.dataset.to); break;
       case 'calc': openCalc(); break;

@@ -38,6 +38,6 @@ with sync_playwright() as p:
     ok('7 transfer accounts read Platform.Asset %s' % t, any(x.startswith('ZzEx.BTC') for x in t) and not any('(Spot)' in x for x in t))
     pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
     pg.evaluate("(async()=>{(await import('/js/acctpicker.js')).openAccountPicker({},()=>{})})()"); pg.wait_for_timeout(500)
-    ok('7 and in the account list', 'ZzEx.BTC' in pg.locator('.sheet').last.inner_text())
+    ok('7 and in the account list: the platform is the heading, the row is just the asset', any(h.endswith('ZzEx') for h in pg.locator('.sheet').last.locator('h3').all_inner_texts()) and 'BTC' in pg.locator('.sheet').last.locator('.row strong').all_inner_texts())
     ok('no page errors %s' % errs, not errs); b.close()
 raise SystemExit(0 if all(R) else 1)

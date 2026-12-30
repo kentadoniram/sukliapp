@@ -18,7 +18,8 @@ with sync_playwright() as p:
     ok('Transfer lists no Futures, Options, Margin or Other wallet', not any(w in o for o in opts for w in BAD), [o for o in opts if any(w in o for w in BAD)][:3])
     pg.click('[data-which=to]'); pg.wait_for_selector('#aclist .row'); pg.wait_for_timeout(200)
     vis = pg.evaluate("[...document.querySelectorAll('#aclist .row')].map(r=>r.innerText.replace(/\\n/g,' '))")
-    ok('the visible To picker lists Spot wallets', any('ZZX' in o and 'Spot' in o for o in vis), vis[:4])
+    heads = pg.evaluate("[...document.querySelectorAll('#aclist h3')].map(h=>h.textContent)")   # v16.174: rows under a platform heading drop its name
+    ok('the visible To picker lists Spot wallets', any(h.endswith('ZZX') for h in heads) and any('USDT' in o and 'Spot' in o for o in vis), vis[:4])
     ok('the visible To picker lists no Futures, Options, Margin or Other wallet', not any(w in o for o in vis for w in BAD), [o for o in vis if any(w in o for w in BAD)][:3])
     pg.evaluate("document.querySelectorAll('.scrim').forEach(e=>e.remove())")
     pg.evaluate("async()=>{const m=await import('/js/trades.js');m.openTrade({platform:'ZZX'})}"); pg.wait_for_timeout(700)
