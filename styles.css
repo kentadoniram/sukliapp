@@ -4989,7 +4989,7 @@ table.stats { width: 100%; border-collapse: collapse; font-size: var(--fz-13); }
 .cftrend .farbar, .legend i.k.far { fill: var(--warn); background: var(--warn); }
 .brbar .freq { fill: var(--line); }
 
-/* two-line rows: the name has the whole first line; on the second, detail sits left and the amount right */
+/* two-line rows: account rows put the amount beside the detail; transaction rows put the amount beside the name and what it is worth beside the detail */
 .row:is(.txrow, .acct:not(.hold)), .rows > .row:is(.txrow, .acct:not(.hold)) { display: grid; grid-template-columns: var(--box-36) minmax(0, 1fr) auto; column-gap: var(--sp-4); row-gap: var(--sp-1); align-items: start; padding-block: var(--sp-5); }
 .row.acct:not(.hold), .rows > .row.acct:not(.hold) { grid-template-columns: var(--box-28) minmax(0, 1fr) auto; }
 .row:is(.txrow, .acct:not(.hold)) > .badge { grid-area: 1 / 1 / span 2; }
@@ -5008,4 +5008,9 @@ table.stats { width: 100%; border-collapse: collapse; font-size: var(--fz-13); }
 .row.txrow.selrow > .badge { grid-area: 1 / 2 / span 2; }
 .row.txrow.selrow .rmain > * { grid-column: 3 / -1; }
 .row.txrow.selrow .rmain > strong + small { grid-area: 2 / 3; }
-.row.txrow.selrow > .ramt { grid-area: 2 / 4; }
+.row.txrow:not(.acct) > .ramt { display: contents; }
+.row.txrow:not(.acct) .ramt > * { grid-column: 3; grid-row: 2; justify-self: end; align-self: baseline; text-align: right; }
+.row.txrow:not(.acct) .ramt > b { grid-row: 1; }
+.row.txrow:not(.acct) .rmain > strong { grid-column: 2; }
+.row.txrow.selrow .ramt > * { grid-column: 4; }
+.row.txrow.selrow .rmain > strong { grid-column: 3; }

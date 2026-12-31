@@ -31,7 +31,7 @@ with sync_playwright() as p:
     # Recent transactions filter tabs
     pg.evaluate("(async()=>{const m=await import('/js/invnav.js');m.INV.plat='Bitget';m.setSec('platform');window.dispatchEvent(new Event('sukli-render'))})()"); pg.wait_for_timeout(900)
     pg.locator('[data-act=plat-tx]').first.click(); pg.wait_for_timeout(700)
-    tabs = pg.locator('.sheet .txtab[data-act=inv-txf]'); ok('seven filter tabs with counts', tabs.count() == 7 and pg.locator('.sheet .txtab[data-act=inv-txf] small').count() == 7)
+    tabs = pg.locator('.sheet .txtab[data-act=inv-txf]'); ok('eight filter tabs with counts', tabs.count() == 8 and pg.locator('.sheet .txtab[data-act=inv-txf] small').count() == 8)
     ok('tabs sit in one line', pg.evaluate("(()=>{const t=[...document.querySelectorAll('.sheet .txtab[data-act=inv-txf]')].map(x=>Math.round(x.getBoundingClientRect().top));return new Set(t).size===1})()"))
     ok('no box around a tab', pg.evaluate("getComputedStyle(document.querySelector('.sheet .txtab')).borderTopWidth")=='0px')
     n_all = int(pg.locator('.sheet .txtab[data-act=inv-txf] small').nth(0).inner_text()); n_buy = int(pg.locator('.sheet .txtab[data-act=inv-txf] small').nth(1).inner_text())

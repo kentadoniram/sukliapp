@@ -34,7 +34,7 @@ with sync_playwright() as p:
     cnt = lambda: pg.evaluate("(document.querySelector('.invtx')||document).querySelectorAll('.row, .txrow').length")
     allm = cnt(); tabs = pg.locator('.txtab[data-act=inv-txf]'); n = tabs.count()
     pg.locator('.txtab[data-act=inv-txf]').nth(1).click(); pg.wait_for_timeout(400); k = cnt()
-    ok('the kind tabs narrow the month list (double filter)', n == 7 and k <= allm, (allm, k))
+    ok('the kind tabs narrow the month list (double filter)', n == 8 and k <= allm, (allm, k))
     ok('the list starts on the month shown (From and To are set)', pg.locator('.txdate b').first.inner_text() != 'Any date')
     ok('no script errors', not errs, errs)
     b.close()

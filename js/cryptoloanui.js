@@ -109,33 +109,49 @@ export function openRepay(id) {
   const db = get(), l = (db.settings.cryptoLoans || []).find((x) => x.id === id); if (!l || l.status !== 'open') return;
   const a = accrued(db, l), cols = l.collateral.filter((c) => c.qty > 0);
   const s = sheet(`<div class="clf"><p class="hint">Pay part of the loan or all of it. <b>Nothing is recorded as spending until the loan is fully repaid</b>; then all the interest is saved as one expense.</p>
-    ${textField({ label: `Current Loan (${l.loanCur}): the loan plus interest so far`, name: 'cur', inputmode: 'decimal', value: String(r8(a.owed)) })}
-    ${textField({ label: `Payment now (${l.loanCur}): all of it closes the loan`, name: 'pay', inputmode: 'decimal', value: String(r8(a.owed)) })}
+    ${textField({ label: `Amount you actually paid (${l.loanCur})`, name: 'pay', inputmode: 'decimal' })}
+    <label class="clliq"><input type="checkbox" name="full"> This payment closed the loan</label>
+    <div id="cl-curbox">${textField({ label: `Loan balance on the exchange (${l.loanCur}), if it differs`, name: 'cur', inputmode: 'decimal' })}</div>
     <div class="segm" role="group" aria-label="Pay with">${segChoice({ label: 'Collateral', on: true, attr: { 'data-src': 'collateral' } })}${segChoice({ label: `${l.loanCur} in Spot`, on: false, attr: { 'data-src': 'spot' } })}</div>
-    <div id="cl-cbox" class="iadj">${selectField({ label: 'Collateral used', name: 'ccur', aria: null, optionsHtml: cols.map((c) => `<option value="${esc(c.cur)}">${esc(c.cur)} · ${exactAmt(r8(c.qty))}</option>`).join('') })}${textField({ label: 'Loaned Asset (Equivalent)', name: 'eq', inputmode: 'decimal' })}</div>
+    <div id="cl-cbox" class="iadj">${selectField({ label: 'Collateral used', name: 'ccur', aria: null, optionsHtml: cols.map((c) => `<option value="${esc(c.cur)}">${esc(c.cur)} · ${exactAmt(r8(c.qty))}</option>`).join('') })}${textField({ label: 'Collateral actually used', name: 'eq', inputmode: 'decimal' })}</div>
     <label class="clliq"><input type="checkbox" name="liq"> Liquidated by the exchange (LTV ${LIQ_LTV}%, penalty fee)</label>
     <div id="cl-pen" hidden>${textField({ label: 'Penalty fee (% of the loan)', name: 'pen', inputmode: 'decimal', value: String(PENALTY_PCT) })}</div>
     <p id="cl-rint" class="hint"></p><p id="cl-racc" class="hint"></p>${whenField('Paid on')}
     <div class="btnrow">${button({ label: 'Pay', kind: 'primary', id: 'cl-pay' })}</div></div>`, { title: 'Repay Crypto Loan' });
   bindWhen(s.el);
-  const q = (n) => s.el.querySelector(`[name=${n}]`); let src = 'collateral', eqTouched = false, curTouched = false, payTouched = false;
-  // the amounts are what is owed on the "Paid on" date, not today: they follow that date until you type your own
-  const follow = () => { if (!curTouched) q('cur').value = String(r8(accrued(get(), l, localMs(q('when').value.trim()) || Date.now()).owed)); if (!payTouched) q('pay').value = q('cur').value; };
-  const liq = () => !!q('liq').checked;
-  const args = () => ({ liquidate: liq(), penaltyPct: q('pen').value, current: q('cur').value, pay: liq() ? '' : q('pay').value, collCur: q('ccur').value, collUsed: eqTouched ? q('eq').value : '', src });
+  const q = (n) => s.el.querySelector(`[name=${n}]`); let src = 'collateral', fullTouched = false;
+  // the app's estimates are only grey hints: what is recorded is what you type from the exchange
+  const liq = () => !!q('liq').checked, full = () => !liq() && q('full').checked;
+  const args = () => ({ liquidate: liq(), penaltyPct: q('pen').value, current: full() ? q('pay').value : q('cur').value, pay: liq() ? '' : q('pay').value, collCur: q('ccur').value, collUsed: q('eq').value, src });
   const info = () => {
-    const p = repayPlan(get(), l, args(), localMs(q('when').value.trim()) || Date.now()); if (!eqTouched) q('eq').value = String(r8(p.eq));
-    s.el.querySelector('#cl-cbox').hidden = src !== 'collateral' && !liq(); s.el.querySelector('#cl-pen').hidden = !liq(); q('pay').disabled = liq();
+    const at = localMs(q('when').value.trim()) || Date.now(), est = accrued(get(), l, at).owed, paid = q('pay').value.trim();
+    if (!fullTouched) q('full').checked = !!paid && num(paid) + 1e-9 >= (q('cur').value.trim() ? num(q('cur').value) : r8(est));
+    const p = repayPlan(get(), l, args(), at), coll = src === 'collateral' || liq();
+    q('pay').placeholder = q('cur').placeholder = String(r8(est)); q('eq').placeholder = String(r8(p.eq));
+    q('eq').closest('label').firstElementChild.textContent = `${p.collCur} actually used from the collateral`;
+    s.el.querySelector('#cl-cbox').hidden = !coll; s.el.querySelector('#cl-pen').hidden = !liq(); s.el.querySelector('#cl-curbox').hidden = full();
+    q('pay').closest('label').hidden = liq(); q('full').closest('label').hidden = liq();
     const pen = liq() ? r8(p.current * num(q('pen').value) / 100) : 0;
-    s.el.querySelector('#cl-rint').textContent = liq() ? `Liquidation: the whole loan (${exactAmt(r8(p.current))} ${l.loanCur}) is paid from the collateral, plus a ${num(q('pen').value)}% penalty of ${exactAmt(pen)} ${l.loanCur}, saved as its own expense. The rest of the collateral returns to Spot.` : p.full ? `Closes the loan. Interest in total ${exactAmt(r8(Math.max(0, p.paid + p.pay - l.principal)))} ${l.loanCur}; the rest of the collateral returns to Spot.` : `${exactAmt(r8(p.left))} ${l.loanCur} left to pay after this.`;
-    s.el.querySelector('#cl-racc').textContent = Math.abs(p.err) > 1e-9 ? `App estimate ${exactAmt(r8(p.est))} ${l.loanCur}; your Current Loan differs by ${p.err >= 0 ? '+' : ''}${p.err.toFixed(2)}% (accuracy ${accuracyPct(p.est, p.current).toFixed(2)}%). Your number is used.` : 'Estimate only: type the balance your exchange shows if it differs.';
-    s.el.querySelector('#cl-pay').textContent = liq() ? 'Record liquidation' : p.full ? 'Pay and close the loan' : 'Make partial payment';
+    s.el.querySelector('#cl-rint').textContent = liq() ? `Liquidation: type the loan balance the exchange took from the collateral. It adds a ${num(q('pen').value)}% penalty of ${exactAmt(pen)} ${l.loanCur}, saved as its own expense. The rest of the collateral returns to Spot.` : !paid ? 'Type what the exchange shows you paid.' : p.full ? `Closes the loan. Interest in total ${exactAmt(r8(Math.max(0, p.paid + p.pay - l.principal)))} ${l.loanCur}; the rest of the collateral returns to Spot.` : `${exactAmt(r8(p.left))} ${l.loanCur} left to pay after this.`;
+    const typed = full() ? paid : q('cur').value.trim();
+    s.el.querySelector('#cl-racc').textContent = typed && Math.abs(p.err) > 1e-9 ? `App estimate ${exactAmt(r8(p.est))} ${l.loanCur}; your number differs by ${p.err >= 0 ? '+' : ''}${p.err.toFixed(2)}% (accuracy ${accuracyPct(p.est, p.current).toFixed(2)}%). Your number is used.` : `App estimate owed: ${exactAmt(r8(est))} ${l.loanCur}.`;
+    s.el.querySelector('#cl-pay').textContent = liq() ? 'Record liquidation' : p.full && paid ? 'Pay and close the loan' : 'Make partial payment';
   };
-  s.el.addEventListener('input', (e) => { if (e.target.name === 'eq' && !liq()) eqTouched = true; if (e.target.name === 'pay' || e.target.name === 'cur') eqTouched = false; if (e.target.name === 'cur') curTouched = true; if (e.target.name === 'pay') payTouched = true; if (e.target.name === 'when') { eqTouched = false; follow(); } info(); });
-  s.el.addEventListener('change', (e) => { if (e.target.name === 'ccur' || e.target.name === 'liq') eqTouched = false; info(); });
+  // what still has to be typed before this can be saved
+  const missing = () => {
+    if (liq() && !q('cur').value.trim()) return 'Type the loan balance the exchange liquidated.';
+    if (!liq() && !q('pay').value.trim()) return 'Type the amount you actually paid.';
+    if ((src === 'collateral' || liq()) && !q('eq').value.trim()) return 'Type how much collateral was actually used.';
+    if (liq()) return '';
+    const p = repayPlan(get(), l, args(), localMs(q('when').value.trim()) || Date.now());
+    if (full()) return p.paid + p.pay + 1e-9 < l.principal ? 'That is less than what you borrowed. Untick “closed the loan” if some is still owed.' : '';
+    return p.full ? 'This pays all of it. Tick “This payment closed the loan”, or type the balance the exchange still shows.' : '';
+  };
+  s.el.addEventListener('input', (e) => { if (e.target.name === 'full') fullTouched = true; info(); });
+  s.el.addEventListener('change', (e) => { if (e.target.name === 'full') fullTouched = true; info(); });
   s.el.addEventListener('click', (e) => { const b = e.target.closest('[data-src]'); if (!b) return; src = b.dataset.src; s.el.querySelectorAll('[data-src]').forEach((x) => x.classList.toggle('on', x === b)); info(); });
   info();
-  s.el.querySelector('#cl-pay').addEventListener('click', () => { const r = repayLoan(id, { ...args(), when: q('when').value.trim() || nowStamp() }); if (!r.ok) { toast(r.msg); return; } s.close(); toast(r.msg); rerender(); });
+  s.el.querySelector('#cl-pay').addEventListener('click', () => { const need = missing(); if (need) { toast(need); return; } const r = repayLoan(id, { ...args(), when: q('when').value.trim() || nowStamp() }); if (!r.ok) { toast(r.msg); return; } s.close(); toast(r.msg); rerender(); });
 }
 
 // ---- Update from the exchange: real balance or interest, and the APR if it changed ----

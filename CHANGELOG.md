@@ -6,6 +6,7 @@ The README keeps only the latest few entries; this file is the full record. Desi
 
 ## What's new in v16
 
+- **16.179:** Transaction rows: the amount is on the name line and its converted value on the detail line. Investment transaction lists show name, date and time, and amount (tap for the rest) and have a new Loan filter. Repay Crypto Loan no longer pre-fills amounts: you type what you paid and the collateral used (the app's figures are grey hints) and say whether it closed the loan.
 - **16.178:** The Investments platform filter is a single dropdown that lists only platforms found in the listed entries. A normal transfer between a bank or wallet and an exchange coin asks whether it is a P2P buy or sell. A typed received amount is no longer recalculated from the rounded rate.
 - **16.177:** Swap buttons redesigned: as tall as the boxes beside them in Transfer, P2P and Internal Transfer, and a full-width box between the two assets when converting.
 - **16.176:** Transfer outside Investments works as before (any account, conversion and rate); the move-only transfer applies only in Investments; P2P shows From, a swap button and To like a transfer (swapping turns a buy into a sale).

@@ -68,18 +68,22 @@ with sync_playwright() as p:
     m = pg.evaluate("(async()=>{const l=await import('/js/cryptoloan.js');return [1000*(1+l.growth(91,48)), l.interestOf(1000,91,48)]})()")
     ok('loan interest formula on the loan amount %s' % m, abs(m[0] - 1004.99849339) < 1e-6 and abs(m[1] - 4.99849339) < 1e-6)
     go_invest(pg, 'ZzEx'); expand(pg); pg.click('[data-act=cl-repay]'); pg.wait_for_selector('[name=cur]')
-    cur = float(pg.input_value('[name=cur]')); lo = float(pg.input_value('[name=pay]')); exp = r['exp']
-    ok('Current Loan starts from the balance you typed (902) %s' % cur, abs(lo - cur) < 1e-6 and 902 <= cur and abs(cur - exp) < 0.05)
+    cur = float(pg.get_attribute('[name=cur]', 'placeholder')); exp = r['exp']
+    ok('nothing is filled in for you; the estimate from the balance you typed (902) is only a hint %s' % cur, pg.input_value('[name=pay]') == '' and pg.input_value('[name=cur]') == '' and 902 <= cur and abs(cur - exp) < 0.05)
+    pg.click('#cl-pay'); pg.wait_for_timeout(300); ok('cannot save without the amount you paid', pg.locator('#cl-pay').count() == 1)
     pg.select_option('[name=ccur]', 'USDC'); pg.fill('[name=pay]', '400'); pg.wait_for_timeout(200)
-    ok('equivalent collateral is suggested', abs(float(pg.input_value('[name=eq]')) - 400) < 0.01)
+    ok('equivalent collateral is only a hint', pg.input_value('[name=eq]') == '' and abs(float(pg.get_attribute('[name=eq]', 'placeholder')) - 400) < 0.01)
+    pg.fill('[name=eq]', '400')
     pg.eval_on_selector('[name=when]', '(e,v)=>{e.value=v;e.dispatchEvent(new Event("input",{bubbles:true}))}', '2026-11-30 12:00:00'); pg.click('#cl-pay'); pg.wait_for_timeout(700)
     r = pg.evaluate("""(async()=>{const c=await import('/js/core.js'),d=c.get(),b=c.balances(d),l=d.settings.cryptoLoans[0];const lw=d.accounts.find(a=>a.cur==='USDC'&&a.wallet==='Loan'),debt=d.accounts.find(a=>a.id===l.debtId);
       return {st:l.status,n:(l.pays||[]).length,exp:d.txs.filter(t=>!t.deleted&&t.kind==='expense'&&t.cryptoLoan).length,usdcLoan:b.get(lw.id),debt:b.get(debt.id),coll:l.collateral.find(x=>x.cur==='USDC').qty}})()""")
     ok('partial payment: loan still open, no spending recorded, collateral used %s' % r, r['st'] == 'open' and r['n'] == 1 and r['exp'] == 0 and abs(r['usdcLoan'] - 600) < 1e-6 and abs(r['coll'] - 600) < 1e-6 and abs(r['debt'] + 500) < 1e-6)
     go_invest(pg, 'ZzEx'); expand(pg); ok('card shows what is left to pay', 'paid 400' in pg.inner_text('.cloan'))
     expand(pg); pg.click('[data-act=cl-repay]'); pg.wait_for_selector('[name=cur]'); pg.select_option('[name=ccur]', 'USDC'); pg.eval_on_selector('[name=when]', '(e,v)=>{e.value=v;e.dispatchEvent(new Event("input",{bubbles:true}))}', '2026-11-30 13:00:00'); pg.wait_for_timeout(200)
-    back = float(pg.input_value('[name=cur]'))
-    ok('a backdated payment owes what was owed on that date, not today %s' % back, 502 < back < 503 and abs(float(pg.input_value('[name=pay]')) - back) < 1e-9)
+    back = float(pg.get_attribute('[name=cur]', 'placeholder'))
+    ok('a backdated payment owes what was owed on that date, not today %s' % back, 502 < back < 503)
+    pg.fill('[name=pay]', str(back)); pg.fill('[name=eq]', str(back)); pg.wait_for_timeout(200)
+    ok('paying all of it ticks "closed the loan"', pg.is_checked('[name=full]'))
     pg.click('#cl-pay'); pg.wait_for_timeout(700)
     r = pg.evaluate("""(async()=>{const c=await import('/js/core.js'),d=c.get(),b=c.balances(d),l=d.settings.cryptoLoans[0],ex=d.txs.filter(t=>!t.deleted&&t.kind==='expense'&&t.cryptoLoan);
       return {st:l.status,exp:ex.length,amt:ex.map(t=>t.cur),usdc:b.get('lu'),btc:b.get('lb'),interest:l.paid&&l.paid.interest}})()""")

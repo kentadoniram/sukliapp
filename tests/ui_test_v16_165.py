@@ -15,10 +15,9 @@ return {n:r.length, under:r.every(e=>e.querySelector('.ramt').getBoundingClientR
 right:r.every(e=>Math.abs(e.getBoundingClientRect().right - parseFloat(getComputedStyle(e).paddingRight) - e.querySelector('.ramt').getBoundingClientRect().right) < 2),
 cut:r.filter(e=>{const s=e.querySelector('.rmain strong');return s.scrollWidth>s.clientWidth+1}).length}})()"""
 TX = """(()=>{const r=[...document.querySelectorAll('.row.txrow')].filter(e=>e.offsetHeight).slice(0,30);
-const box=(e,q)=>e.querySelector(q).getBoundingClientRect();
-return {n:r.length, under:r.every(e=>box(e,'.ramt').top >= box(e,'.rmain strong').bottom-1),
-apart:r.every(e=>box(e,'.rmain strong + small').right <= box(e,'.ramt').left+1),
-wide:r.every(e=>box(e,'.rmain strong').right >= box(e,'.ramt').right-2)}})()"""
+const box=(e,q)=>e.querySelector(q).getBoundingClientRect(), mid=(b)=>b.top+b.height/2;
+return {n:r.length, beside:r.every(e=>Math.abs(mid(box(e,'.ramt > b'))-mid(box(e,'.rmain strong')))<4 && box(e,'.rmain strong').right <= box(e,'.ramt > b').left+1),
+apart:r.every(e=>[...e.querySelectorAll('.ramt > small')].every(s=>box(e,'.rmain > strong + small').right <= s.getBoundingClientRect().left+1))}})()"""
 
 with sync_playwright() as p:
     b = p.chromium.launch()
@@ -40,13 +39,13 @@ with sync_playwright() as p:
                 r = pg.evaluate(js)
                 at = f'{width} {mode} {view}'
                 ok(f'{at}: rows shown', r['n'] > 0, r)
-                ok(f'{at}: amount sits under the name', r['under'], r)
                 if view == 'accounts':
+                    ok(f'{at}: amount sits under the name', r['under'], r)
                     ok(f'{at}: no name is cut', r['cut'] == 0, r)
                     ok(f'{at}: the amount is on the right side', r['right'], r)
                 else:
-                    ok(f'{at}: detail and amount do not collide', r['apart'], r)
-                    ok(f'{at}: the name has the whole width', r['wide'], r)
+                    ok(f'{at}: amount sits beside the name', r['beside'], r)
+                    ok(f'{at}: detail and converted value do not collide', r['apart'], r)
                 ok(f'{at}: page does not scroll sideways', pg.evaluate('document.documentElement.scrollWidth') <= width)
         ok(f'{width}: no page errors', not errs, errs)
         pg.close()

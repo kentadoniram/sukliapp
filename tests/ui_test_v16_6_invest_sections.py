@@ -26,8 +26,8 @@ with sync_playwright() as p:
         ok(n+'platform tab shows selected name', name in labs[1])
         has=pg.evaluate("({hero:!!document.querySelector('.plat-hero'),graph:!!document.querySelector('.invline svg'),pl:/Profit and Loss/.test(document.body.innerText),met:/Other Metrics/.test(document.body.innerText),tx:/Transactions on/.test(document.body.innerText)})")
         ok(n+'platform page has hero, graph, P&L, metrics, transactions %s'%has, all(has.values()))
-        rows=pg.evaluate("[...document.querySelectorAll('.invtx > *')].map(e=>e.textContent)")
-        bad=[r for r in rows if name not in r]
+        rows=pg.evaluate("async(n)=>{const c=await import('/js/core.js'),i=await import('/js/invest.js'),d=c.get(),a=c.accountMap(d);return [...document.querySelectorAll('.invtx > *')].map(e=>{const t=d.txs.find(x=>x.id===e.dataset.id);return [a.get(t.acct),a.get(t.toAcct)].some(x=>x&&i.platOf(x)===n)})}", name)
+        bad=[r for r in rows if not r]
         ok(n+'transactions limited to this platform (%d rows, %d off-platform)'%(len(rows),len(bad)), len(rows)>0 and not bad)
         pg.click('.tabs a:has-text("Calendar")'); pg.wait_for_timeout(600)
         ok(n+'calendar shows investment-only note', pg.evaluate("/Entries that touch an investment account|Showing .* only/.test(document.body.innerText)"))

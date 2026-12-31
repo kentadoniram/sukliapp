@@ -41,7 +41,7 @@ with sync_playwright() as p:
         ok(f'{at}: the days are a shaded smooth line', pg.locator('.calmweek .sc-spark .sk-area').count() == 1 and 'C' in pg.locator('.calmweek .sk-line').get_attribute('d') and pg.locator('.calmweek .sc-spark').bounding_box()['height'] > 60)
         ok(f'{at}: the amount is centred', pg.evaluate("(()=>{const c=document.querySelector('.calmcard'),a=c.querySelector('.calmamt');return getComputedStyle(a).textAlign==='center'&&parseFloat(getComputedStyle(a).fontSize)<36})()"))
         ok(f'{at}: the month is written short', pg.inner_text('.mscard h1').strip() == 'Oct 2026', pg.inner_text('.mscard h1'))
-        ok(f'{at}: detail and amount share a line', pg.evaluate("""[...document.querySelectorAll('.calmrows .row')].every(r=>{const base=e=>{const i=document.createElement('i');i.style.cssText='display:inline-block;width:0;height:0;vertical-align:baseline';e.prepend(i);const y=i.getBoundingClientRect().bottom;i.remove();return y};return Math.abs(base(r.querySelector('.rmain > strong + small'))-base(r.querySelector('.ramt b')))<=1.5})"""))
+        ok(f'{at}: name and amount share a line', pg.evaluate("""[...document.querySelectorAll('.calmrows .row')].every(r=>{const base=e=>{const i=document.createElement('i');i.style.cssText='display:inline-block;width:0;height:0;vertical-align:baseline';e.prepend(i);const y=i.getBoundingClientRect().bottom;i.remove();return y};return Math.abs(base(r.querySelector('.rmain strong .tt'))-base(r.querySelector('.ramt b')))<=1.5})"""))
         ok(f'{at}: up to four spending tiles', 0 < pg.locator('.calmcat').count() <= 4)
         ok(f'{at}: page does not scroll sideways', pg.evaluate('document.documentElement.scrollWidth') <= width)
         before = pg.inner_text('.calmweek .calmhead')

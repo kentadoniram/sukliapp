@@ -76,8 +76,8 @@ export function invTxs(db, ids) { return db.txs.filter((t) => isInvTx(t, ids)).s
 
 // transaction list for one platform (newest first, in steps)
 // the filters of the Recent Transactions list: what to show by kind of entry
-const TXF = [['all', 'All', 'Everything on this platform'], ['buy', 'Buy', 'Buy only'], ['sell', 'Sell', 'Sell only'], ['trade', 'Buy & sell', 'Buy and sell'], ['p2p', 'P2P', 'P2P buys and sells'], ['transfer', 'Transfer', 'Transfers and moves only'], ['earn', 'Earn', 'Interest earn only']];
-const txFilter = (db, f) => { if (f === 'buy' || f === 'sell') return (t) => t.trade && t.trade.side === f; if (f === 'trade') return (t) => t.trade && (t.trade.side === 'buy' || t.trade.side === 'sell'); if (f === 'p2p') return (t) => t.trade && t.trade.p2p; if (f === 'transfer') { const e = earnedPred(db); return (t) => t.kind === 'transfer' && !t.trade && !e(t); } if (f === 'earn') return earnedPred(db); return () => true; };
+const TXF = [['all', 'All', 'Everything on this platform'], ['buy', 'Buy', 'Buy only'], ['sell', 'Sell', 'Sell only'], ['trade', 'Buy & sell', 'Buy and sell'], ['p2p', 'P2P', 'P2P buys and sells'], ['transfer', 'Transfer', 'Transfers and moves only'], ['earn', 'Earn', 'Interest earn only'], ['loan', 'Loan', 'Crypto loans: borrowing, collateral, payments and interest']];
+const txFilter = (db, f) => { if (f === 'buy' || f === 'sell') return (t) => t.trade && t.trade.side === f; if (f === 'trade') return (t) => t.trade && (t.trade.side === 'buy' || t.trade.side === 'sell'); if (f === 'p2p') return (t) => t.trade && t.trade.p2p; if (f === 'transfer') { const e = earnedPred(db); return (t) => t.kind === 'transfer' && !t.trade && !e(t); } if (f === 'earn') return earnedPred(db); if (f === 'loan') { const ac = accountMap(db); return (t) => !!t.cryptoLoan || [t.acct, t.toAcct].some((id) => (ac.get(id) || {}).wallet === 'Loan'); } return () => true; };
 // the platforms the entries of a list touch (besides the platform whose page this is); a choice keeps the entries that touch it
 const PF = {};
 const platsOf = (t, accts) => [...new Set([accts.get(t.acct), accts.get(t.toAcct)].filter((a) => a && inInvest(a)).map((a) => platOf(a)))];
@@ -105,6 +105,9 @@ const refreshTx = (key) => { const card = document.querySelector(`.invcard[data-
 export function txList(db, ids, key, step = 25) {
   const fl = String(rd('sukli-invtxf', 'all')), f = TXF.some((x) => x[0] === fl) ? fl : 'all', keep = txFilter(db, f);
   const inDates = invTxs(db, ids).filter(inRange(key)), accts = accountMap(db), cats = catMap(db);
+  // each line here says only what and when; tapping it opens the rest
+  const brief = (t) => { const when = prettyDate(t.date, !String(t.date).endsWith('00:00:00')).replace(`, ${new Date().getFullYear()}`, ''), nm = (id) => (accts.get(id) || {}).name || '?';
+    return { ...t, name: t.name || (t.kind === 'transfer' ? `${nm(t.acct)} → ${nm(t.toAcct)}` : ''), _sub: esc(when) }; };
   const wh = key === '@cal' ? 'for this choice' : 'on this platform';
   const here = key === '@cal' ? '' : key, pf = platformPick(key, inDates, accts, here, keep);
   const shown = f === 'earn' ? inDates : hideEarned(db, inDates), every = shown.filter(pf.keep), all = every.filter(keep), n = Math.max(step, +(rd('sukli-invtx-' + key, '') || step));
@@ -113,7 +116,7 @@ export function txList(db, ids, key, step = 25) {
   // v16.99: filter tabs with the number of entries under each, in one scrolling line (an underline marks the one shown), instead of a boxed wrapping switch
   const bar = `${dateBar(key)}${pf.html}<div class="txfbar" role="group" aria-label="Show which transactions">${TXF.map(([v, label, title]) => button({ html: `<span>${esc(label)}</span><small>${(v === 'earn' ? inDates.filter(pf.keep) : every).filter(txFilter(db, v)).length}</small>`, kind: 'plain', cls: `txtab${v === f ? ' on' : ''}`, pressed: v === f, act: 'inv-txf', data: 'v', v, title })).join('')}</div>${hideBox}`;
   if (!all.length) return `${bar}<p class="empty">Nothing of this kind ${wh} yet.</p>`;
-  return `${bar}<div class="rows invtx">${all.slice(0, n).map((t) => row(t, accts, cats)).join('')}</div>${all.length > n ? `<div class="btnrow left">${button({ label: `Show more (${all.length - n} left)`, kind: 'ghost', size: 'sm', act: 'inv-more', attr: { 'data-k': key, 'data-n': n + step } })}</div>` : ''}`;
+  return `${bar}<div class="rows invtx">${all.slice(0, n).map((t) => row(brief(t), accts, cats)).join('')}</div>${all.length > n ? `<div class="btnrow left">${button({ label: `Show more (${all.length - n} left)`, kind: 'ghost', size: 'sm', act: 'inv-more', attr: { 'data-k': key, 'data-n': n + step } })}</div>` : ''}`;
 }
 ACT['inv-txf'] = (el) => {
   wr('sukli-invtxf', el.dataset.v);

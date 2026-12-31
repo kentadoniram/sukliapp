@@ -194,7 +194,7 @@ export function repayLoan(id, o = {}) {
   const db = get(), l = loansOf(db).find((x) => x.id === id); if (!l || l.status !== 'open') return { ok: false, msg: 'This loan is already closed.' };
   const at = o.when || nowStamp(), atMs = localMs(at), liq = !!o.liquidate, debt = db.accounts.find((x) => x.id === l.debtId);
   // liquidation (user-initiated): the whole loan is paid from the collateral, plus the exchange's penalty fee (% of the loan)
-  const pl = repayPlan(db, l, liq ? { ...o, pay: '', src: 'collateral', collUsed: '' } : o, atMs);
+  const pl = repayPlan(db, l, liq ? { ...o, pay: '', src: 'collateral' } : o, atMs);
   const penPct = liq ? (o.penaltyPct == null || o.penaltyPct === '' ? PENALTY_PCT : Math.max(0, num(o.penaltyPct))) : 0, penAmt = liq ? qtyR(pl.current * penPct / 100) : 0;
   const penColl = (() => { const fL = homeFx(db, l.loanCur) || 0, fC = homeFx(db, pl.collCur) || 0; return liq && fC > 0 ? qtyR(penAmt * fL / fC) : 0; })();
   if (!(pl.pay > 0)) return { ok: false, msg: 'Enter how much you are paying.' };

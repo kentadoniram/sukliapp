@@ -23,7 +23,7 @@ with sync_playwright() as p:
     pg.locator('[data-act=inv-entries]').first.click(); pg.wait_for_timeout(600)
     ok('the entries tile opens a list with the account choice', pg.locator('[data-act=inv-cal-acct]').count() >= 1)
     ok('the list has From and To date buttons', pg.locator('.txdate').count() == 2)
-    ok('the list has the same filter tabs as Recent Transactions', pg.locator('.txtab[data-act=inv-txf]').count() == 7)
+    ok('the list has the same filter tabs as Recent Transactions', pg.locator('.txtab[data-act=inv-txf]').count() == 8)
     n1 = pg.locator('.invtx .row, .invtx > *').count(); ok('the list shows the month entries', n1 >= 1, n1)
     pg.locator('[data-act=inv-txd][data-w=clear]').first.click(); pg.wait_for_timeout(500)
     n2 = pg.locator('.invtx .row, .invtx > *').count(); ok('Clear shows every date (never fewer entries)', n2 >= n1, (n1, n2))
