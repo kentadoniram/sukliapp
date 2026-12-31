@@ -6,6 +6,7 @@ The README keeps only the latest few entries; this file is the full record. Desi
 
 ## What's new in v16
 
+- **16.178:** The Investments platform filter is a single dropdown that lists only platforms found in the listed entries. A normal transfer between a bank or wallet and an exchange coin asks whether it is a P2P buy or sell. A typed received amount is no longer recalculated from the rounded rate.
 - **16.177:** Swap buttons redesigned: as tall as the boxes beside them in Transfer, P2P and Internal Transfer, and a full-width box between the two assets when converting.
 - **16.176:** Transfer outside Investments works as before (any account, conversion and rate); the move-only transfer applies only in Investments; P2P shows From, a swap button and To like a transfer (swapping turns a buy into a sale).
 - **16.175:** Investments: new P2P entry (green Buy, red Sell tag, price kept as a buy or sell so cost and profit include it); Futures moved to the bottom of the menu; platform chips and P2P and Transfer filters; Hide interest and crypto earned (same choice as the Entry tab); a same-asset transfer no longer shows an exchange rate; From and To, labels and P2P rows aligned.

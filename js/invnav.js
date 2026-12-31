@@ -1,7 +1,7 @@
 // Investments: the four sections (Overview, the chosen platform, Calendar, Accounts), their bottom bar, the two-level Accounts list,
 // the investment-only calendar and the per-platform transaction list.
 import { ACT, sheet, esc, ic } from './ui.js';
-import { button, seg } from './components.js';
+import { button, seg, selectField } from './components.js';
 import { inInvest, platOf, platformSummary } from './invest.js';
 import { get, factorFor, thisMonth, shiftMonth, daysInMonth, compact, accountMap, catMap, dayLabel, fmt, HOME } from './core.js';
 import { row, ui, syncMonth, monthSelect } from './screens.js';
@@ -81,12 +81,12 @@ const txFilter = (db, f) => { if (f === 'buy' || f === 'sell') return (t) => t.t
 // the platforms the entries of a list touch (besides the platform whose page this is); a choice keeps the entries that touch it
 const PF = {};
 const platsOf = (t, accts) => [...new Set([accts.get(t.acct), accts.get(t.toAcct)].filter((a) => a && inInvest(a)).map((a) => platOf(a)))];
-export function platformPick(key, list, accts, here = '') {
-  const count = new Map(); for (const t of list) for (const p of platsOf(t, accts)) if (p && p !== here) count.set(p, (count.get(p) || 0) + 1);
-  if (count.size < (here ? 1 : 2)) return { html: '', keep: () => true };
-  const on = count.has(PF[key]) ? PF[key] : '';
-  const tab = (v, label, n) => button({ html: `<span>${esc(label)}</span><small>${n}</small>`, kind: 'plain', cls: `txtab${v === on ? ' on' : ''}`, pressed: v === on, act: 'inv-pf', data: 'v', v, attr: { 'data-k': key }, title: v ? `Only entries with ${label}` : 'Every platform' });
-  return { html: `<div class="txfbar" role="group" aria-label="Show which platform">${tab('', 'All platforms', list.length)}${[...count].sort((a, b) => a[0].localeCompare(b[0])).map(([p, n]) => tab(p, p, n)).join('')}</div>`, keep: on ? (t) => platsOf(t, accts).includes(on) : () => true };
+export function platformPick(key, list, accts, here = '', match = () => true) {
+  const count = new Map(); for (const t of list.filter(match)) for (const p of platsOf(t, accts)) if (p && p !== here) count.set(p, (count.get(p) || 0) + 1);
+  const on = PF[key] || ''; if (on && !count.has(on)) count.set(on, 0);
+  if (!on && count.size < (here ? 1 : 2)) return { html: '', keep: () => true };
+  const options = [{ value: '', label: 'All platforms' }, ...[...count].sort((a, b) => a[0].localeCompare(b[0])).map(([p, n]) => ({ value: p, label: `${p} (${n})` }))];
+  return { html: selectField({ label: 'Platform', name: 'pf', options, value: on, attr: { 'data-pf': key } }), keep: on ? (t) => platsOf(t, accts).includes(on) : () => true };
 }
 export const pickPlatform = (key, v) => { PF[key] = v; };
 // interest and crypto earned can be hidden here too; it is the same choice as on the Entry tab
@@ -106,7 +106,7 @@ export function txList(db, ids, key, step = 25) {
   const fl = String(rd('sukli-invtxf', 'all')), f = TXF.some((x) => x[0] === fl) ? fl : 'all', keep = txFilter(db, f);
   const inDates = invTxs(db, ids).filter(inRange(key)), accts = accountMap(db), cats = catMap(db);
   const wh = key === '@cal' ? 'for this choice' : 'on this platform';
-  const here = key === '@cal' ? '' : key, pf = platformPick(key, inDates, accts, here);
+  const here = key === '@cal' ? '' : key, pf = platformPick(key, inDates, accts, here, keep);
   const shown = f === 'earn' ? inDates : hideEarned(db, inDates), every = shown.filter(pf.keep), all = every.filter(keep), n = Math.max(step, +(rd('sukli-invtx-' + key, '') || step));
   const hideBox = hideEarnBox(inDates.filter(earnedPred(db)).length);
   if (!inDates.length) return `${dateBar(key)}<p class="empty">No transactions ${wh}${TXR[key] && (TXR[key].from || TXR[key].to) ? ' in these dates' : ' yet'}.</p>`;
@@ -120,14 +120,9 @@ ACT['inv-txf'] = (el) => {
   const card = el.closest('.invcard');   // the card inside a sheet is not redrawn by the page, so redraw it here
   if (card && card.parentElement && !card.closest('#plattx')) card.innerHTML = txCard(get(), card.dataset.key); else rerender();
 };
-ACT['inv-pf'] = (el) => {
-  PF[el.dataset.k] = el.dataset.v;
-  const card = el.closest('.invcard');
-  if (card && card.parentElement && !card.closest('#plattx')) card.innerHTML = txCard(get(), card.dataset.key); else rerender();
-};
 document.addEventListener('change', (e) => {
-  const c = e.target.closest && e.target.closest('.invcard [data-hideearn]'); if (!c) return;
-  setHideEarn(c.checked);
+  const c = e.target.closest && e.target.closest('.invcard [data-hideearn], .invcard [data-pf]'); if (!c) return;
+  if (c.dataset.pf) PF[c.dataset.pf] = c.value; else setHideEarn(c.checked);
   const card = c.closest('.invcard');
   if (!card.closest('#plattx')) card.innerHTML = txCard(get(), card.dataset.key); else rerender();
 });

@@ -14,6 +14,31 @@ const r6 = (n) => Math.round(n * 1e6) / 1e6;
 const r2 = (n) => Math.round(n * 100) / 100;
 const usable = (a) => !a.deleted && !a.archived && !isLiability(a);
 
+// An ordinary transfer between a bank or wallet and a coin on an exchange, in two currencies, is usually a P2P buy or sell.
+export function p2pSides(a, b) {
+  const coin = (x) => !!x && x.type === 'crypto' && !!exchangeOf(x), money = (x) => !!x && x.type !== 'crypto' && x.type !== 'owed' && !inInvest(x) && !isLiability(x);
+  if (!a || !b || a.cur === b.cur) return null;
+  return money(a) && coin(b) ? { side: 'buy', coin: b, bank: a } : coin(a) && money(b) ? { side: 'sell', coin: a, bank: b } : null;
+}
+// 'yes', 'no' (keep it a plain transfer), or '' when the question is closed and nothing should be saved
+export function askP2P({ side, coin }) {
+  return new Promise((res) => {
+    let answer = '';
+    const s = sheet(`<p class="confirm-text">Is this a P2P ${side} of ${esc(coin.cur)}? A P2P ${side} keeps the price, so your cost and profit on the coin include it.</p>
+      <div class="btnrow">${button({ label: 'No, a transfer', kind: 'ghost', attr: { 'data-ans': 'no' } })}${button({ label: `Yes, P2P ${side}`, kind: 'primary', attr: { 'data-ans': 'yes' } })}</div>`, { title: 'P2P?', onClose: () => res(answer) });
+    s.el.querySelectorAll('[data-ans]').forEach((x) => { x.onclick = () => { answer = x.dataset.ans; s.close(); }; });
+  });
+}
+// turns a built transfer record into a P2P one: the same money movement, plus the trade details the P2P form would have saved
+export function asP2P(db, rec, { side, coin, bank }) {
+  const qty = side === 'buy' ? rec.toAmount : rec.amount, paid = side === 'buy' ? rec.amount : rec.toAmount, value = paid * homeFx(db, bank.cur), fee = rec.fee > 0 ? rec.fee : 0;
+  if (!(qty > 0) || !(value > 0)) return false;
+  rec.trade = { side, p2p: true, asset: coin.id, qty, valueHome: value, paidCur: bank.cur, paidAmt: paid, feeHome: fee * (rec.feeCur ? homeFx(db, rec.feeCur) : 0), feeCur: rec.feeCur || bank.cur, feeAmt: fee };
+  if (rec.autoName || !rec.name) rec.name = `${side === 'buy' ? 'Buy' : 'Sell'} ${qty} ${coin.cur}`;
+  rec.cat = '';
+  return true;
+}
+
 export function openP2P({ edit = '', asset = '', platform = '', side = 'buy' } = {}) {
   try { ensureUsdt(); } catch { /* keep going */ }
   const db = get(), old = edit ? db.txs.find((t) => t.id === edit && !t.deleted && t.trade && t.trade.p2p) : null;

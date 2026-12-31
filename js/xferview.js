@@ -23,9 +23,10 @@ export function openTransfers(ym, ids = null, scope = ids ? 'inv' : 'all') {
   const body = list.length ? `<div class="gdhead"><span class="muted">${list.length} ${list.length === 1 ? 'transfer' : 'transfers'} · ${esc(fmt(total, HOME, { round: true }))}</span></div>${list.map((t) => { const n = relatedTo(db, t).length, tag = n ? `<span class="relink" role="link" tabindex="0" data-act="xfer-rel" data-id="${esc(t.id)}" aria-label="Related entries: ${n}">Related (${n})</span>` : ''; return `<div class="xferitem">${row(n ? { ...t, _tag: tag } : t, accts, cats)}</div>`; }).join('')}<p class="hint">Tap a transfer to read it. Related shows everything else between the same two accounts.</p>` : '<p class="empty">No transfers this month.</p>';
   const s = sheet(top + pf.html + `<div id="xfbody">${body}</div>`, { title: `Transfers · ${monthLabel(ym)}`, wide: true });
   s.el.addEventListener('click', (e) => {
-    const p = e.target.closest('[data-k="@xfer"]'), b = e.target.closest('[data-sc]');
-    if (p) { e.stopPropagation(); pickPlatform('@xfer', p.dataset.v); s.close(); openTransfers(ym, ids, scope); } else if (b && b.dataset.sc !== scope) { s.close(); openTransfers(ym, null, b.dataset.sc); }
+    const b = e.target.closest('[data-sc]');
+    if (b && b.dataset.sc !== scope) { s.close(); openTransfers(ym, null, b.dataset.sc); }
   });
+  s.el.addEventListener('change', (e) => { if (e.target.dataset.pf) { pickPlatform('@xfer', e.target.value); s.close(); openTransfers(ym, ids, scope); } });
   return s;
 }
 // Inflow or Outflow of a month for a set of accounts (the Investments calendar): the entries behind the total

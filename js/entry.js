@@ -51,6 +51,7 @@ import { openDatePicker, prettyDate } from './datepicker.js';
 import { openCurrencyPicker, favCurs, flagOf, curIcon, isCoin } from './curpicker.js';
 import { openAccountPicker, balLine as holding } from './acctpicker.js';
 import { ensureAsset } from './tokens.js';
+import { p2pSides, askP2P, asP2P } from './p2p.js';
 import { pickerList, enhanceSelect } from './picker.js';
 import { similarNames } from './merchants.js';
 import { openMerchantPicker, canonMerchant, guessMerchant } from './merchantpick.js';
@@ -407,7 +408,9 @@ export function openEntry(opts = {}) {
     }
     f.sameDiff = false;
     if (f.kind !== 'transfer' || !a || !b || a.cur === b.cur) { el.innerHTML = ''; f.convert = false; return; }
-    if (a.type === 'crypto' && b.type === 'crypto' && !f.convTouched) f.convert = true;   // two coins are never exactly 1:1
+    // two coins are never exactly 1:1, and neither is money going between a bank and an exchange coin (a P2P buy or sell)
+    const real = (a.type === 'crypto' && b.type === 'crypto') || (!existing && !moveOnly() && !!p2pSides(a, b));
+    if (!f.convTouched && (real || f.convAuto)) { f.convert = f.convAuto = real; if (real && !f.cRate && crossRate()) f.cRate = prec(crossRate()); }
     el.innerHTML = `<label class="check"><input type="checkbox" id="f-conv" ${f.convert ? 'checked' : ''}> ${a.type === 'crypto' && b.type === 'crypto' ? `Trade ${a.cur} for ${b.cur} (not 1:1)` : `Convert ${a.cur} to ${b.cur} (use an exchange rate)`}</label>
       ${f.convert ? `<div class="convbox">${fxBlockHtml({ from: a.cur, to: b.cur, amount: num(f.amount), rate: num(f.cRate), always: true, open: 'data-e="fxopen2"' })}<input id="f-crate" type="hidden" value="${esc(f.cRate)}">
         <label class="fxpeso"><span>Received (${b.cur})</span><input id="f-toamt" inputmode="decimal" value="${esc(f.toAmount)}" placeholder="0"></label>
@@ -1173,8 +1176,8 @@ export function openEntry(opts = {}) {
     else if (id === 'f-what') { f.name = e.target.value; syncItemName(); if (f.showItems) fillItemSugg(); renderNameHelp(); if (!document.activeElement || !document.activeElement.closest || !document.activeElement.closest('#countsrow')) renderCounts(); suggestAcct(); suggestMerchant(); refreshPred(); renderSugg(); if (f.kind !== 'transfer' && !f.qtabManual) renderFreq(); }
     else if (id === 'f-fx') { f.fx = e.target.value; f.fxMode = 'rate'; updateFxVal(); }
     else if (id === 'f-peso') { f.peso = e.target.value; f.fxMode = 'peso'; updateFxVal(); }
-    else if (id === 'f-crate') { f.cRate = e.target.value; syncCross('rate'); }
-    else if (id === 'f-toamt') { f.toAmount = e.target.value; syncCross('to'); const dn = $f('diffnote'); if (dn && f.sameDiff) dn.textContent = diffNote(f, acctOf(f.acct)); }
+    else if (id === 'f-crate') { f.cRate = e.target.value; f.crossTyped = 'rate'; syncCross('rate'); }
+    else if (id === 'f-toamt') { f.toAmount = e.target.value; f.crossTyped = 'to'; syncCross('to'); const dn = $f('diffnote'); if (dn && f.sameDiff) dn.textContent = diffNote(f, acctOf(f.acct)); }
     else if (id === 'f-notes') f.notes = e.target.value;
     else if (id === 'f-reimbco') f.reimbCo = e.target.value;
     else if (e.target.classList.contains('cnt-n')) f.counts[+e.target.closest('.cnt').dataset.i].n = e.target.value;
@@ -1421,7 +1424,7 @@ export function openEntry(opts = {}) {
     heavyT = setTimeout(() => {
       updateItemLeft();
       if (f.name.trim()) refreshPred(); else renderSafety();
-      if (f.kind === 'transfer') { if (!f.feeTouched) { suggestFee(); const fe = $f('f-fee'); if (fe) fe.value = f.fee; } if (f.convert) syncCross('rate'); }
+      if (f.kind === 'transfer') { if (!f.feeTouched) { suggestFee(); const fe = $f('f-fee'); if (fe) fe.value = f.fee; } if (f.convert) syncCross(f.crossTyped === 'to' ? 'to' : 'rate'); }   // a received amount you typed is never recalculated from the rounded rate
     }, 350);
   }
   function syncX() { const x = form.querySelector('.amtx'); if (x) x.style.visibility = f.amount ? 'visible' : 'hidden'; }
@@ -1559,6 +1562,10 @@ export function openEntry(opts = {}) {
     const cbAmt = f.kind === 'expense' && !f.debt && f.cb.on ? (() => { const v = num(f.cb.v) || 0, x = f.cb.mode === 'pct' ? rec.amount * v / 100 : v, dec = (CUR[a.cur] || { dec: 2 }).dec; return +Math.min(Math.max(x, 0), rec.amount).toFixed(dec); })() : 0;
     const cbId = existing && existing.cashback ? existing.cashback.id : uid();
     if (cbAmt > 0) rec.cashback = cbTerms({ ...f.cb, v: num(f.cb.v) || 0 }, cbId, rec.amount); else rec.cashback = null;   // the linked income is made and kept in step by syncCashback
+    // outside Investments, money going between a bank and an exchange coin may be a P2P buy or sell: ask once
+    const p2p = f.kind === 'transfer' && f.convert && !f.debt && !moveOnly() && !(existing && existing.notP2p) ? p2pSides(a, acctOf(f.toAcct)) : null;
+    if (p2p && !f.p2pAns) { if (!saved) askP2P(p2p).then((v) => { if (v) { f.p2pAns = v; save(again); f.p2pAns = ''; } }); return; }
+    if (p2p) { if (f.p2pAns === 'yes') asP2P(db2, rec, p2p); else rec.notP2p = true; }
     let savedAs; const alertsBefore = budgetAlerts(get(), rec.date.slice(0, 7));
     if (saved) return;   // 16.100: a second tap on Save in the same moment (or a retry) must not write the entry again
     saved = true;
