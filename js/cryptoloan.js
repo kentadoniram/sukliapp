@@ -14,6 +14,7 @@ import { compound } from './interestmath.js';
 import { H, localMs } from './earn.js';
 import { internalMove, findWalletAcct } from './internal.js';
 import { ensureAsset } from './tokens.js';
+import { payNow, knownOf, knowsNow } from './loansync.js';
 
 export const LIMIT = 80, RECORD_MAX = 150;   // real borrowing limit 80 % of the collateral value; for recording, up to 150 %
 export const HOUR_COMP = HOURS_PER_YEAR;
@@ -54,7 +55,17 @@ export function loanCoins(db, platform) {
 export const collValue = (db, coll) => coll.reduce((t, c) => t + (+c.qty || 0) * (homeFx(db, c.cur) || 0), 0);
 // what the loan owes now. The balance starts at the borrowed amount; every payment restarts it from what was left, and it grows by the hour. Payments store the balance they were
 // made against (owedBefore), so a balance you corrected to match the exchange stays corrected.
-export const paysOf = (l) => (Array.isArray(l.pays) ? l.pays : []);
+// payments as they stand now: one whose entry was deleted is left out, an edited one counts at its new amount (loansync.js)
+const allPays = (l) => (Array.isArray(l.pays) ? l.pays : []);
+// a payment removed or changed after a later record was made moves that record's balance by the difference (with the interest on it), until an update from the exchange
+function shiftOf(l, e) {
+  return allPays(l).slice(0, e.pay != null ? allPays(l).indexOf(e) : undefined).reduce((sum, p) => {
+    const d = knownOf(e, p) - payNow(p);
+    if (!d || p.atMs > e.atMs || snapsOf(l).some((x) => x.atMs >= p.atMs && x.atMs <= e.atMs)) return sum;
+    return sum + d * (termDays(l) ? 1 : 1 + growth(l.apr, hoursSince(p.atMs, e.atMs)));
+  }, 0);
+}
+export const paysOf = (l) => allPays(l).filter((p) => !p.off).map((p) => ({ ...p, pay: payNow(p), collUsed: p.now ? p.now.used : p.collUsed, owedBefore: p.owedBefore + shiftOf(l, p) }));
 export const snapsOf = (l) => (Array.isArray(l.snaps) ? l.snaps : []);
 // the app's numbers are only estimates (the exchange rounds and times interest its own way, and the APR can change). Every time you type what the exchange really shows,
 // the gap is kept: error % = (actual - estimate) / estimate x 100, accuracy % = 100 - |error|.
@@ -63,7 +74,7 @@ export const accuracyPct = (est, actual) => Math.max(0, 100 - Math.abs(errPct(es
 // every time the balance was fixed: after a payment (what was left) or by you typing the exchange's balance. The newest one is where the estimate restarts.
 export const adjsOf = (l) => (Array.isArray(l.adjs) ? l.adjs : []);
 // extra borrowing re-bases the balance too: from that time the interest runs on (what was owed + what was added)
-const eventsOf = (l) => [...paysOf(l).map((p) => ({ ms: p.atMs, amt: Math.max(0, p.owedBefore - p.pay) })), ...snapsOf(l).map((x) => ({ ms: x.atMs, amt: x.balance })), ...adjsOf(l).filter((a) => a.kind === 'borrow').map((a) => ({ ms: a.atMs, amt: a.after }))].sort((a, b) => a.ms - b.ms);
+const eventsOf = (l) => [...paysOf(l).map((p) => ({ ms: p.atMs, amt: Math.max(0, p.owedBefore - p.pay) })), ...snapsOf(l).map((x) => ({ ms: x.atMs, amt: x.balance })), ...adjsOf(l).filter((a) => a.kind === 'borrow').map((a) => ({ ms: a.atMs, amt: Math.max(0, a.after + shiftOf(l, a)) }))].sort((a, b) => a.ms - b.ms);
 // what is owed at a moment, from the newest balance fixed before it (the start, a payment, an update or extra borrowing)
 export function owedAt(l, ms) {
   const ev = eventsOf(l).filter((e) => e.ms <= ms), last = ev[ev.length - 1], days = termDays(l);
@@ -166,7 +177,7 @@ export function adjustLoan(id, o = {}) {
   const spot = o.kind === 'borrow' ? ensureAsset(l.platform, l.loanCur, 'Spot') : null;
   commit((d) => {
     const rec = (d.settings.cryptoLoans || []).find((x) => x.id === id);
-    const adj = { id: uid(), kind: o.kind, at, atMs, owedBefore: qtyR(pl.owedNow), ...(o.kind === 'borrow' ? { amount: qtyR(amt), after: qtyR(pl.after) } : { cur: o.cur, qty: qtyR(q) }) };
+    const adj = { id: uid(), kind: o.kind, at, atMs, knows: knowsNow(rec.pays), owedBefore: qtyR(pl.owedNow), ...(o.kind === 'borrow' ? { amount: qtyR(amt), after: qtyR(pl.after) } : { cur: o.cur, qty: qtyR(q) }) };
     rec.adjs = [...adjsOf(rec), adj];
     if (o.kind === 'borrow') {
       rec.principal = qtyR(rec.principal + adj.amount);
@@ -203,34 +214,40 @@ export function repayLoan(id, o = {}) {
   else if (!spot || (bal.get(spot.id) || 0) + 1e-9 < pl.pay) return { ok: false, msg: `Spot needs ${qtyR(pl.pay)} ${l.loanCur} to pay this. Add or buy it first.` };
   const owedLedger = (() => { let o2 = 0; for (const t of db.txs) if (!t.deleted && t.cryptoLoan === id) { if (t.acct === l.debtId && t.kind === 'transfer') o2 += t.amount; if (t.toAcct === l.debtId && t.debtPay) o2 -= (t.toAmount != null ? t.toAmount : t.amount); } return o2; })();
   const toDebt = qtyR(Math.min(pl.pay, Math.max(0, owedLedger)));
-  const rec0 = { atMs, at, est: qtyR(pl.est), owedBefore: pl.current, pay: pl.pay, collCur: pl.src === 'collateral' ? pl.collCur : '', collUsed: pl.src === 'collateral' ? pl.collUsed : 0, src: pl.src };
+  const rec0 = { id: uid(), atMs, at, est: qtyR(pl.est), owedBefore: pl.current, pay: pl.pay, collCur: pl.src === 'collateral' ? pl.collCur : '', collUsed: pl.src === 'collateral' ? pl.collUsed : 0, src: pl.src };
   const totalPaid = paysOf(l).reduce((x, y) => x + y.pay, 0) + pl.pay, interest = pl.full ? Math.max(0, qtyR(totalPaid - l.principal)) : 0;
+  // the interest is its own expense, so out of collateral the final payment entry takes only the rest (or the collateral would pay the interest twice)
+  const intColl = (d) => { const fL = homeFx(d, l.loanCur) || 0, fC = homeFx(d, pl.collCur) || 0; return qtyR(fC > 0 ? interest * fL / fC : 0); };
+  const intOut = (d) => (pl.full && pl.src === 'collateral' ? intColl(d) : 0);
   // 1 money out: from the collateral (collateral coin → the debt, in loan-coin units) or from Spot
   commit((d) => {
     const base = { kind: 'transfer', date: at, autoName: false, cat: '', debtPay: true, cryptoLoan: id, toAcct: l.debtId };
+    const rec = (d.settings.cryptoLoans || []).find((x) => x.id === id), add = (t) => { d.txs.push(stamp(t)); return t.id; };
     if (toDebt > 0) {
-      if (pl.src === 'collateral') d.txs.push(stamp({ ...base, id: uid(), amount: qtyR(pl.collUsed), cur: pl.collCur, fx: rateFor(d, pl.collCur) || 1, acct: cAcct.id, toAmount: toDebt, name: `Crypto Loan: ${pl.full ? 'final' : 'partial'} payment with ${pl.collCur} collateral`, notes: `${qtyR(pl.collUsed)} ${pl.collCur} paid ${toDebt} ${l.loanCur}` }));
-      else d.txs.push(stamp({ ...base, id: uid(), amount: toDebt, cur: l.loanCur, fx: rateFor(d, l.loanCur) || 1, acct: spot.id, toAmount: toDebt, name: `Crypto Loan: ${pl.full ? 'final' : 'partial'} payment` }));
+      rec0.txId = uid(); rec0.tx0 = { to: toDebt, amt: pl.src === 'collateral' ? qtyR(Math.max(0, pl.collUsed - intOut(d))) : toDebt };
+      if (pl.src === 'collateral') d.txs.push(stamp({ ...base, id: rec0.txId, amount: rec0.tx0.amt, cur: pl.collCur, fx: rateFor(d, pl.collCur) || 1, acct: cAcct.id, toAmount: toDebt, name: `Crypto Loan: ${pl.full ? 'final' : 'partial'} payment with ${pl.collCur} collateral`, notes: `${qtyR(pl.collUsed)} ${pl.collCur} paid ${toDebt} ${l.loanCur}` }));
+      else d.txs.push(stamp({ ...base, id: rec0.txId, amount: toDebt, cur: l.loanCur, fx: rateFor(d, l.loanCur) || 1, acct: spot.id, toAmount: toDebt, name: `Crypto Loan: ${pl.full ? 'final' : 'partial'} payment` }));
     }
-    const rec = (d.settings.cryptoLoans || []).find((x) => x.id === id);
-    rec.pays = [...paysOf(rec), rec0];
+    Object.assign(rec0, { knows: knowsNow(rec.pays), applied: pl.src === 'collateral' ? qtyR(pl.collUsed + (pl.full ? penColl : 0)) : 0 }, pl.full ? { closes: true, penColl, links: [] } : {});
+    rec.pays = [...(rec.pays || []), rec0];
     if (pl.src === 'collateral' && coll) { const c = rec.collateral.find((x) => x.cur === pl.collCur); c.qty = qtyR(Math.max(0, c.qty - pl.collUsed - (pl.full ? penColl : 0))); }
     if (!pl.full) return;
+    for (const x of rec.pays) x.seen = payNow(x);   // the total below already counts these
     // fully repaid: ONE expense for all the interest, then the collateral that is left goes back to Spot
     if (interest > 0) {
       const cat = findOrAddCategory(d, 'Financial loss', 'Crypto loan interest', 'expense');
       let acct = pl.src === 'spot' ? spot : cAcct, cur = l.loanCur, amt = interest;
-      if (pl.src === 'collateral') { const fxL = homeFx(d, l.loanCur) || 0, fxC = homeFx(d, pl.collCur) || 0; cur = pl.collCur; amt = qtyR(fxC > 0 ? interest * fxL / fxC : 0); }
-      if (acct && amt > 0) d.txs.push(stamp({ id: uid(), kind: 'expense', amount: amt, cur, fx: rateFor(d, cur) || 1, date: at, name: `Crypto Loan interest (${l.loanCur} loan)`, autoName: false, cat: cat.id, acct: acct.id, notes: `${interest} ${l.loanCur} of interest in total, ${termDays(l) ? `${termDays(l)}-day fixed term` : 'hourly compounding'}, ${l.apr}% APR`, cryptoLoan: id, clKind: 'interest' }));
+      if (pl.src === 'collateral') { cur = pl.collCur; amt = intColl(d); }
+      if (acct && amt > 0) rec0.links.push(add({ id: uid(), kind: 'expense', amount: amt, cur, fx: rateFor(d, cur) || 1, date: at, name: `Crypto Loan interest (${l.loanCur} loan)`, autoName: false, cat: cat.id, acct: acct.id, notes: `${interest} ${l.loanCur} of interest in total, ${termDays(l) ? `${termDays(l)}-day fixed term` : 'hourly compounding'}, ${l.apr}% APR`, cryptoLoan: id, clKind: 'interest' }));
     }
     if (liq && penAmt > 0 && penColl > 0 && cAcct) {
       const cat = findOrAddCategory(d, 'Financial loss', 'Crypto loan penalty', 'expense');
-      d.txs.push(stamp({ id: uid(), kind: 'expense', amount: penColl, cur: pl.collCur, fx: rateFor(d, pl.collCur) || 1, date: at, name: `Crypto Loan liquidation penalty (${l.loanCur} loan)`, autoName: false, cat: cat.id, acct: cAcct.id, notes: `${penPct}% penalty fee on ${qtyR(pl.current)} ${l.loanCur} = ${penAmt} ${l.loanCur}`, cryptoLoan: id, clKind: 'penalty' }));
+      rec0.links.push(add({ id: uid(), kind: 'expense', amount: penColl, cur: pl.collCur, fx: rateFor(d, pl.collCur) || 1, date: at, name: `Crypto Loan liquidation penalty (${l.loanCur} loan)`, autoName: false, cat: cat.id, acct: cAcct.id, notes: `${penPct}% penalty fee on ${qtyR(pl.current)} ${l.loanCur} = ${penAmt} ${l.loanCur}`, cryptoLoan: id, clKind: 'penalty' }));
     }
-    rec.status = 'closed'; rec.end = at; rec.endMs = atMs; rec.paid = { total: totalPaid, interest, loanCur: l.loanCur };
+    delete rec.reopened; rec.status = 'closed'; rec.end = at; rec.endMs = atMs; rec.paid = { total: totalPaid, interest, loanCur: l.loanCur };
     if (liq) { rec.liquidated = true; rec.penalty = { pct: penPct, amt: penAmt, loanCur: l.loanCur }; }
   });
-  if (pl.full) { for (const c of get().settings.cryptoLoans.find((x) => x.id === id).collateral) if (c.qty > 0) { const r = internalMove({ platform: l.platform, cur: c.cur, from: 'Loan', to: 'Spot', amount: c.qty, when: at }); if (!r.ok) return r; } }
+  if (pl.full) { for (const c of get().settings.cryptoLoans.find((x) => x.id === id).collateral) if (c.qty > 0) { const r = internalMove({ platform: l.platform, cur: c.cur, from: 'Loan', to: 'Spot', amount: c.qty, when: at }); if (!r.ok) return r; commit((d) => { (d.settings.cryptoLoans.find((x) => x.id === id).pays.find((p) => p.id === rec0.id).links).push(r.id); }); } }
   return { ok: true, full: pl.full, left: pl.left, msg: pl.full ? `${liq ? 'Loan liquidated. ' : 'Loan closed. '}Interest ${interest} ${l.loanCur}${liq && penAmt ? ` and ${penPct}% penalty ${penAmt} ${l.loanCur}` : ''} saved as ${liq && penAmt ? 'expenses' : 'an expense'}.` : `Partial payment saved. ${qtyR(pl.left)} ${l.loanCur} left to pay. No spending is recorded until the loan is fully repaid.` };
 }
 
@@ -240,7 +257,7 @@ export function repayLoan(id, o = {}) {
 export function sweepLoans(nowMs = Date.now()) {
   const done = [];
   for (const l0 of loansOf(get())) {
-    if (l0.status !== 'open' || !termDays(l0) || maturityMs(l0) > nowMs) continue;
+    if (l0.status !== 'open' || l0.reopened || !termDays(l0) || maturityMs(l0) > nowMs) continue;
     const mat = maturityMs(l0), when = nowStamp(new Date(mat)), db = get(), a = accrued(db, l0, mat), fxL = homeFx(db, l0.loanCur) || 0;
     let remaining = a.owed, ok = false;
     const cols = l0.collateral.filter((c) => c.qty > 0).map((c) => ({ ...c, fx: homeFx(db, c.cur) || 0 })).sort((x, y) => y.qty * y.fx - x.qty * x.fx);
@@ -253,7 +270,7 @@ export function sweepLoans(nowMs = Date.now()) {
     commit((d) => {
       const r = (d.settings.cryptoLoans || []).find((x) => x.id === l0.id); if (!r) return;
       if (ok) { r.auto = true; return; }
-      const tot = paysOf(r).reduce((x, y) => x + y.pay, 0);
+      const tot = paysOf(r).reduce((x, y) => x + y.pay, 0); for (const x of r.pays || []) x.seen = payNow(x);
       r.status = 'closed'; r.end = when; r.endMs = mat; r.auto = true; r.short = qtyR(Math.max(0, remaining)); r.paid = { total: tot, interest: Math.max(0, qtyR(tot - r.principal)), loanCur: r.loanCur };
     });
     done.push(l0.id);

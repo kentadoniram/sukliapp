@@ -234,6 +234,7 @@ export async function load() {
   state.settings = { ...emptyDb().settings, ...state.settings };
   if (!Array.isArray(state.goals)) state.goals = [];
   applyCurDec(state.settings);
+  try { syncLoans(state); } catch { /* old data */ }
   syncHome();
   return state;
 }
@@ -358,14 +359,14 @@ function applyParts(json) {
   }
   state.budgets = t.budgets || []; state.goals = t.goals || [];
   for (const k of ['merchants', 'customTypes', 'typeLabels']) { if (t[k] == null) delete state.settings[k]; else state.settings[k] = t[k]; }
-  fixRouteNames(state); syncHome(); clearTimeout(saveTimer); saveTimer = setTimeout(() => writeRaw(state), 150); subs.forEach((f) => f(state));
+  syncLoans(state); fixRouteNames(state); syncHome(); clearTimeout(saveTimer); saveTimer = setTimeout(() => writeRaw(state), 150); subs.forEach((f) => f(state));
 }
 export function undoLast() { const s = undoStack.pop(); if (!s) return null; undoAt = 0; redoStack.push({ label: s.label, at: Date.now(), snap: undoPartsOf(state), detail: s.detail }); applyParts(s.snap); saveUndoSoon(); return s.label; }
 export function redoLast() { const s = redoStack.pop(); if (!s) return null; undoAt = 0; undoStack.push({ label: s.label, at: Date.now(), snap: undoPartsOf(state), detail: s.detail }); applyParts(s.snap); saveUndoSoon(); return s.label; }
 export function commit(mutator) {
   const track = !!state && (!undoStack.length || Date.now() - undoAt > 800); let before = null; const t0 = Date.now(), nTx = state ? state.txs.length : 0;
   if (track) before = undoPartsOf(state);
-  mutator(state); syncCashback(state); rev++; memo.clear(); fixRouteNames(state);
+  mutator(state); syncCashback(state); syncLoans(state); rev++; memo.clear(); fixRouteNames(state);
   syncHome();
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => writeRaw(state), 150);
@@ -374,7 +375,7 @@ export function commit(mutator) {
 }
 // saves without redrawing: for text boxes, where a redraw would steal focus from the next box
 export function commitQuiet(mutator) {
-  mutator(state); syncCashback(state); rev++; memo.clear(); fixRouteNames(state);
+  mutator(state); syncCashback(state); syncLoans(state); rev++; memo.clear(); fixRouteNames(state);
   syncHome();
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => writeRaw(state), 150);
@@ -382,7 +383,7 @@ export function commitQuiet(mutator) {
 export async function flush() { clearTimeout(saveTimer); await writeRaw(state); }
 
 export function replaceAll(next) {
-  state = next; upgradeCashback(state); syncCashback(state); rev++; memo.clear();
+  state = next; upgradeCashback(state); syncCashback(state); syncLoans(state); rev++; memo.clear();
   state.settings = { ...emptyDb().settings, ...state.settings };
   applyCurDec(state.settings);
   syncHome();
@@ -587,6 +588,7 @@ export function withScope(ids, fn) { const prev = SCOPE; SCOPE = ids; try { retu
 export { reimbKeep };
 import { reimbKeep } from './reimbkeep.js';
 import { syncCashback, upgradeCashback } from './cashback.js';
+import { syncLoans } from './loansync.js';
 export function partsOf(db, inRange) {
   const ex = new Set(db.settings.excludeGroups || []);
   const cats = catMap(db), out = [];
