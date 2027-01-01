@@ -6,6 +6,7 @@ The README keeps only the latest few entries; this file is the full record. Desi
 
 ## What's new in v16
 
+- **16.183:** Clearer buy/sell choices with P2P tooltip and gain estimate; cost follows a coin between your places; card buys.
 - **16.182:** Bank sales asked from Investments too; compact transaction filters.
 - **16.181:** Buy/sell recognition for coins, investments and property from ordinary transfers; fees and taxes in cost and gain (Add a Fee or Tax on a trade); property gain and ROI; multi-select transaction filter dropdown.
 - **16.180:** Crypto Loan payments are linked to their entries. Delete, edit, undo or restore one and the balance, collateral, paid total and interest follow; removing a payment from a finished loan reopens it (and a restored one closes it again). Loans already out of step are corrected when the app opens. A final payment made from collateral no longer takes the interest out of the collateral twice.

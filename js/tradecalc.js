@@ -4,6 +4,7 @@
 //   sell     asset = holding sold,   qty = units, valueHome = proceeds
 //   convert  asset = coin given,     qty given;  asset2 = coin received, qty2 received; valueHome = worth of what was received
 // Only units bought through trades have a known cost; what you held before Sukli has none, so it never inflates a gain.
+// Moving the same coin between your own places (a plain transfer) takes its cost along, so selling it there still shows a gain or loss.
 export function tradeBook(txs, accts = []) {
   const pos = new Map(), realized = [];
   const P = (id) => { if (!pos.has(id)) pos.set(id, { qty: 0, cost: 0, paid: {} }); return pos.get(id); };
@@ -12,7 +13,18 @@ export function tradeBook(txs, accts = []) {
   for (const a of accts) if (!a.deleted && a.costHome > 0 && a.open > 0) { const p = P(a.id); p.qty += a.open; p.cost += a.costHome; }
   // fees and taxes added to a trade later are their own expense (tradeOf); addCost = home value of one unit of its currency
   const extra = new Map(); for (const t of txs) if (!t.deleted && t.tradeOf && t.addCost > 0) extra.set(t.tradeOf, (extra.get(t.tradeOf) || 0) + t.amount * t.addCost);
-  const list = txs.filter((t) => !t.deleted && t.trade).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  const holds = new Map(accts.filter((a) => a.type === 'crypto' || a.type === 'invest').map((a) => [a.id, a.cur]));
+  const isMove = (t) => t.kind === 'transfer' && !t.trade && holds.has(t.acct) && holds.get(t.acct) === holds.get(t.toAcct);
+  const move = (t) => {
+    const p = pos.get(t.acct); if (!p || !(p.qty > 0)) return;
+    const sent = t.amount + (t.fee > 0 && t.feeBy === 'from' ? t.fee : 0), got = (t.toAmount > 0 ? t.toAmount : t.amount) - (t.fee > 0 && t.feeBy === 'to' ? t.fee : 0);
+    if (!(sent > 0)) return;
+    const known = Math.min(sent, p.qty), part = known / p.qty, q = P(t.toAcct), cost = p.cost * part;   // a network fee stays in the cost of what arrived
+    q.qty += Math.max(0, got) * known / sent; q.cost += cost;
+    for (const k of Object.keys(p.paid)) { addPaid(q, k, p.paid[k] * part); p.paid[k] *= 1 - part; }
+    p.qty -= known; p.cost -= cost; if (p.qty < 1e-12) { p.qty = 0; p.cost = 0; }
+  };
+  const list = txs.filter((t) => !t.deleted && (t.trade || isMove(t))).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
   const sellOut = (t, id, qty, proceeds, fee) => {
     const p = P(id), known = Math.min(qty, p.qty), avg = p.qty > 0 ? p.cost / p.qty : 0, share = qty > 0 ? known / qty : 0;
     const cost = avg * known, got = proceeds * share, gain = got - cost - fee * share;
@@ -21,6 +33,7 @@ export function tradeBook(txs, accts = []) {
     realized.push({ id: t.id, date: t.date, acct: id, qty, knownQty: known, proceeds: got, cost, fee: fee * share, gain });
   };
   for (const t of list) {
+    if (!t.trade) { move(t); continue; }
     const x = t.trade, fee = (x.feeHome || 0) + (extra.get(t.id) || 0);
     if (x.side === 'buy') { const p = P(x.asset); p.qty += x.qty; p.cost += x.valueHome + fee; addPaid(p, x.paidCur, x.paidAmt); }   // the buying fee is part of what the units cost
     else if (x.side === 'sell') sellOut(t, x.asset, x.part != null ? P(x.asset).qty * x.part : x.qty, x.valueHome, fee);   // property: the share of it sold, whatever its value grew to

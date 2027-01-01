@@ -51,7 +51,7 @@ import { openDatePicker, prettyDate } from './datepicker.js';
 import { openCurrencyPicker, favCurs, flagOf, curIcon, isCoin } from './curpicker.js';
 import { openAccountPicker, balLine as holding } from './acctpicker.js';
 import { ensureAsset } from './tokens.js';
-import { tradeSides, askTrade, asTrade } from './p2p.js';
+import { tradeSides, askTrade, asTrade, priceNote } from './p2p.js';
 import { pickerList, enhanceSelect } from './picker.js';
 import { similarNames } from './merchants.js';
 import { openMerchantPicker, canonMerchant, guessMerchant } from './merchantpick.js';
@@ -415,8 +415,15 @@ export function openEntry(opts = {}) {
     el.innerHTML = `<label class="check"><input type="checkbox" id="f-conv" ${f.convert ? 'checked' : ''}> ${a.type === 'crypto' && b.type === 'crypto' ? `Trade ${a.cur} for ${b.cur} (not 1:1)` : bought ? `${bought.side === 'buy' ? 'Buy' : 'Sell'} ${bought.hold.cur} at a price` : `Convert ${a.cur} to ${b.cur} (use an exchange rate)`}</label>
       ${f.convert ? `<div class="convbox">${fxBlockHtml({ from: a.cur, to: b.cur, amount: num(f.amount), rate: num(f.cRate), always: true, open: 'data-e="fxopen2"' })}<input id="f-crate" type="hidden" value="${esc(f.cRate)}">
         <label class="fxpeso"><span>Received (${b.cur})</span><input id="f-toamt" inputmode="decimal" value="${esc(f.toAmount)}" placeholder="0"></label>
+        ${sides && !(a.type === 'crypto' && b.type === 'crypto') ? `<p class="hint" id="f-gain">${esc(gainText())}</p>` : ''}
         ${a.type === 'crypto' || b.type === 'crypto' ? '<small class="hint">Add the exchange’s buy or sell fee below (Fee, type “Trading fee”).</small>' : ''}</div>`
         : `<small class="hint">Off: the same number arrives in ${esc(b.name)}. Turn on when the amounts differ, like USDT to PHP.</small>`}`;
+  }
+  // the estimated gain or loss of the buy or sell being typed, against what you paid before
+  function gainText() {
+    const s = tradeSides(acctOf(f.acct), acctOf(f.toAcct)); if (!s) return '';
+    const buy = s.side === 'buy', amt = num(f.amount), got = num(f.toAmount);
+    return priceNote(get(), s, { qty: buy ? got : amt, paid: buy ? amt : got, fee: f.fee ? num(f.fee) || 0 : 0, skip: existing ? existing.id : '' });
   }
   function crossRate() {
     const a = acctOf(f.acct), b = acctOf(f.toAcct); if (!a || !b) return 0;
@@ -431,6 +438,7 @@ export function openEntry(opts = {}) {
     else if (from === 'to') { const t = num(f.toAmount); if (amt > 0 && t > 0) { f.cRate = prec(t / amt); cr.value = f.cRate; } }
     else { const r = num(f.cRate); if (amt > 0 && r > 0) { f.toAmount = String(Math.round(amt * r * 1e6) / 1e6); ta.value = f.toAmount; } }
     showInv();
+    const gn = $f('f-gain'); if (gn) gn.textContent = gainText();
   }
   // a transfer of one asset from one place to another: no conversion, no rate
   const movesSame = () => { const a = acctOf(f.acct), b = acctOf(f.toAcct); return moveOnly() && f.kind === 'transfer' && !f.debt && !!a && !!b && a.cur === b.cur; };
@@ -1568,7 +1576,7 @@ export function openEntry(opts = {}) {
     let sides = f.kind === 'transfer' && !f.debt && !(existing && (existing.notP2p || (existing.trade && !xfer))) ? tradeSides(a, acctOf(f.toAcct)) : null;
     if (sides && sides.kind !== 'property' && !f.convert) sides = null;
     let ans = xfer ? (xfer.p2p ? 'yes' : xfer.part != null && xfer.part < 1 ? 'part' : 'trade') : f.tradeAns;
-    if (sides && !ans) { if (!saved) askTrade(sides).then((v) => { if (v) { f.tradeAns = v; save(again); f.tradeAns = ''; } }); return; }
+    if (sides && !ans) { if (!saved) askTrade(sides, priceNote(db2, sides, { qty: sides.side === 'buy' ? rec.toAmount : rec.amount, paid: sides.side === 'buy' ? rec.amount : rec.toAmount, fee: rec.fee > 0 ? rec.fee : 0, skip: existing ? existing.id : '' })).then((v) => { if (v) { f.tradeAns = v; save(again); f.tradeAns = ''; } }); return; }
     if (sides && ans !== 'no') asTrade(db2, rec, sides, ans, sides.kind !== 'property' ? 0 : existing ? balanceAround(db2, sides.hold.id, existing).before : balances(db2).get(sides.hold.id) || 0);
     else if (sides) rec.notP2p = true;
     let savedAs; const alertsBefore = budgetAlerts(get(), rec.date.slice(0, 7));

@@ -1,7 +1,8 @@
 // P2P: buying or selling a coin with a bank or e-wallet, person to person on an exchange. It moves money like a transfer
 // (bank to exchange or back) at the price you agreed, and it is kept as a buy or sell so cost, profit and filters see it.
 import { get, commit, uid, stamp, nowStamp, rateFor, homeFx, isSpotAcct, accDot, fmt, HOME, balances, findOrAddCategory, money } from './core.js';
-import { isMoney } from './tradecalc.js';
+import { isMoney, tradeBook } from './tradecalc.js';
+import { tipBtn } from './interest.js';
 import { num } from './basics.js';
 import { button, textField } from './components.js';
 import { sheet, esc, toast, confirmDialog, ic } from './ui.js';
@@ -29,24 +30,42 @@ export function tradeSides(a, b) {
     if (x.type === 'crypto') return 'coin';
     return inInvest(x) && !isFiat(x.cur) && !SAVINGS.test(`${x.name} ${x.cur}`) ? 'asset' : '';
   };
-  if (money(a) && kind(b, a)) return { side: 'buy', hold: b, bank: a, kind: kind(b, a), p2p: kind(b, a) === 'coin' && !!exchangeOf(b) };
+  if ((money(a) || (a && a.type === 'card')) && kind(b, a)) return { side: 'buy', hold: b, bank: a, kind: kind(b, a), p2p: kind(b, a) === 'coin' && !!exchangeOf(b) };
   if (money(b) && kind(a, b)) return { side: 'sell', hold: a, bank: b, kind: kind(a, b), p2p: kind(a, b) === 'coin' && !!exchangeOf(a) };
   return null;
 }
+// what a buy or sell at this price means against what you paid before (average cost, fees included). paid = the money side,
+// fee = a fee in that money, skip = the entry being edited. Returns a sentence, or '' while the amounts are not filled in.
+export function priceNote(db, { side, hold, bank, kind }, { qty = 0, paid = 0, fee = 0, skip = '' }) {
+  const fx = homeFx(db, bank.cur), prop = kind === 'property';
+  if (!(paid > 0) || !(fx > 0) || (!prop && !(qty > 0))) return '';
+  const book = tradeBook(skip ? db.txs.filter((t) => t.id !== skip) : db.txs, db.accounts);
+  let p = book.pos.get(hold.id);
+  // nothing bought at this place yet: use what the same coin cost you elsewhere
+  if (!prop && !(p && p.qty > 0 && p.cost > 0)) p = db.accounts.filter((a) => !a.deleted && a.cur === hold.cur).map((a) => book.pos.get(a.id)).filter(Boolean).reduce((s, x) => ({ qty: s.qty + x.qty, cost: s.cost + x.cost }), { qty: 0, cost: 0 });
+  const what = prop ? hold.name : hold.cur, home = (v) => fmt(v, HOME), price = prop ? paid * fx : paid * fx / qty;
+  if (!(p && p.qty > 0 && p.cost > 0)) return side === 'buy' ? `Buying at ${home(price)}${prop ? '' : ` per ${what}`}.` : `No purchase price is recorded for ${what} yet, so gain or loss cannot be worked out.`;
+  const avg = prop ? p.cost : p.cost / p.qty;
+  if (side === 'buy') return prop ? `Adds to a cost of ${home(avg)}.` : `This buy is ${home(price)} per ${what}; your average so far is ${home(avg)}.`;
+  const known = prop ? 1 : Math.min(qty, p.qty), cost = avg * known, gain = price * known - cost - fee * fx * (prop ? 1 : known / qty);
+  const result = `${gain >= 0 ? 'gain' : 'loss'} ${home(Math.abs(gain))} (${(Math.abs(gain) / cost * 100).toFixed(2)}%)`;
+  if (prop) return `Cost with fees ${home(cost)}. If all of it is sold: ${result}.`;
+  return `Bought at ${home(avg)} on average, selling at ${home(price)}. Estimated ${result}${known < qty - 1e-9 ? ` on the ${r6(known)} ${what} with a known cost` : ''}.`;
+}
 // 'yes' (P2P), 'trade' (a buy or sell), 'part' (part of a property was sold), 'no' (keep it a plain transfer),
 // or '' when the question is closed and nothing should be saved
-export function askTrade({ side, hold, kind, p2p }) {
+export function askTrade({ side, hold, kind, p2p }, note = '') {
   return new Promise((res) => {
     let answer = '';
-    const prop = kind === 'property', word = side === 'buy' ? (prop ? 'purchase' : 'buy') : (prop ? 'sale' : 'sell'), what = prop ? hold.name : hold.cur;
-    const text = p2p ? `Is this a P2P ${side} of ${what}?` : `Is this the ${word} of ${what}?`;
-    const why = side === 'buy' ? 'It keeps what you paid, with any fee, so gain and ROI include it.' : 'It works out your gain or loss after fees.';
-    const opts = [['no', 'Just a transfer', 'ghost']];
-    if (p2p) opts.push(['trade', `${side === 'buy' ? 'Buy' : 'Sell'}, not P2P`, 'ghost'], ['yes', `Yes, P2P ${side}`, 'primary']);
-    else if (prop && side === 'sell') opts.push(['part', 'Sold part of it', 'ghost'], ['trade', 'Sold all of it', 'primary']);
-    else opts.push(['trade', `Yes, a ${word}`, 'primary']);
-    const s = sheet(`<p class="confirm-text">${esc(text)} ${why}</p>
-      <div class="btnrow">${opts.map(([v, label, k]) => button({ label, kind: k, attr: { 'data-ans': v } })).join('')}</div>`, { title: p2p ? 'P2P?' : side === 'buy' ? 'Purchase?' : 'Sale?', onClose: () => res(answer) });
+    const prop = kind === 'property', buy = side === 'buy', coin = kind === 'coin', what = prop ? hold.name : hold.cur;
+    const text = p2p ? `How did you ${side} ${what}?` : `Is this a ${prop ? (buy ? 'purchase' : 'sale') : side} of ${what}?`;
+    const opts = [['no', 'Transfer', 'ghost']];
+    if (prop && !buy) opts.push(['part', 'Part Sold', 'ghost'], ['trade', 'All Sold', 'primary']);
+    else opts.push(['trade', coin ? (buy ? 'Card / Convert' : 'Convert') : (buy ? 'Buy' : 'Sell'), p2p ? 'ghost' : 'primary']);
+    if (p2p) opts.push(['yes', `P2P ${buy ? 'Buy' : 'Sell'}`, 'primary']);
+    const s = sheet(`<p class="confirm-text">${esc(text)}${p2p ? tipBtn('p2p') : ''}</p>${note ? `<p class="hint">${esc(note)}</p>` : ''}
+      <div class="btnrow fit even">${opts.map(([v, label, k]) => button({ label, kind: k, attr: { 'data-ans': v } })).join('')}</div>
+      <p class="hint">Transfer only moves the money. The other choices record a ${prop ? (buy ? 'purchase' : 'sale') : side}, so gain and loss are worked out.</p>`, { title: `${buy ? 'Buying' : 'Selling'} ${what}`, onClose: () => res(answer) });
     s.el.querySelectorAll('[data-ans]').forEach((x) => { x.onclick = () => { answer = x.dataset.ans; s.close(); }; });
   });
 }
@@ -84,6 +103,7 @@ export function openP2P({ edit = '', asset = '', platform = '', side = 'buy' } =
   const bank0 = old ? (way === 'buy' ? old.acct : old.toAcct) : (banks.find((a) => a.id === db.settings.lastP2pBank) || banks.find((a) => a.cur === HOME && a.type === 'bank') || banks.find((a) => a.cur === HOME) || banks[0]).id;
   const x = old ? old.trade : null;
   const s = sheet(`<form id="p2pf" class="p2pf">
+    <p class="hint">P2P: you trade with another person.${tipBtn('p2p')}</p>
     <div class="segm" role="group" aria-label="Buy or sell">${['buy', 'sell'].map((v) => button({ html: v === 'buy' ? 'Buy' : 'Sell', kind: 'plain', cls: `${way === v ? 'on' : ''}`, attr: { 'data-side': v } })).join('')}</div>
     <input type="hidden" name="coin" value="${esc(coin0)}"><input type="hidden" name="bank" value="${esc(bank0)}"><div id="p2p-accts"></div>
     <div class="two">${textField({ label: 'Quantity', spanId: 'p2p-ql', name: 'qty', inputmode: 'decimal', placeholder: 'e.g. 100', value: x ? String(x.qty) : '' })}${textField({ label: 'Price', spanId: 'p2p-pl', name: 'price', inputmode: 'decimal', placeholder: '0', value: x && x.qty > 0 ? String(r6(x.paidAmt / x.qty)) : '' })}</div>
@@ -106,7 +126,7 @@ export function openP2P({ edit = '', asset = '', platform = '', side = 'buy' } =
     accts();
     $('#p2p-ql').textContent = `Quantity (${a.cur})`; $('#p2p-pl').textContent = `${buy ? 'Buy' : 'Sell'} price (${c.cur})`; $('#p2p-tl').textContent = `Total (${c.cur})`;
     $('[data-when]').textContent = prettyDate(when);
-    $('#p2p-sum').textContent = q > 0 && t > 0 ? `${buy ? 'Buy' : 'Sell'} ${q} ${a.cur} for ${money(t, c.cur)}. 1 ${a.cur} = ${r6(t / q)} ${c.cur}. This is not counted as spending.` : '';
+    $('#p2p-sum').textContent = q > 0 && t > 0 ? `${buy ? 'Buy' : 'Sell'} ${q} ${a.cur} for ${money(t, c.cur)}. 1 ${a.cur} = ${r6(t / q)} ${c.cur}. This is not counted as spending. ${priceNote(db, { side: way, hold: a, bank: c, kind: 'coin' }, { qty: q, paid: t, fee: Math.max(0, num(f.fee.value) || 0), skip: old ? old.id : '' })}` : '';
   };
   // any two of quantity, price and total give the third
   const work = (typed) => {
@@ -122,7 +142,7 @@ export function openP2P({ edit = '', asset = '', platform = '', side = 'buy' } =
     const which = p.dataset.pick, list = which === 'coin' ? coins : banks, ids = new Set(list.map((a) => a.id));
     openAccountPicker({ title: (way === 'buy') === (which === 'bank') ? 'From account' : 'To account', selected: f[which].value, keep: (a) => ids.has(a.id) }, (id) => { f[which].value = id; paint(); });
   });
-  root.addEventListener('input', (e) => { if (['qty', 'price', 'total'].includes(e.target.name)) work(e.target.name); });
+  root.addEventListener('input', (e) => { if (['qty', 'price', 'total'].includes(e.target.name)) work(e.target.name); else if (e.target.name === 'fee') paint(); });
   $('[data-when]').onclick = () => openDatePicker(when, (v) => { when = v; paint(); });
   root.onsubmit = (e) => e.preventDefault();
   $('[data-save]').onclick = async () => {

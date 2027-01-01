@@ -44,6 +44,7 @@ export const isPeriodEnd = (d, comp) => {
 // ---- the "?" buttons: tap to open a short explanation, tap again to close ----
 export const TIPS = {
   openbal: ['Opening balance', 'The amount the account held on the Opening Date. Bank, cash or e-wallet: your balance on that day (if you start today, your balance now). Credit card or loan: what you owe on that day, as a positive number. It is not the credit limit or the available credit.'],
+  p2p: ['P2P', 'Peer to peer: you trade with another person. The exchange holds the coin until payment is made, and the money goes straight between your bank or e-wallet and theirs, at a price you agree on. A regular conversion is with the exchange or app itself, at its price: spot or instant convert, or buying with a bank card. Both are recorded as a buy or sell and both count towards gain or loss.'],
   opendate: ['Opening date', 'The day the balance above counts from. Entries dated earlier are kept as history but do not change the balance. Starting fresh? Use today. Want older entries to count? Use an earlier date and enter the balance you had then.'],
   ticker: ['Ticker', 'The short trading symbol of the asset, for example BTC, ETH, SOL, USDT, or NVDA for NVIDIA. It is the name the exchange shows next to the coin.'],
   assetname: ['Name', 'The full or your own name of the asset, for example Bitcoin or NVIDIA. Optional: it only makes the list easier to read.'],
