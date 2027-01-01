@@ -353,7 +353,7 @@ export function openEntry(opts = {}) {
     el.placeholder = f.kind === 'transfer' && f.debt ? 'Optional. Blank is filled in for you' : f.kind === 'transfer' ? (acctOf(f.acct) && acctOf(f.toAcct) ? `Leave blank: ${acctOf(f.acct).name} - ${acctOf(f.toAcct).name}` : 'Leave blank to use the two account names') : f.kind === 'income' ? 'e.g. Salary, Bonus, Refund, . . .' : 'e.g. Grab, Matcha, Cheesecake, . . .';
   }
   const balLine = (id) => holding(acctOf(id));
-  // In Investments a Transfer/Move only moves an asset: another coin account must hold the same coin (swapping is Trade), and nothing is converted.
+  // In Investments a Transfer/Move moves a coin to the same coin (swapping is Trade); sending it to your bank is a sale and asks so.
   // Everywhere else a transfer may convert, so any account can be chosen and the rate is shown.
   const moveOnly = () => location.hash.startsWith('#/invest');
   const moveCoin = () => { const a = acctOf(f.acct); if (!moveOnly() || f.kind !== 'transfer' || f.debt || !a || !platformOf(a) || !isCoin(a.cur)) return ''; const to = existing && acctOf(existing.toAcct); return to && to.cur !== a.cur && existing.acct === a.id ? '' : a.cur; };
@@ -386,7 +386,7 @@ export function openEntry(opts = {}) {
       else if (!f.toAcct) { const o = get().accounts.find((x) => !x.deleted && !x.archived && x.id !== f.acct); f.toAcct = o ? o.id : ''; }
       el.innerHTML = `<div class="two sw"><div class="field"><span>From</span>${button({ html: `${esc(accDot(acctOf(f.acct)) || 'Choose')} ▾${balLine(f.acct)}`, kind: 'plain', cls: 'acctbtn', e: 'acctpick', attr: { 'data-which': 'acct' } })}<select id="f-acct" hidden aria-hidden="true">${acctOptions(f.acct, f.toAcct, '', true)}</select></div>
         <div class="swapcol field"><span aria-hidden="true">&nbsp;</span>${button({ html: `${ic('swap')}`, kind: 'plain', cls: 'swapbtn', e: 'swapacct', aria: 'Swap From and To', title: 'Swap From and To' })}</div>
-        <div class="field"><span>To</span>${button({ html: `${esc(accDot(acctOf(f.toAcct)) || 'Choose')} ▾${balLine(f.toAcct)}`, kind: 'plain', cls: 'acctbtn', e: 'acctpick', attr: { 'data-which': 'to' } })}<select id="f-to" hidden aria-hidden="true">${acctOptions(f.toAcct, f.acct, undefined, true)}</select></div></div>${coin ? `<p class="hint">Moves ${esc(coin)} as it is. To swap it for another coin, use Trade.</p>` : ''}`;
+        <div class="field"><span>To</span>${button({ html: `${esc(accDot(acctOf(f.toAcct)) || 'Choose')} ▾${balLine(f.toAcct)}`, kind: 'plain', cls: 'acctbtn', e: 'acctpick', attr: { 'data-which': 'to' } })}<select id="f-to" hidden aria-hidden="true">${acctOptions(f.toAcct, f.acct, undefined, true)}</select></div></div>${coin && (acctOf(f.toAcct) || {}).cur === coin ? `<p class="hint">Moves ${esc(coin)} as it is. To swap it for another coin, use Trade.</p>` : ''}`;
     }
     renderConv();
     if (f.kind === 'transfer' && $f('fxline')) renderFx();
@@ -409,10 +409,10 @@ export function openEntry(opts = {}) {
     f.sameDiff = false;
     if (f.kind !== 'transfer' || !a || !b || a.cur === b.cur) { el.innerHTML = ''; f.convert = false; return; }
     // two coins are never exactly 1:1, and neither is money going into or out of a coin or an investment (a buy or sell)
-    const real = (a.type === 'crypto' && b.type === 'crypto') || (!existing && !moveOnly() && !!tradeSides(a, b));
+    const real = (a.type === 'crypto' && b.type === 'crypto') || (!existing && !!tradeSides(a, b));
     const sides = tradeSides(a, b), bought = sides && sides.kind !== 'property' ? sides : null;
     if (!f.convTouched && (real || f.convAuto)) { f.convert = f.convAuto = real; if (real && !f.cRate && crossRate()) f.cRate = prec(crossRate()); }
-    el.innerHTML = `<label class="check"><input type="checkbox" id="f-conv" ${f.convert ? 'checked' : ''}> ${a.type === 'crypto' && b.type === 'crypto' ? `Trade ${a.cur} for ${b.cur} (not 1:1)` : bought && !moveOnly() ? `${bought.side === 'buy' ? 'Buy' : 'Sell'} ${bought.hold.cur} at a price` : `Convert ${a.cur} to ${b.cur} (use an exchange rate)`}</label>
+    el.innerHTML = `<label class="check"><input type="checkbox" id="f-conv" ${f.convert ? 'checked' : ''}> ${a.type === 'crypto' && b.type === 'crypto' ? `Trade ${a.cur} for ${b.cur} (not 1:1)` : bought ? `${bought.side === 'buy' ? 'Buy' : 'Sell'} ${bought.hold.cur} at a price` : `Convert ${a.cur} to ${b.cur} (use an exchange rate)`}</label>
       ${f.convert ? `<div class="convbox">${fxBlockHtml({ from: a.cur, to: b.cur, amount: num(f.amount), rate: num(f.cRate), always: true, open: 'data-e="fxopen2"' })}<input id="f-crate" type="hidden" value="${esc(f.cRate)}">
         <label class="fxpeso"><span>Received (${b.cur})</span><input id="f-toamt" inputmode="decimal" value="${esc(f.toAmount)}" placeholder="0"></label>
         ${a.type === 'crypto' || b.type === 'crypto' ? '<small class="hint">Add the exchange’s buy or sell fee below (Fee, type “Trading fee”).</small>' : ''}</div>`
@@ -1563,9 +1563,9 @@ export function openEntry(opts = {}) {
     const cbAmt = f.kind === 'expense' && !f.debt && f.cb.on ? (() => { const v = num(f.cb.v) || 0, x = f.cb.mode === 'pct' ? rec.amount * v / 100 : v, dec = (CUR[a.cur] || { dec: 2 }).dec; return +Math.min(Math.max(x, 0), rec.amount).toFixed(dec); })() : 0;
     const cbId = existing && existing.cashback ? existing.cashback.id : uid();
     if (cbAmt > 0) rec.cashback = cbTerms({ ...f.cb, v: num(f.cb.v) || 0 }, cbId, rec.amount); else rec.cashback = null;   // the linked income is made and kept in step by syncCashback
-    // outside Investments, money going between a bank and something you own is a buy or sell: ask once
+    // money going between a bank and something you own is a buy or sell, from any screen: ask once
     const xfer = existing && existing.trade && existing.trade.xfer ? existing.trade : null;
-    let sides = f.kind === 'transfer' && !f.debt && !moveOnly() && !(existing && (existing.notP2p || (existing.trade && !xfer))) ? tradeSides(a, acctOf(f.toAcct)) : null;
+    let sides = f.kind === 'transfer' && !f.debt && !(existing && (existing.notP2p || (existing.trade && !xfer))) ? tradeSides(a, acctOf(f.toAcct)) : null;
     if (sides && sides.kind !== 'property' && !f.convert) sides = null;
     let ans = xfer ? (xfer.p2p ? 'yes' : xfer.part != null && xfer.part < 1 ? 'part' : 'trade') : f.tradeAns;
     if (sides && !ans) { if (!saved) askTrade(sides).then((v) => { if (v) { f.tradeAns = v; save(again); f.tradeAns = ''; } }); return; }

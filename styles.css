@@ -4040,8 +4040,13 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 
 .txfdd summary { display: flex; align-items: center; justify-content: flex-start; gap: var(--sp-3); cursor: pointer; list-style: none; min-height: var(--h-field); padding: var(--sp-2) var(--sp-5); border: var(--bw) solid var(--rule); border-radius: var(--r-ctl); background: var(--sheet); color: var(--ink); }
 .txfdd summary::-webkit-details-marker { display: none; }
-.txfdd summary b { flex: 1; min-width: 0; font-weight: 650; }
-.txfmenu { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); padding: var(--sp-4) var(--sp-2) var(--sp-2); }
+.txfdd summary b { flex: 1; min-width: 0; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.txpicks { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: start; gap: var(--sp-3); }
+.txpicks .field { margin: 0; gap: var(--sp-1); }
+.txpicks:has(details[open]) { grid-auto-flow: row; }
+.txfmenu .check { margin: 0; }
+.txpicks + .hideearn { margin-block: var(--sp-3) var(--sp-2); }
+.txfmenu { display: grid; grid-template-columns: repeat(auto-fit, minmax(var(--box-150), 1fr)); gap: var(--sp-3); padding: var(--sp-4) var(--sp-2) var(--sp-2); }
 
 .spot2 { display: grid; gap: var(--sp-1); }
 .spot2 .field, .spot2 .two { margin: var(--sp-0); gap: var(--sp-2); }

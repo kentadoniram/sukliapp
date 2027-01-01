@@ -121,7 +121,7 @@ export function txList(db, ids, key, step = 25) {
   const shown = sel.includes('earn') ? inDates : hideEarned(db, inDates), every = shown.filter(pf.keep), all = every.filter(keep), n = Math.max(step, +(rd('sukli-invtx-' + key, '') || step));
   const hideBox = hideEarnBox(inDates.filter(earnedPred(db)).length);
   if (!inDates.length) return `${dateBar(key)}<p class="empty">No transactions ${wh}${TXR[key] && (TXR[key].from || TXR[key].to) ? ' in these dates' : ' yet'}.</p>`;
-  const bar = `${dateBar(key)}${kindPick(db, key, sel, (v) => (v === 'earn' ? inDates.filter(pf.keep) : every))}${pf.html}${hideBox}`;
+  const bar = `${dateBar(key)}<div class="txpicks">${kindPick(db, key, sel, (v) => (v === 'earn' ? inDates.filter(pf.keep) : every))}${pf.html}</div>${hideBox}`;
   if (!all.length) return `${bar}<p class="empty">Nothing of this kind ${wh} yet.</p>`;
   return `${bar}<div class="rows invtx">${all.slice(0, n).map((t) => row(brief(t), accts, cats)).join('')}</div>${all.length > n ? `<div class="btnrow left">${button({ label: `Show more (${all.length - n} left)`, kind: 'ghost', size: 'sm', act: 'inv-more', attr: { 'data-k': key, 'data-n': n + step } })}</div>` : ''}`;
 }
