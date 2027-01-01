@@ -4043,8 +4043,10 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 .txfdd summary::-webkit-details-marker { display: none; }
 .txfdd summary b { flex: 1; min-width: 0; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .txpicks { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: start; gap: var(--sp-3); }
-.txpicks .field { margin: 0; gap: var(--sp-1); }
+.txpicks .field { margin: 0; gap: var(--sp-1); min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.txfdd > details { min-width: 0; }
 .txpicks:has(details[open]) { grid-auto-flow: row; }
+.txpicks + .txpicks { margin-top: var(--sp-3); }
 .txfmenu .check { margin: 0; }
 .txpicks + .hideearn { margin-block: var(--sp-3) var(--sp-2); }
 .txfmenu { display: grid; grid-template-columns: repeat(auto-fit, minmax(var(--box-150), 1fr)); gap: var(--sp-3); padding: var(--sp-4) var(--sp-2) var(--sp-2); }

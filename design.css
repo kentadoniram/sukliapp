@@ -1136,6 +1136,7 @@ li.ohr > b { flex: none; text-align: right; }
 .calfacts li > :first-child, .dsrow > :first-child, li.ohr > :first-child, .kvrow > :first-child { min-width: 0; text-align: left; }
 
 .dsrow + .dsrow, .calfacts li + li, .kvrow + .kvrow { border-top: var(--bw) solid var(--rule); }
+.kvl > small { display: block; margin: 0; }
 
 /* Convert shows the two assets side by side: [you send] [⇄] [you receive], each with its own amount */
 .tr-pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); align-items: start; margin: var(--sp-3) 0; }
