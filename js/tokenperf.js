@@ -28,7 +28,7 @@ export function earnedUnits(db) {
 }
 // What the units we know the cost of cost, and how many they are: units bought by trades, or else the cost typed on the account (minus interest units, which came free).
 export function openCost(a, q, p, got) {
-  if (p && p.qty > 0 && p.cost > 0) return { cost: p.cost, qty: p.qty };
+  if (p && p.qty > 0 && p.cost > 0) return { cost: p.cost, qty: a.type === 'asset' ? q : p.qty };   // property: its value now, not the amount once paid
   if (a.costHome > 0 && q > 0) { const qq = Math.max(0, q - ((got && got.get(a.id)) || 0)); return qq > 0 ? { cost: a.costHome, qty: qq } : { cost: 0, qty: 0 }; }
   return { cost: 0, qty: 0 };
 }

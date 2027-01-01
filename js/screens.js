@@ -322,7 +322,8 @@ export function row(t, accts, cats, sel, trail) {
   const sub = t._sub || sub0;
   const tb = tagBits(t), tagPill = tb.pill, sub2 = tb.line ? `${sub} · ${tb.line}` : sub;
   const bb = tr ? accts.get(t.toAcct) : null, arr = tr && t.toAmount != null && bb && Math.abs(t.toAmount - t.amount) > 1e-9 && !t.trade ? `<small class="arrived">arrived ${fmt(t.toAmount, bb.cur, { cut2: true })}</small>` : '';
-  const signed = tr ? fmt(t.amount, t.cur, { cut2: true }) : fmt(t.kind === 'income' ? t.amount : -t.amount, t.cur, { cut2: true });
+  const sold = t.trade && t.trade.prop && t.trade.side === 'sell';   // property: show the price received, not the value given up
+  const signed = tr ? fmt(sold ? t.toAmount : t.amount, t.cur, { cut2: true }) : fmt(t.kind === 'income' ? t.amount : -t.amount, t.cur, { cut2: true });
   const base = !tr && eq(t.amount, t.cur, t.fx, t.date) ? `<small>${eq(t.amount, t.cur, t.fx, t.date)}</small>` : '';
   const on = sel && ui.sel.has(t.id);
   return `${button({ kind: 'plain', cls: `row txrow ${sel ? 'selrow' : ''} ${on ? 'picked' : ''}`, act: sel ? 'sel-toggle' : 'edit', attr: { 'data-id': t.id, ...(sel ? { role: 'checkbox', 'aria-checked': String(!!on) } : {}) }, html: `

@@ -714,11 +714,13 @@ function priceSources(db, rows, nm) {
 function performanceCard(db, bal, book, items) {
   const got = earnedUnits(db);
   // v is what the units with a known cost are worth now (units held before Sukli and interest units have no cost, so they are not compared with it)
-  const rows = items.filter(isAsset).map((a) => { const p = book.pos.get(a.id), q = bal.get(a.id) || 0, o = openCost(a, q, p, got), px = homeFx(db, a.cur) || 0; return { a, q, v: o.cost > 0 ? o.qty * px : val(db, a, q), cost: o.cost, own: !(p && p.qty > 0 && p.cost > 0) }; })
-    .filter((r) => r.q > 0 && priced(db, r.a) && ![...STABLES, HOME].includes(r.a.cur));   // cash-like balances have no gain to show
+  // land, houses and vehicles count here too once what they cost is known, whether or not they are shown in Investments
+  const held = [...items.filter((a) => isAsset(a) && a.type !== 'asset'), ...db.accounts.filter((a) => !a.deleted && !a.archived && a.type === 'asset')];
+  const rows = held.map((a) => { const p = book.pos.get(a.id), q = bal.get(a.id) || 0, o = openCost(a, q, p, got), px = homeFx(db, a.cur) || 0; return { a, q, v: o.cost > 0 ? o.qty * px : val(db, a, q), cost: o.cost, own: !(p && p.qty > 0 && p.cost > 0) }; })
+    .filter((r) => r.q > 0 && priced(db, r.a) && (r.a.type === 'asset' ? r.cost > 0 : ![...STABLES, HOME].includes(r.a.cur)));   // cash-like balances have no gain to show
   if (!rows.length) return '';
   const known = rows.filter((r) => r.cost > 0), unk = rows.filter((r) => !(r.cost > 0)), tc = known.reduce((x, r) => x + r.cost, 0), tv = known.reduce((x, r) => x + r.v, 0), mx = Math.max(1, ...known.map((r) => Math.max(r.cost, r.v)));
-  const nm = (a) => ((db.settings.tickers || {})[a.cur] || {}).ticker || a.cur;
+  const nm = (a) => (a.type === 'asset' ? a.name : ((db.settings.tickers || {})[a.cur] || {}).ticker || a.cur);
   const sgn = (x) => (x >= 0 ? '+' : '−'), pct = (r) => (r.v - r.cost) / r.cost * 100, mp = Math.max(1, ...known.map((r) => Math.abs(pct(r))));
   const sum = tc > 0 ? `<div class="perfsum"><div><small>Paid</small><b>${money(tc)}</b></div><div><small>Worth now</small><b>${money(tv)}</b></div><div class="${tv >= tc ? 'cg' : 'cr'}"><small>${tv >= tc ? 'Gain' : 'Loss'}</small><b>${sgn(tv - tc)}${money(Math.abs(tv - tc))}</b><small>${sgn(tv - tc)}${Math.abs((tv - tc) / tc * 100).toFixed(2)}%</small></div></div>` : '';
   // one row per asset: what it is worth now, what you paid and the gain; the bar is the size of the gain or loss against the biggest one
@@ -727,7 +729,7 @@ function performanceCard(db, bal, book, items) {
     <i class="pb ${r.v >= r.cost ? 'up' : 'down'}"${wStyle(Math.max(2, Math.abs(pct(r)) / mp * 100).toFixed(2))}></i></div>`;
   return panel('i-perf', `Performance <small class="muted gsum">${tc > 0 ? `${tv >= tc ? '+' : '−'}${money(Math.abs(tv - tc))} (${((tv - tc) / tc * 100).toFixed(2)}%)` : ''}</small>`,
     `${sum}${known.length > 1 ? '<p class="hint">The bar shows how big each gain or loss is next to the biggest one.</p>' : ''}${known.sort((x, y) => y.v - x.v).map(bar).join('') || '<p class="hint">Buy through Buy / sell, or tell Sukli what you paid, to compare.</p>'}
-    ${needCost(db, unk, nm)}${priceSources(db, rows, nm)}`, '');
+    ${needCost(db, unk, nm)}${priceSources(db, rows.filter((r) => r.a.type !== 'asset'), nm)}`, '');
 }
 // Per-token performance: one line per coin or stock across every platform; tap for the full breakdown
 const tokName = (db, cur) => ((db.settings.tickers || {})[cur] || {}).ticker || cur;
@@ -771,6 +773,7 @@ ACT['tok-open'] = (el) => {
 };
 // The same figures for ONE account only (for example Bitget > Spot > USDT), shown inside that asset's details. Nothing from other platforms is mixed in.
 export function assetPerfHtml(db, a) {
+  if (a && a.type === 'asset') return propertyPerfHtml(db, a);
   if (!a || !inInvest(a) || !isAsset(a) || a.cur === HOME) return '';
   setInvCur(db);
   const r = tokenPerformance(db, tradeBook(db.txs, db.accounts), [a], HOME)[0]; if (!r) return '';
@@ -778,6 +781,15 @@ export function assetPerfHtml(db, a) {
   return `<section class="assetperf">${coll(`ap-${a.cur}-${where}`, `${esc(tokName(db, a.cur))} Performance on ${esc(where)}`, `${tokList(r)}
     <div class="btnrow tight">${button({ label: 'What do these words mean?', kind: 'link', act: 'glossary', data: 'q', v: 'Breakeven' })}${button({ label: `Overall ${tokName(db, a.cur)} performance (all platforms)`, kind: 'link', act: 'tok-open', data: 'cur', v: a.cur })}</div>`, '', true)}</section>
     ${statCard(`ps-${a.cur}-${where}`, 'Price Statistics', priceStats(db, a.cur))}`;
+}
+
+// land, a house, a vehicle: what it cost with fees and taxes, what it is worth now, and what selling it gained
+function propertyPerfHtml(db, a) {
+  const book = tradeBook(db.txs, db.accounts), bal = balances(db).get(a.id) || 0, o = openCost(a, bal, book.pos.get(a.id), null), sold = book.realized.filter((r) => r.acct === a.id), fx = homeFx(db, a.cur) || 0;
+  if (!(o.cost > 0) && !sold.length) return '';
+  const li = (k, v, cls = '') => `<li><span>${k}</span><b class="${cls}">${v}</b></li>`, pl = (g, c) => `${g >= 0 ? '+' : '−'}${esc(f2(Math.abs(g), HOME))}${c > 0 ? ` (${(g / c * 100).toFixed(2)}%)` : ''}`;
+  const now = bal * fx, gain = now - o.cost, got = sold.reduce((q, r) => q + r.gain, 0), gotCost = sold.reduce((q, r) => q + r.cost, 0);
+  return `<section class="assetperf"><h3 class="subh">Gain and ROI</h3><ul class="calfacts">${o.cost > 0 ? li('Cost with fees and taxes', esc(f2(o.cost, HOME))) + li('Worth now', esc(f2(now, HOME))) + li(gain >= 0 ? 'Gain' : 'Loss', pl(gain, o.cost), gain >= 0 ? 'cg' : 'cr') : ''}${sold.length ? li('From selling', pl(got, gotCost), got >= 0 ? 'cg' : 'cr') : ''}</ul></section>`;
 }
 
 ACT['inv-cost'] = async (el) => {

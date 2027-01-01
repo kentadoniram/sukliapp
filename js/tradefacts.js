@@ -8,6 +8,8 @@ const unit = (n) => (Math.abs(+n) > 0 && Math.abs(+n) < 0.01 ? tinyText(Math.abs
 export function tradeFacts(db, t) {
   const x = t && t.trade; if (!x) return null;
   const A = new Map(db.accounts.map((a) => [a.id, a])), a = A.get(x.asset), b = x.asset2 ? A.get(x.asset2) : null, ac = a ? a.cur : '?', bc = b ? b.cur : '';
+  if (x.prop) { const fee = x.feeAmt || 0, home = +x.valueHome || 0;
+    return { prop: true, side: x.side === 'buy' ? 'Purchase' : 'Sale', valueText: qty(x.paidAmt, x.paidCur), homeText: x.paidCur === HOME ? '' : `≈ ${fmt(home, HOME)}`, rateText: '', fee, feeCur: x.feeCur, feeText: fee > 0 ? qty(fee, x.feeCur) : 'No fee', feePct: home > 0 && x.feeHome > 0 ? x.feeHome / home * 100 : null, date: String(t.date || '').slice(0, 16), ac }; }
   const conv = x.side === 'convert', buy = x.side === 'buy', paidCur = x.paidCur || ac, paidAmt = x.paidAmt != null ? x.paidAmt : 0;
   const side = conv ? 'Convert' : buy ? 'Buy' : 'Sell';
   // filled price: what one unit of the asset cost or sold for (for a convert: how much of the other coin one unit bought)
@@ -24,4 +26,4 @@ export function tradeFacts(db, t) {
   return { side, priceText, qtyText, valueText: qty(valueAmt, valueCur), homeText: valueCur === HOME ? '' : home > 0 ? `≈ ${fmt(home, HOME)}` : '', rateText: valueCur !== HOME && rate > 0 ? `@ ${fmt(rate, HOME)}` : '', fee, feeCur, feeText: fee > 0 ? qty(fee, feeCur) : 'No fee', feePct, price, priceCur: conv ? bc : inv ? ac : paidCur, date: String(t.date || '').slice(0, 16), ac };
 }
 // the short line shown under a trade in lists
-export const tradeLine = (db, t) => { const f = tradeFacts(db, t); return f ? `${f.side} filled at ${f.priceText.replace(/^1 /, '1 ')}` : 'Trade'; };
+export const tradeLine = (db, t) => { const f = tradeFacts(db, t); if (f && f.prop) return `${f.side}${f.fee > 0 ? `, fee ${f.feeText}` : ''}`; return f ? `${f.side} filled at ${f.priceText.replace(/^1 /, '1 ')}` : 'Trade'; };

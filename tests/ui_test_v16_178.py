@@ -34,7 +34,7 @@ with sync_playwright() as p:
     check(f'conversion is on with the known rate ({pg.input_value("#f-toamt") if pg.locator("#f-toamt").count() else None})', pg.is_checked('#f-conv') and abs(float(pg.input_value('#f-toamt') or 0) - 10) < 0.01)
     pg.locator('.sheet').last.locator('[aria-label=Close]').click(); pg.wait_for_timeout(700)
     fill(bank, u, '600', '10')
-    check('asks for a bank to exchange transfer', ask().count() == 2 and state()[0] == n)
+    check('asks for a bank to exchange transfer', ask().count() == 3 and state()[0] == n)
     pg.screenshot(path='/tmp/p2pask.png')
     pg.click('.sheet [data-ans=yes]'); pg.wait_for_timeout(900)
     c, t = state()

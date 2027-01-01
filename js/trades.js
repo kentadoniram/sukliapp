@@ -17,6 +17,7 @@ import { TOP_TOKENS, ensureAsset, ensureUsdt } from './tokens.js';
 import { openDatePicker } from './datepicker.js';
 import { tradeFacts } from './tradefacts.js';
 import { openP2P } from './p2p.js';
+import { tradeBook } from './tradecalc.js';
 import { pairBase, STABLES, isMoney, quoteInverted, flipPrice } from './tradecalc.js';
 import { fillsMarkup, attachFills, fillStats, statusWord, exactQty } from './tradefills.js';
 const PEGGED = [...STABLES, 'USD'];   // a stablecoin is not priced by the rate of one trade: that trade's rate stays on that trade
@@ -36,8 +37,9 @@ export function openTrade(pre = {}) {
   try { ensureUsdt(); } catch { /* keep going */ }
   const db = get(), old = pre.edit ? db.txs.find((q) => q.id === pre.edit && !q.deleted && q.trade) : null;
   if (old && old.trade.p2p) return openP2P({ edit: old.id });
+  if (old && old.trade.xfer) return ACT['edit-now']({ dataset: { id: old.id } });   // recorded as a transfer: edited as one
   if (old) {   // editing: start from what was saved
-    const x = old.trade, kid = db.txs.find((q) => !q.deleted && q.tradeOf === old.id), feeAcct = old.fee > 0 ? (old.feeBy === 'from' ? old.acct : old.toAcct) : kid ? kid.acct : '';
+    const x = old.trade, kid = db.txs.find((q) => !q.deleted && q.tradeOf === old.id && !q.addCost), feeAcct = old.fee > 0 ? (old.feeBy === 'from' ? old.acct : old.toAcct) : kid ? kid.acct : '';
     pre = { ...pre, side: x.side, asset: x.asset, asset2: x.asset2, cashAcct: x.side === 'buy' ? old.acct : x.side === 'sell' ? old.toAcct : (feeAcct || ''), edit: old.id };
   }
   const keepIds = [pre.asset, pre.asset2, pre.cashAcct, old && old.acct, old && old.toAcct].filter(Boolean), spotOk = (a) => isSpotAcct(a) || keepIds.includes(a.id);   // Spot only, except what an edited trade already uses
@@ -333,7 +335,7 @@ export function openTrade(pre = {}) {
       const full = { kind: 'transfer', date: when, name, cat: '', notes: num(f.price.value) > 0 ? `Price ${sig(num(f.price.value))} ${priceInv ? `${a.cur} per ${c.cur}` : c.cur}` : '', ...(trade ? { trade } : {}), ...rec,
         ...(onTrade ? { fee, feeCat: fcat.id, feeBy: feeAcct.id === rec.acct ? 'from' : 'to', feeCur: feeAcct.cur, feeFx: rateFor(d, feeAcct.cur) || 1 } : { fee: 0, feeCat: '', feeBy: '', feeCur: '', feeFx: 0 }) };
       if (old) { const t0 = d.txs.find((q) => q.id === old.id); t0.rev = [{ at: Date.now(), date: t0.date, name: t0.name, amount: t0.amount, acct: t0.acct, toAcct: t0.toAcct, toAmount: t0.toAmount }, ...(t0.rev || [])].slice(0, 5); delete t0.trade; Object.assign(t0, full); stamp(t0);
-        for (const q of d.txs) if (q.tradeOf === old.id && !q.deleted) softDelete(q); }   // the old separate fee entry is replaced below when one is still needed
+        for (const q of d.txs) if (q.tradeOf === old.id && !q.deleted && !q.addCost) softDelete(q); }   // the old separate fee entry is replaced below when one is still needed
       else d.txs.push(stamp({ id: tid, ...full }));
       if (fee > 0 && !onTrade) d.txs.push(stamp({ id: uid(), kind: 'expense', date: when, name: `Trading fee: ${name}`, cat: fcat.id, acct: feeAcct.id, cur: feeAcct.cur, fx: rateFor(d, feeAcct.cur) || 1, amount: fee, tradeOf: tid }));
     });
@@ -353,18 +355,44 @@ function fillsDetail(t, f) {
   return `<p class="tdname"><b>${fills.length} ${fills.length === 1 ? 'fill' : 'fills'} · average ${esc(shown(st.avg))} ${esc(unitCur)}</b></p><ul class="calfacts tradefacts">${lim}${rows}${left}</ul>${st.status === 'open' ? `<div class="btnrow">${button({ label: 'Add a fill', kind: 'ghost', attr: { 'data-addfill': true } })}${button({ label: 'Cancel the rest', kind: 'ghost', attr: { 'data-cancelrest': true } })}</div>` : ''}`;
 }
 
+// a fee or tax paid for a trade on its own (transfer tax, registration, a later network fee): an expense tied to the
+// trade, so it counts in the cost (buy) or comes out of the gain (sale)
+const TRADE_FEES = ['Tax', 'Transfer fee', 'Trading fee', 'Network fee', 'Registration fee'];
+function addTradeFee(t) {
+  const db = get(), A = new Map(db.accounts.map((a) => [a.id, a])), hold = t.trade.asset;
+  const from = db.accounts.filter((a) => !a.deleted && !a.archived && a.id !== hold && a.type !== 'owed' && a.type !== 'asset'), own = t.trade.side === 'buy' ? t.acct : t.toAcct;
+  const s = sheet(`<form id="tfee">${selectField({ label: 'Kind', name: 'kind', aria: null, optionsHtml: TRADE_FEES.map((n) => `<option>${n}</option>`).join('') })}
+    ${textField({ label: 'Amount', name: 'amt', inputmode: 'decimal', placeholder: '0' })}
+    ${selectField({ label: 'Paid From', name: 'acct', aria: null, optionsHtml: from.map((a) => `<option value="${a.id}" ${a.id === own ? 'selected' : ''}>${esc(a.name)} (${a.cur})</option>`).join('') })}
+    <div class="btnrow">${button({ label: 'Save', kind: 'primary', attr: { 'data-savefee': true } })}</div></form>`, { title: 'Add a Fee or Tax' });
+  const f = s.el.querySelector('#tfee');
+  f.onsubmit = (e) => e.preventDefault();
+  s.el.querySelector('[data-savefee]').onclick = () => {
+    const amt = num(f.amt.value), a = A.get(f.acct.value), rate = a ? homeFx(db, a.cur) : 0;
+    if (!(amt > 0) || !a) { toast('Enter the amount.'); return; }
+    if (!(rate > 0)) { toast(`Add an exchange rate for ${a.cur} in Settings first.`); return; }
+    commit((d) => { const cat = findOrAddCategory(d, 'Fees', f.kind.value, 'expense'); d.txs.push(stamp({ id: uid(), kind: 'expense', date: t.date, name: `${f.kind.value}: ${t.name}`, cat: cat.id, acct: a.id, cur: a.cur, fx: rateFor(d, a.cur) || 1, amount: amt, tradeOf: t.id, addCost: rate })); });
+    s.close(); toast(`${f.kind.value} added.`);
+  };
+}
+
 // tapping a trade shows what it was and lets you delete it together with its fee
 function tradeDetail(t) {
-  const db = get(), f = tradeFacts(db, t), fee = db.txs.find((q) => !q.deleted && q.tradeOf === t.id);
+  const db = get(), f = tradeFacts(db, t), fee = db.txs.find((q) => !q.deleted && q.tradeOf === t.id && !q.addCost), added = db.txs.filter((q) => !q.deleted && q.tradeOf === t.id && q.addCost > 0);
+  const extra = added.reduce((n, q) => n + q.amount * q.addCost, 0), done = tradeBook(db.txs, db.accounts).realized.find((r) => r.id === t.id), all = (+t.trade.valueHome || 0) + (t.trade.feeHome || 0) + extra;
   const li = (k, v, sub = '') => `<li><span>${esc(k)}</span><b class="kv">${esc(v)}${sub ? `<small>${esc(sub)}</small>` : ''}</b></li>`;
   const feeVal = f.fee > 0 ? f.feeText : fee ? `${qtyText(fee.amount)} ${fee.cur}` : f.feeText;
   const s = sheet(`<p class="tdname"><b>${esc(t.name)}</b></p><ul class="calfacts tradefacts">
-    ${li('Filled Price', f.priceText)}
-    ${li('Quantity', f.qtyText)}
-    ${li('Transaction Value', f.valueText, [f.homeText, f.rateText].filter(Boolean).join(' · '))}
+    ${f.prop ? '' : li('Filled Price', f.priceText) + li('Quantity', f.qtyText)}
+    ${li(f.prop ? (t.trade.side === 'buy' ? 'Price Paid' : 'Price Received') : 'Transaction Value', f.valueText, [f.homeText, f.rateText].filter(Boolean).join(' · '))}
     ${li('Trading Fees', feeVal, f.feePct != null ? `${f.feePct.toFixed(f.feePct < 1 ? 3 : 2)}% of the transaction value` : '')}
-    ${li('Date and Time', f.date)}</ul>${fillsDetail(t, f)}${transferBalances(db, t)}
-    <div class="btnrow">${button({ label: 'Delete', kind: 'danger-ghost', attr: { 'data-del': true } })}${button({ label: 'Edit', kind: 'ghost', attr: { 'data-edit': true } })}${button({ label: 'Close', kind: 'primary', attr: { 'data-x': true } })}</div>`, { title: t.trade.p2p ? `P2P ${f.side.toLowerCase()}` : 'Trade' });
+    ${added.length ? li('Other Fees and Taxes', fmt(extra, HOME), added.map((q) => `${(db.categories.find((c) => c.id === q.cat) || {}).name || 'Fee'} ${fmt(q.amount, q.cur)}`).join(' · ')) : ''}
+    ${t.trade.side === 'buy' && all > t.trade.valueHome ? li('Total Cost', fmt(all, HOME), 'Price plus fees and taxes') : ''}
+    ${t.trade.side === 'sell' && done && done.cost > 0 ? li(done.gain >= 0 ? 'Gain' : 'Loss', fmt(Math.abs(done.gain), HOME), `After fees · ${(done.gain / done.cost * 100).toFixed(2)}% on a cost of ${fmt(done.cost, HOME)}`) : ''}
+    ${li('Date and Time', f.date)}</ul>
+    <div class="btnrow tight">${button({ label: 'Add a Fee or Tax', kind: 'link', attr: { 'data-addfee': true } })}</div>${fillsDetail(t, f)}${transferBalances(db, t)}
+    <div class="btnrow">${button({ label: 'Delete', kind: 'danger-ghost', attr: { 'data-del': true } })}${button({ label: 'Edit', kind: 'ghost', attr: { 'data-edit': true } })}${button({ label: 'Close', kind: 'primary', attr: { 'data-x': true } })}</div>`, { title: t.trade.p2p ? `P2P ${f.side.toLowerCase()}` : f.prop ? f.side : 'Trade' });
+  s.el.querySelector('[data-addfee]').onclick = () => { s.close(); addTradeFee(t); };
   s.el.querySelector('[data-edit]').onclick = () => { s.close(); openTrade({ edit: t.id }); };
   { const af = s.el.querySelector('[data-addfill]'), cr = s.el.querySelector('[data-cancelrest]');
     if (af) af.onclick = () => { s.close(); openTrade({ edit: t.id, addFill: true }); };

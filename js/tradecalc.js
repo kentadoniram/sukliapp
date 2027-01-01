@@ -10,6 +10,8 @@ export function tradeBook(txs, accts = []) {
   const addPaid = (p, cur, amt) => { if (cur && amt > 0) p.paid[cur] = (p.paid[cur] || 0) + amt; };
   // what you told Sukli you paid for the coins an account started with counts as its first purchase, so selling them at a loss (or a gain) is worked out too
   for (const a of accts) if (!a.deleted && a.costHome > 0 && a.open > 0) { const p = P(a.id); p.qty += a.open; p.cost += a.costHome; }
+  // fees and taxes added to a trade later are their own expense (tradeOf); addCost = home value of one unit of its currency
+  const extra = new Map(); for (const t of txs) if (!t.deleted && t.tradeOf && t.addCost > 0) extra.set(t.tradeOf, (extra.get(t.tradeOf) || 0) + t.amount * t.addCost);
   const list = txs.filter((t) => !t.deleted && t.trade).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
   const sellOut = (t, id, qty, proceeds, fee) => {
     const p = P(id), known = Math.min(qty, p.qty), avg = p.qty > 0 ? p.cost / p.qty : 0, share = qty > 0 ? known / qty : 0;
@@ -19,9 +21,9 @@ export function tradeBook(txs, accts = []) {
     realized.push({ id: t.id, date: t.date, acct: id, qty, knownQty: known, proceeds: got, cost, fee: fee * share, gain });
   };
   for (const t of list) {
-    const x = t.trade, fee = x.feeHome || 0;
+    const x = t.trade, fee = (x.feeHome || 0) + (extra.get(t.id) || 0);
     if (x.side === 'buy') { const p = P(x.asset); p.qty += x.qty; p.cost += x.valueHome + fee; addPaid(p, x.paidCur, x.paidAmt); }   // the buying fee is part of what the units cost
-    else if (x.side === 'sell') sellOut(t, x.asset, x.qty, x.valueHome, fee);
+    else if (x.side === 'sell') sellOut(t, x.asset, x.part != null ? P(x.asset).qty * x.part : x.qty, x.valueHome, fee);   // property: the share of it sold, whatever its value grew to
     else if (x.side === 'convert') { sellOut(t, x.asset, x.qty, x.valueHome, fee); const p = P(x.asset2); p.qty += x.qty2; p.cost += x.valueHome; addPaid(p, x.paidCur, x.paidAmt); }
   }
   const total = realized.reduce((s, r) => s + r.gain, 0);

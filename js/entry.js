@@ -11,7 +11,7 @@ import { iconGroupsFull, catIcon, ICONS, ICON_KEYS, iconKeyOf, iconSvg, guessIco
 import { GICONS, GKEYS, gsvg, pickOwnImage, merchPic } from './pictures.js';
 import {
   get, commit, undoLast, uid, stamp, nowStamp, toLocalInput, fromLocalInput, rateFor, fmt, freqNames, accountMap, catMap,
-  findOrAddCategory, groupColor, groupLetter, accLabel, accDot, BASE, HOME, homeFx, homeRate, balances, CUR, priv, softDelete, exactAmt, r9, qtyR, commitQuiet, isEarnAcct, isSpotAcct, platformOf, EARN_MSG, appMode
+  findOrAddCategory, groupColor, groupLetter, accLabel, accDot, BASE, HOME, homeFx, homeRate, balances, CUR, priv, softDelete, exactAmt, balanceAround, r9, qtyR, commitQuiet, isEarnAcct, isSpotAcct, platformOf, EARN_MSG, appMode
 } from './core.js';
 import { buildGraph, makeResolver, explain } from './simgraph.js';
 import { priceCurs } from './paycompare.js';
@@ -51,7 +51,7 @@ import { openDatePicker, prettyDate } from './datepicker.js';
 import { openCurrencyPicker, favCurs, flagOf, curIcon, isCoin } from './curpicker.js';
 import { openAccountPicker, balLine as holding } from './acctpicker.js';
 import { ensureAsset } from './tokens.js';
-import { p2pSides, askP2P, asP2P } from './p2p.js';
+import { tradeSides, askTrade, asTrade } from './p2p.js';
 import { pickerList, enhanceSelect } from './picker.js';
 import { similarNames } from './merchants.js';
 import { openMerchantPicker, canonMerchant, guessMerchant } from './merchantpick.js';
@@ -408,10 +408,11 @@ export function openEntry(opts = {}) {
     }
     f.sameDiff = false;
     if (f.kind !== 'transfer' || !a || !b || a.cur === b.cur) { el.innerHTML = ''; f.convert = false; return; }
-    // two coins are never exactly 1:1, and neither is money going between a bank and an exchange coin (a P2P buy or sell)
-    const real = (a.type === 'crypto' && b.type === 'crypto') || (!existing && !moveOnly() && !!p2pSides(a, b));
+    // two coins are never exactly 1:1, and neither is money going into or out of a coin or an investment (a buy or sell)
+    const real = (a.type === 'crypto' && b.type === 'crypto') || (!existing && !moveOnly() && !!tradeSides(a, b));
+    const sides = tradeSides(a, b), bought = sides && sides.kind !== 'property' ? sides : null;
     if (!f.convTouched && (real || f.convAuto)) { f.convert = f.convAuto = real; if (real && !f.cRate && crossRate()) f.cRate = prec(crossRate()); }
-    el.innerHTML = `<label class="check"><input type="checkbox" id="f-conv" ${f.convert ? 'checked' : ''}> ${a.type === 'crypto' && b.type === 'crypto' ? `Trade ${a.cur} for ${b.cur} (not 1:1)` : `Convert ${a.cur} to ${b.cur} (use an exchange rate)`}</label>
+    el.innerHTML = `<label class="check"><input type="checkbox" id="f-conv" ${f.convert ? 'checked' : ''}> ${a.type === 'crypto' && b.type === 'crypto' ? `Trade ${a.cur} for ${b.cur} (not 1:1)` : bought && !moveOnly() ? `${bought.side === 'buy' ? 'Buy' : 'Sell'} ${bought.hold.cur} at a price` : `Convert ${a.cur} to ${b.cur} (use an exchange rate)`}</label>
       ${f.convert ? `<div class="convbox">${fxBlockHtml({ from: a.cur, to: b.cur, amount: num(f.amount), rate: num(f.cRate), always: true, open: 'data-e="fxopen2"' })}<input id="f-crate" type="hidden" value="${esc(f.cRate)}">
         <label class="fxpeso"><span>Received (${b.cur})</span><input id="f-toamt" inputmode="decimal" value="${esc(f.toAmount)}" placeholder="0"></label>
         ${a.type === 'crypto' || b.type === 'crypto' ? '<small class="hint">Add the exchange’s buy or sell fee below (Fee, type “Trading fee”).</small>' : ''}</div>`
@@ -463,7 +464,7 @@ export function openEntry(opts = {}) {
   // ---- transfer fee (bank service fee, network fee, transfer fee): predicted from earlier transfers ----
   function feeCatOptions(sel) {
     const have = get().categories.filter((c) => !c.deleted && c.group === 'Fees' && (c.kind === 'expense' || c.kind === 'both'));
-    const names = ['Transfer fee', 'Trading fee', 'Bank service fee', 'Network fee'].filter((n) => !have.some((c) => c.name === n));
+    const names = ['Transfer fee', 'Trading fee', 'Bank service fee', 'Network fee', 'Tax'].filter((n) => !have.some((c) => c.name === n));
     return `${have.map((c) => `<option value="${c.id}" ${c.id === sel ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}${names.map((n) => `<option value="__new:${n}" ${sel === '__new:' + n ? 'selected' : ''}>${n}</option>`).join('')}<optgroup label="Other categories">${catOptions(sel, 'expense')}</optgroup>`;
   }
   function suggestFee() {
@@ -1562,10 +1563,14 @@ export function openEntry(opts = {}) {
     const cbAmt = f.kind === 'expense' && !f.debt && f.cb.on ? (() => { const v = num(f.cb.v) || 0, x = f.cb.mode === 'pct' ? rec.amount * v / 100 : v, dec = (CUR[a.cur] || { dec: 2 }).dec; return +Math.min(Math.max(x, 0), rec.amount).toFixed(dec); })() : 0;
     const cbId = existing && existing.cashback ? existing.cashback.id : uid();
     if (cbAmt > 0) rec.cashback = cbTerms({ ...f.cb, v: num(f.cb.v) || 0 }, cbId, rec.amount); else rec.cashback = null;   // the linked income is made and kept in step by syncCashback
-    // outside Investments, money going between a bank and an exchange coin may be a P2P buy or sell: ask once
-    const p2p = f.kind === 'transfer' && f.convert && !f.debt && !moveOnly() && !(existing && existing.notP2p) ? p2pSides(a, acctOf(f.toAcct)) : null;
-    if (p2p && !f.p2pAns) { if (!saved) askP2P(p2p).then((v) => { if (v) { f.p2pAns = v; save(again); f.p2pAns = ''; } }); return; }
-    if (p2p) { if (f.p2pAns === 'yes') asP2P(db2, rec, p2p); else rec.notP2p = true; }
+    // outside Investments, money going between a bank and something you own is a buy or sell: ask once
+    const xfer = existing && existing.trade && existing.trade.xfer ? existing.trade : null;
+    let sides = f.kind === 'transfer' && !f.debt && !moveOnly() && !(existing && (existing.notP2p || (existing.trade && !xfer))) ? tradeSides(a, acctOf(f.toAcct)) : null;
+    if (sides && sides.kind !== 'property' && !f.convert) sides = null;
+    let ans = xfer ? (xfer.p2p ? 'yes' : xfer.part != null && xfer.part < 1 ? 'part' : 'trade') : f.tradeAns;
+    if (sides && !ans) { if (!saved) askTrade(sides).then((v) => { if (v) { f.tradeAns = v; save(again); f.tradeAns = ''; } }); return; }
+    if (sides && ans !== 'no') asTrade(db2, rec, sides, ans, sides.kind !== 'property' ? 0 : existing ? balanceAround(db2, sides.hold.id, existing).before : balances(db2).get(sides.hold.id) || 0);
+    else if (sides) rec.notP2p = true;
     let savedAs; const alertsBefore = budgetAlerts(get(), rec.date.slice(0, 7));
     if (saved) return;   // 16.100: a second tap on Save in the same moment (or a retry) must not write the entry again
     saved = true;
@@ -1583,7 +1588,7 @@ export function openEntry(opts = {}) {
         // keep what it was before this change, so the Input history can put it back (the last 5 versions)
         const before = {}; for (const k of ['kind', 'date', 'name', 'amount', 'cur', 'fx', 'acct', 'toAcct', 'toAmount', 'cat', 'notes', 'fee', 'feeCat', 'feeBy']) if (t[k] !== undefined) before[k] = t[k];
         t.rev = [{ at: Date.now(), ...before }, ...(t.rev || [])].slice(0, 5);
-        Object.assign(t, rec); if (!rec.reimb) delete t.reimb; for (const k of FLOW_FLAGS) if (!rec[k]) delete t[k]; if (!rec.merchant) delete t.merchant; if (!rec.branch) delete t.branch; if (!rec.cashback) delete t.cashback; if (!t.loc) delete t.loc; if (!t.place) delete t.place; stamp(t); savedAs = t; if (oth) { addLents(d); if (!(oth.mine > 0)) { softDelete(t); savedAs = null; } } }
+        Object.assign(t, rec); if (xfer && !rec.trade) delete t.trade; if (!rec.reimb) delete t.reimb; for (const k of FLOW_FLAGS) if (!rec[k]) delete t[k]; if (!rec.merchant) delete t.merchant; if (!rec.branch) delete t.branch; if (!rec.cashback) delete t.cashback; if (!t.loc) delete t.loc; if (!t.place) delete t.place; stamp(t); savedAs = t; if (oth) { addLents(d); if (!(oth.mine > 0)) { softDelete(t); savedAs = null; } } }
       else if (oth) {
         if (oth.mine > 0) { savedAs = stamp({ id: oth.eid, ...rec, createdAt: Date.now() }); d.txs.push(savedAs); }
         addLents(d);

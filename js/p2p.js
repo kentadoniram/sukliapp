@@ -1,6 +1,7 @@
 // P2P: buying or selling a coin with a bank or e-wallet, person to person on an exchange. It moves money like a transfer
 // (bank to exchange or back) at the price you agreed, and it is kept as a buy or sell so cost, profit and filters see it.
 import { get, commit, uid, stamp, nowStamp, rateFor, homeFx, isSpotAcct, accDot, fmt, HOME, balances, findOrAddCategory, money } from './core.js';
+import { isMoney } from './tradecalc.js';
 import { num } from './basics.js';
 import { button, textField } from './components.js';
 import { sheet, esc, toast, confirmDialog, ic } from './ui.js';
@@ -14,27 +15,59 @@ const r6 = (n) => Math.round(n * 1e6) / 1e6;
 const r2 = (n) => Math.round(n * 100) / 100;
 const usable = (a) => !a.deleted && !a.archived && !isLiability(a);
 
-// An ordinary transfer between a bank or wallet and a coin on an exchange, in two currencies, is usually a P2P buy or sell.
-export function p2pSides(a, b) {
-  const coin = (x) => !!x && x.type === 'crypto' && !!exchangeOf(x), money = (x) => !!x && x.type !== 'crypto' && x.type !== 'owed' && !inInvest(x) && !isLiability(x);
-  if (!a || !b || a.cur === b.cur) return null;
-  return money(a) && coin(b) ? { side: 'buy', coin: b, bank: a } : coin(a) && money(b) ? { side: 'sell', coin: a, bank: b } : null;
+// investments that are savings, not something you buy and sell: money you put in and take out
+const SAVINGS = /\bmp2\b|pag-?ibig/i;
+const isFiat = (cur) => cur === 'USD' || isMoney(cur);
+// What an ordinary transfer between your money (bank, e-wallet, cash) and something you own really is: a buy or sell of
+// a coin (crypto account of any kind), of an investment with units (shares, funds, bonds) or of property (land, a house).
+export function tradeSides(a, b) {
+  const money = (x) => !!x && !['crypto', 'owed', 'asset'].includes(x.type) && !inInvest(x) && !isLiability(x);
+  const kind = (x, cash) => {
+    if (!x) return '';
+    if (x.type === 'asset') return 'property';
+    if (x.cur === cash.cur || isMoney(x.cur)) return '';
+    if (x.type === 'crypto') return 'coin';
+    return inInvest(x) && !isFiat(x.cur) && !SAVINGS.test(`${x.name} ${x.cur}`) ? 'asset' : '';
+  };
+  if (money(a) && kind(b, a)) return { side: 'buy', hold: b, bank: a, kind: kind(b, a), p2p: kind(b, a) === 'coin' && !!exchangeOf(b) };
+  if (money(b) && kind(a, b)) return { side: 'sell', hold: a, bank: b, kind: kind(a, b), p2p: kind(a, b) === 'coin' && !!exchangeOf(a) };
+  return null;
 }
-// 'yes', 'no' (keep it a plain transfer), or '' when the question is closed and nothing should be saved
-export function askP2P({ side, coin }) {
+// 'yes' (P2P), 'trade' (a buy or sell), 'part' (part of a property was sold), 'no' (keep it a plain transfer),
+// or '' when the question is closed and nothing should be saved
+export function askTrade({ side, hold, kind, p2p }) {
   return new Promise((res) => {
     let answer = '';
-    const s = sheet(`<p class="confirm-text">Is this a P2P ${side} of ${esc(coin.cur)}? A P2P ${side} keeps the price, so your cost and profit on the coin include it.</p>
-      <div class="btnrow">${button({ label: 'No, a transfer', kind: 'ghost', attr: { 'data-ans': 'no' } })}${button({ label: `Yes, P2P ${side}`, kind: 'primary', attr: { 'data-ans': 'yes' } })}</div>`, { title: 'P2P?', onClose: () => res(answer) });
+    const prop = kind === 'property', word = side === 'buy' ? (prop ? 'purchase' : 'buy') : (prop ? 'sale' : 'sell'), what = prop ? hold.name : hold.cur;
+    const text = p2p ? `Is this a P2P ${side} of ${what}?` : `Is this the ${word} of ${what}?`;
+    const why = side === 'buy' ? 'It keeps what you paid, with any fee, so gain and ROI include it.' : 'It works out your gain or loss after fees.';
+    const opts = [['no', 'Just a transfer', 'ghost']];
+    if (p2p) opts.push(['trade', `${side === 'buy' ? 'Buy' : 'Sell'}, not P2P`, 'ghost'], ['yes', `Yes, P2P ${side}`, 'primary']);
+    else if (prop && side === 'sell') opts.push(['part', 'Sold part of it', 'ghost'], ['trade', 'Sold all of it', 'primary']);
+    else opts.push(['trade', `Yes, a ${word}`, 'primary']);
+    const s = sheet(`<p class="confirm-text">${esc(text)} ${why}</p>
+      <div class="btnrow">${opts.map(([v, label, k]) => button({ label, kind: k, attr: { 'data-ans': v } })).join('')}</div>`, { title: p2p ? 'P2P?' : side === 'buy' ? 'Purchase?' : 'Sale?', onClose: () => res(answer) });
     s.el.querySelectorAll('[data-ans]').forEach((x) => { x.onclick = () => { answer = x.dataset.ans; s.close(); }; });
   });
 }
-// turns a built transfer record into a P2P one: the same money movement, plus the trade details the P2P form would have saved
-export function asP2P(db, rec, { side, coin, bank }) {
-  const qty = side === 'buy' ? rec.toAmount : rec.amount, paid = side === 'buy' ? rec.amount : rec.toAmount, value = paid * homeFx(db, bank.cur), fee = rec.fee > 0 ? rec.fee : 0;
+// turns a built transfer record into a buy or sell: the same money movement, plus the trade details the gain figures need.
+// held = what the property account is worth just before this entry (used when property is sold)
+export function asTrade(db, rec, { side, hold, bank, kind }, ans, held = 0) {
+  const prop = kind === 'property', buy = side === 'buy';
+  // shares, funds and property: fees and taxes are paid in money, never in the units
+  if (kind !== 'coin' && rec.fee > 0) { rec.feeBy = buy ? 'from' : 'to'; rec.feeCur = bank.cur; rec.feeFx = rateFor(db, bank.cur) || 1; }
+  const paid = buy ? rec.amount : rec.toAmount, value = paid * homeFx(db, bank.cur), fee = rec.fee > 0 ? rec.fee : 0;
+  const inUnits = kind === 'coin' && fee > 0 && (rec.feeBy === 'to' ? rec.toAcct : rec.acct) === hold.id;   // a fee paid in the units themselves
+  let qty = buy ? rec.toAmount - (inUnits ? fee : 0) : rec.amount + (inUnits ? fee : 0), part;
+  if (prop && !buy) {
+    if (ans === 'trade' && held > 0) { rec.amount = held; part = 1; }
+    else part = held > 0 ? Math.min(1, paid / held) : 1;
+    qty = rec.amount;
+  }
   if (!(qty > 0) || !(value > 0)) return false;
-  rec.trade = { side, p2p: true, asset: coin.id, qty, valueHome: value, paidCur: bank.cur, paidAmt: paid, feeHome: fee * (rec.feeCur ? homeFx(db, rec.feeCur) : 0), feeCur: rec.feeCur || bank.cur, feeAmt: fee };
-  if (rec.autoName || !rec.name) rec.name = `${side === 'buy' ? 'Buy' : 'Sell'} ${qty} ${coin.cur}`;
+  rec.trade = { side, asset: hold.id, qty, valueHome: value, paidCur: bank.cur, paidAmt: paid, feeHome: inUnits ? 0 : fee * homeFx(db, rec.feeCur || bank.cur), feeCur: rec.feeCur || bank.cur, feeAmt: fee, xfer: true,
+    ...(ans === 'yes' ? { p2p: true } : {}), ...(prop ? { prop: true } : {}), ...(part != null ? { part } : {}) };
+  if (rec.autoName || !rec.name) rec.name = `${buy ? 'Buy' : 'Sell'} ${prop ? hold.name : `${qty} ${hold.cur}`}`;
   rec.cat = '';
   return true;
 }

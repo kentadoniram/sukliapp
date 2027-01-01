@@ -4038,12 +4038,10 @@ select,#acct-form select,#acctfilter,#lf-cat{padding-right:var(--sp-8);padding-l
 
 .invtx { display: grid; gap: 0; }
 
-.txfbar { display: flex; gap: var(--sp-5); overflow-x: auto; scrollbar-width: none; border-bottom: var(--bw) solid var(--rule); margin: 0 0 var(--sp-3); }
-.txfbar::-webkit-scrollbar { display: none; }
-.txfbar .txtab { background: none; border-top: 0; border-inline: 0; border-radius: 0; box-shadow: none; min-height: 0; flex: none; display: inline-flex; align-items: center; gap: var(--sp-2); padding: var(--sp-3) 0; border-bottom: var(--bw-3) solid transparent; margin-bottom: calc(var(--bw) * -1); color: var(--ink2); font-weight: 600; white-space: nowrap; }
-.txfbar .txtab small { color: var(--ink2); font-size: var(--fz-11); font-weight: 700; opacity: .8; }
-.txfbar .txtab.on { color: var(--accent); border-bottom-color: var(--accent); }
-.txfbar .txtab.on small { color: var(--accent); opacity: 1; }
+.txfdd summary { display: flex; align-items: center; justify-content: flex-start; gap: var(--sp-3); cursor: pointer; list-style: none; min-height: var(--h-field); padding: var(--sp-2) var(--sp-5); border: var(--bw) solid var(--rule); border-radius: var(--r-ctl); background: var(--sheet); color: var(--ink); }
+.txfdd summary::-webkit-details-marker { display: none; }
+.txfdd summary b { flex: 1; min-width: 0; font-weight: 650; }
+.txfmenu { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); padding: var(--sp-4) var(--sp-2) var(--sp-2); }
 
 .spot2 { display: grid; gap: var(--sp-1); }
 .spot2 .field, .spot2 .two { margin: var(--sp-0); gap: var(--sp-2); }

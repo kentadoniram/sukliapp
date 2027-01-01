@@ -75,9 +75,17 @@ export const isInvTx = (t, ids) => !t.deleted && (ids.has(t.acct) || ids.has(t.t
 export function invTxs(db, ids) { return db.txs.filter((t) => isInvTx(t, ids)).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)); }
 
 // transaction list for one platform (newest first, in steps)
-// the filters of the Recent Transactions list: what to show by kind of entry
-const TXF = [['all', 'All', 'Everything on this platform'], ['buy', 'Buy', 'Buy only'], ['sell', 'Sell', 'Sell only'], ['trade', 'Buy & sell', 'Buy and sell'], ['p2p', 'P2P', 'P2P buys and sells'], ['transfer', 'Transfer', 'Transfers and moves only'], ['earn', 'Earn', 'Interest earn only'], ['loan', 'Loan', 'Crypto loans: borrowing, collateral, payments and interest']];
-const txFilter = (db, f) => { if (f === 'buy' || f === 'sell') return (t) => t.trade && t.trade.side === f; if (f === 'trade') return (t) => t.trade && (t.trade.side === 'buy' || t.trade.side === 'sell'); if (f === 'p2p') return (t) => t.trade && t.trade.p2p; if (f === 'transfer') { const e = earnedPred(db); return (t) => t.kind === 'transfer' && !t.trade && !e(t); } if (f === 'earn') return earnedPred(db); if (f === 'loan') { const ac = accountMap(db); return (t) => !!t.cryptoLoan || [t.acct, t.toAcct].some((id) => (ac.get(id) || {}).wallet === 'Loan'); } return () => true; };
+// the filters of the Recent Transactions list: what to show by kind of entry; any number can be ticked, none ticked means all
+const TXF = [['buy', 'Buy'], ['sell', 'Sell'], ['p2p', 'P2P'], ['transfer', 'Transfer'], ['earn', 'Interest earned'], ['loan', 'Loan']];
+const txOne = (db, f) => { if (f === 'buy' || f === 'sell') return (t) => !!t.trade && t.trade.side === f; if (f === 'p2p') return (t) => !!t.trade && !!t.trade.p2p; if (f === 'transfer') { const e = earnedPred(db); return (t) => t.kind === 'transfer' && !t.trade && !e(t); } if (f === 'earn') return earnedPred(db); const ac = accountMap(db); return (t) => !!t.cryptoLoan || [t.acct, t.toAcct].some((id) => (ac.get(id) || {}).wallet === 'Loan'); };
+const txFilter = (db, sel) => { if (!sel.length) return () => true; const any = sel.map((f) => txOne(db, f)); return (t) => any.some((m) => m(t)); };
+const picked = () => String(rd('sukli-invtxf', '')).split(',').filter((v) => TXF.some((x) => x[0] === v));
+const OPEN = {};   // which lists have the dropdown open, so ticking a box does not close it
+const kindPick = (db, key, sel, counted) => {
+  const label = sel.length ? TXF.filter((x) => sel.includes(x[0])).map((x) => x[1]).join(', ') : 'All';
+  return `<div class="field txfdd"><span>Show</span><details data-txfdd="${esc(key)}"${OPEN[key] ? ' open' : ''}><summary><b>${esc(label)}</b>${ic('down', 'chev')}</summary>
+    <div class="txfmenu" role="group" aria-label="Show which transactions">${TXF.map(([v, l]) => `<label class="check"><input type="checkbox" data-txf="${v}"${sel.includes(v) ? ' checked' : ''}> ${esc(l)} <small class="muted">${counted(v).filter(txOne(db, v)).length}</small></label>`).join('')}${sel.length ? button({ label: 'Show all', kind: 'link', act: 'inv-txf', data: 'v', v: '' }) : ''}</div></details></div>`;
+};
 // the platforms the entries of a list touch (besides the platform whose page this is); a choice keeps the entries that touch it
 const PF = {};
 const platsOf = (t, accts) => [...new Set([accts.get(t.acct), accts.get(t.toAcct)].filter((a) => a && inInvest(a)).map((a) => platOf(a)))];
@@ -103,32 +111,31 @@ const scopeIds = (db, key) => key === '@cal' ? calScope(db, invBase(db)) : new S
 export const txCard = (db, key) => `${key === '@cal' ? `<div class="invacctpick">${button({ html: `<h2 class="pkval">${esc(calLabel(db))}</h2>${ic('down', 'chev')}`, kind: 'plain', cls: 'mscard acctsel', act: 'inv-cal-acct', aria: 'Choose which accounts to list' })}</div>` : ''}${txList(db, scopeIds(db, key), key)}`;
 const refreshTx = (key) => { const card = document.querySelector(`.invcard[data-key="${key}"]`); if (card && !card.closest('#plattx')) { card.innerHTML = txCard(get(), key); return true; } return false; };
 export function txList(db, ids, key, step = 25) {
-  const fl = String(rd('sukli-invtxf', 'all')), f = TXF.some((x) => x[0] === fl) ? fl : 'all', keep = txFilter(db, f);
+  const sel = picked(), keep = txFilter(db, sel);
   const inDates = invTxs(db, ids).filter(inRange(key)), accts = accountMap(db), cats = catMap(db);
   // each line here says only what and when; tapping it opens the rest
   const brief = (t) => { const when = prettyDate(t.date, !String(t.date).endsWith('00:00:00')).replace(`, ${new Date().getFullYear()}`, ''), nm = (id) => (accts.get(id) || {}).name || '?';
     return { ...t, name: t.name || (t.kind === 'transfer' ? `${nm(t.acct)} → ${nm(t.toAcct)}` : ''), _sub: esc(when) }; };
   const wh = key === '@cal' ? 'for this choice' : 'on this platform';
   const here = key === '@cal' ? '' : key, pf = platformPick(key, inDates, accts, here, keep);
-  const shown = f === 'earn' ? inDates : hideEarned(db, inDates), every = shown.filter(pf.keep), all = every.filter(keep), n = Math.max(step, +(rd('sukli-invtx-' + key, '') || step));
+  const shown = sel.includes('earn') ? inDates : hideEarned(db, inDates), every = shown.filter(pf.keep), all = every.filter(keep), n = Math.max(step, +(rd('sukli-invtx-' + key, '') || step));
   const hideBox = hideEarnBox(inDates.filter(earnedPred(db)).length);
   if (!inDates.length) return `${dateBar(key)}<p class="empty">No transactions ${wh}${TXR[key] && (TXR[key].from || TXR[key].to) ? ' in these dates' : ' yet'}.</p>`;
-  // v16.99: filter tabs with the number of entries under each, in one scrolling line (an underline marks the one shown), instead of a boxed wrapping switch
-  const bar = `${dateBar(key)}${pf.html}<div class="txfbar" role="group" aria-label="Show which transactions">${TXF.map(([v, label, title]) => button({ html: `<span>${esc(label)}</span><small>${(v === 'earn' ? inDates.filter(pf.keep) : every).filter(txFilter(db, v)).length}</small>`, kind: 'plain', cls: `txtab${v === f ? ' on' : ''}`, pressed: v === f, act: 'inv-txf', data: 'v', v, title })).join('')}</div>${hideBox}`;
+  const bar = `${dateBar(key)}${kindPick(db, key, sel, (v) => (v === 'earn' ? inDates.filter(pf.keep) : every))}${pf.html}${hideBox}`;
   if (!all.length) return `${bar}<p class="empty">Nothing of this kind ${wh} yet.</p>`;
   return `${bar}<div class="rows invtx">${all.slice(0, n).map((t) => row(brief(t), accts, cats)).join('')}</div>${all.length > n ? `<div class="btnrow left">${button({ label: `Show more (${all.length - n} left)`, kind: 'ghost', size: 'sm', act: 'inv-more', attr: { 'data-k': key, 'data-n': n + step } })}</div>` : ''}`;
 }
-ACT['inv-txf'] = (el) => {
-  wr('sukli-invtxf', el.dataset.v);
-  const card = el.closest('.invcard');   // the card inside a sheet is not redrawn by the page, so redraw it here
-  if (card && card.parentElement && !card.closest('#plattx')) card.innerHTML = txCard(get(), card.dataset.key); else rerender();
-};
+// redraws the list after a choice (a card inside a sheet is not redrawn by the page)
+const redraw = (card) => { if (card && card.parentElement && !card.closest('#plattx')) card.innerHTML = txCard(get(), card.dataset.key); else rerender(); };
+ACT['inv-txf'] = (el) => { wr('sukli-invtxf', el.dataset.v); redraw(el.closest('.invcard')); };
 document.addEventListener('change', (e) => {
-  const c = e.target.closest && e.target.closest('.invcard [data-hideearn], .invcard [data-pf]'); if (!c) return;
-  if (c.dataset.pf) PF[c.dataset.pf] = c.value; else setHideEarn(c.checked);
+  const c = e.target.closest && e.target.closest('.invcard [data-hideearn], .invcard [data-pf], .invcard [data-txf]'); if (!c) return;
   const card = c.closest('.invcard');
-  if (!card.closest('#plattx')) card.innerHTML = txCard(get(), card.dataset.key); else rerender();
+  if (c.dataset.txf) wr('sukli-invtxf', [...card.querySelectorAll('[data-txf]:checked')].map((x) => x.dataset.txf).join(','));
+  else if (c.dataset.pf) PF[c.dataset.pf] = c.value; else setHideEarn(c.checked);
+  redraw(card);
 });
+document.addEventListener('toggle', (e) => { const d = e.target.closest && e.target.closest('[data-txfdd]'); if (d && d.isConnected) OPEN[d.dataset.txfdd] = d.open; }, true);
 ACT['inv-txd'] = (el) => {
   const k = el.dataset.k, w = el.dataset.w, r = TXR[k] || (TXR[k] = {}), done = () => { if (!refreshTx(k)) rerender(); };
   if (w === 'clear') { delete TXR[k]; return done(); }

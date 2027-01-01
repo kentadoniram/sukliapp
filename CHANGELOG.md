@@ -6,6 +6,7 @@ The README keeps only the latest few entries; this file is the full record. Desi
 
 ## What's new in v16
 
+- **16.181:** Buy/sell recognition for coins, investments and property from ordinary transfers; fees and taxes in cost and gain (Add a Fee or Tax on a trade); property gain and ROI; multi-select transaction filter dropdown.
 - **16.180:** Crypto Loan payments are linked to their entries. Delete, edit, undo or restore one and the balance, collateral, paid total and interest follow; removing a payment from a finished loan reopens it (and a restored one closes it again). Loans already out of step are corrected when the app opens. A final payment made from collateral no longer takes the interest out of the collateral twice.
 - **16.179:** Transaction rows: the amount is on the name line and its converted value on the detail line. Investment transaction lists show name, date and time, and amount (tap for the rest) and have a new Loan filter. Repay Crypto Loan no longer pre-fills amounts: you type what you paid and the collateral used (the app's figures are grey hints) and say whether it closed the loan.
 - **16.178:** The Investments platform filter is a single dropdown that lists only platforms found in the listed entries. A normal transfer between a bank or wallet and an exchange coin asks whether it is a P2P buy or sell. A typed received amount is no longer recalculated from the rounded rate.
