@@ -503,6 +503,7 @@ export function openAccount(id, preset = {}) {
     <div class="two">${textField({ label: isLiability(a) ? 'Amount You Owe Now' : 'Balance on the Opening Date', spanId: 'open-l', tip: tipBtn('openbal'), name: 'open', inputmode: 'decimal', value: String(isLiability(a) ? (a.open < 0 ? -a.open : a.open || 0) : (a.open || 0)) })}
     ${textField({ label: 'Opening Date', tip: tipBtn('opendate'), name: 'openDate', type: 'date', value: openDateOf(a) })}</div>
     <p class="hint" id="open-h"></p>
+    <div id="assetfields" ${a.type === 'asset' ? '' : 'hidden'}>${textField({ label: 'Yearly Value Loss % (Optional)', name: 'lossPct', inputmode: 'decimal', value: a.lossPct || '', placeholder: 'e.g. 15', hint: 'For a car, phone or other thing whose resale value drops each year, counted from the day you bought it. Leave empty for land or a house.' })}</div>
     <div id="cardfields" ${a.type === 'card' ? '' : 'hidden'}>
       ${textField({ label: 'Credit limit', name: 'limit', inputmode: 'decimal', value: a.limit || '', placeholder: 'e.g. 50000' })}
       <div class="two">${textField({ label: 'Statement closes on day', name: 'stmtDay', inputmode: 'numeric', value: a.stmtDay || '', placeholder: '1–31' })}
@@ -547,7 +548,7 @@ export function openAccount(id, preset = {}) {
   const openWords = () => { const liab = isLiability({ type: form.type.value }), l = s.el.querySelector('#open-l'), h = s.el.querySelector('#open-h'); if (l) l.firstChild.textContent = liab ? 'Amount You Owe Now ' : 'Balance on the Opening Date ';
     if (h) h.textContent = liab ? 'Type what you owe on the opening date as a positive number: your current outstanding balance, not your credit limit or your available credit. Example: you owe 45,000, type 45000. Entries dated after the opening date add to it.' : 'Starting today? Type the balance you have now and keep today as the date. Account opened years ago? Type the balance it had on the date you pick; entries dated before that date stay as history and do not change it.'; };
   openWords();
-  form.type.addEventListener('change', () => { s.el.querySelector('#cardfields').hidden = form.type.value !== 'card'; syncInt(); openWords(); });
+  form.type.addEventListener('change', () => { s.el.querySelector('#cardfields').hidden = form.type.value !== 'card'; s.el.querySelector('#assetfields').hidden = form.type.value !== 'asset'; syncInt(); openWords(); });
   syncInt();
   // add / remove rows, debt interest switch, calculators
   s.el.addEventListener('click', (e) => { const add = e.target.closest('[data-add-row]'), rm = e.target.closest('[data-rm-row]');
@@ -578,6 +579,7 @@ export function openAccount(id, preset = {}) {
       stmtDay: Math.min(31, Math.max(0, Math.round(num(fd.get('stmtDay')) || 0))),
       dueDay: Math.min(31, Math.max(0, Math.round(num(fd.get('dueDay')) || 0))),
       apy: num(fd.get('apy')) > 0 ? num(fd.get('apy')) : 0,
+      lossPct: fd.get('type') === 'asset' ? Math.min(100, Math.max(0, num(fd.get('lossPct')) || 0)) : 0,
       taxPct: Math.min(100, Math.max(0, num(fd.get('taxPct')) || 0)),
       interestTo: fd.get('exchange') && fd.get('interestTo') === 'spot' ? 'spot' : '',
       exchange: canonPlatform(fd.get('exchange') || ''), noEx: !fd.get('exchange'), wallet: fd.get('exchange') ? (fd.get('wallet') || 'Spot') : '', invtab: fd.has('invtab'),

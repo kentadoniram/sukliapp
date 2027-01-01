@@ -50,8 +50,8 @@ with sync_playwright() as p:
     # choose BBSOL account as receiver
     rid=pg.evaluate("window.sukli.get().accounts.find(a=>a.name==='Bybit BBSOL').id")
     pg.select_option('#f-to',rid); pg.wait_for_timeout(200)
-    ok('trade wording shown', 'Trade' in pg.inner_text('#convrow'))
-    pg.check('#f-conv'); pg.fill('#f-amount','100'); pg.fill('#f-toamt','0.5'); pg.wait_for_timeout(200)
+    ok('conversion wording shown', 'Converting' in pg.inner_text('#convrow'))
+    pg.fill('#f-amount','100'); pg.fill('#f-toamt','0.5'); pg.wait_for_timeout(200)
     ok('inverse price shown', '1 BBSOL =' in pg.inner_text('#convrow'))
     b.close()
 print('ERRORS',errs); print(sum(res),'/',len(res))

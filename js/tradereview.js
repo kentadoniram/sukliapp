@@ -29,7 +29,7 @@ export function openTradeReview() {
   };
   const setOk = (ids, ok) => commit((d) => { for (const t of d.txs) if (ids.includes(t.id) && t.trade) { if (ok) t.trade.ok = true; else delete t.trade.ok; stamp(t); } });
   // a plain transfer: the trade mark goes away; a fee that was tied to it becomes an ordinary expense again
-  const plain = (ids) => commit((d) => { for (const t of d.txs) { if (ids.includes(t.id) && t.trade) { delete t.trade; stamp(t); } if (t.tradeOf && ids.includes(t.tradeOf)) delete t.tradeOf; } });
+  const plain = (ids) => commit((d) => { for (const t of d.txs) { if (ids.includes(t.id) && t.trade) { delete t.trade; t.keepPlain = true; stamp(t); } if (t.tradeOf && ids.includes(t.tradeOf)) delete t.tradeOf; } });
   draw();
   root.addEventListener('change', (e) => { if (e.target.dataset.r === 'rebuildon') commit((d) => { d.settings.rebuildTrades = e.target.checked; }); });
   root.addEventListener('click', async (e) => {

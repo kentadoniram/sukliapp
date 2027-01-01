@@ -49,7 +49,11 @@ import './loans.js';
 import './loanwizard.js';
 import './trades.js';
 import './futures.js';
+import './fxreport.js';
 import { commitQuiet } from './core.js';
+import { pendingConversions, addConversions } from './p2p.js';
+// conversions saved as plain transfers (older entries, imports, restores) get their gain and loss details
+const settleConversions = () => { if (pendingConversions(get()).length) { let n = 0; commitQuiet((d) => { n = addConversions(d); }); if (n) queue(); } };
 
 // the same place in the other area: Home tab -> Investments section (the way back is the Home button of each section)
 const HOME_TO_INV = { home: 'overview', calendar: 'calendar', accounts: 'accounts' }, INV_TO_HOME = { calendar: 'calendar', accounts: 'accounts' };
@@ -175,13 +179,14 @@ const queue = () => { if (!pending) { pending = true; requestAnimationFrame(rend
   await load();
   const oauthMsg = await handleOAuthReturn();
   runInterest();
+  settleConversions();
   const sweepNow = () => import('./cryptoloan.js').then((m) => { if (m.sweepLoans().length) queue(); }).catch(() => {});
   sweepNow(); setInterval(sweepNow, MIN_MS);
   import('./tokens.js').then((m) => { if (m.ensureUsdt()) queue(); }).catch(() => {});
   setTimeout(() => { import('./geo.js').then((m) => m.backfillAddresses(6)).then((n) => { if (n) queue(); }).catch(() => {}); }, 6000);
   initBackup();
   showLatest();
-  subscribe(() => { queue(); scheduleSync(); cloudSchedule(); settleInterest(); });
+  subscribe(() => { queue(); scheduleSync(); cloudSchedule(); settleInterest(); settleConversions(); });
   window.addEventListener('hashchange', queue);
   // tapping the tab you are already on takes you back to the top of it
   document.getElementById('tabs').addEventListener('click', (e) => {

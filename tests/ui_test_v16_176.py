@@ -18,7 +18,7 @@ with sync_playwright() as p:
     pg.evaluate("async()=>(await import('/js/entry.js')).openEntry({preset:{kind:'transfer'}})"); pg.wait_for_selector('#f-acct', state='attached'); pg.wait_for_timeout(500)
     pick = lambda sel, v: pg.evaluate("([s,v])=>{const e=document.querySelector(s);e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}))}", [sel, v])
     pick('#f-acct', ids[0]); pg.wait_for_timeout(300); pick('#f-to', ids[1]); pg.wait_for_timeout(500)
-    check('normal view: USDT to BNB is a trade', pg.locator('#f-conv').count() == 1 and 'use Trade' not in pg.locator('#acctrow').inner_text())
+    check('normal view: USDT to BNB is a trade', pg.locator('#f-toamt').count() == 1 and 'use Trade' not in pg.locator('#acctrow').inner_text())
     check('normal view: the rate is shown', pg.locator('#fxline').inner_text() != '')
     pg.locator('.sheet [aria-label=Close]').last.click(); pg.wait_for_timeout(600)
     pg.evaluate("(async()=>{location.hash='#/invest';await new Promise(r=>setTimeout(r,900));(await import('/js/invnav.js')).selectPlatform('Binance');})()"); pg.wait_for_timeout(4000)

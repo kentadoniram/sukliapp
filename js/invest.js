@@ -16,7 +16,7 @@ import { oddsBlock } from './probview.js';
 import { addDays } from './rolling.js';
 import { INV_RANGES } from './config.js';
 import { priceDay, platformDay, zoneFor, zoneLabel } from './timezone.js';
-import { groupColor, compact, qtyText, WALLETS, WALLET_INFO, walletOf, accLabel, get, commit, uid, stamp, balances, homeFx, fmt, HOME, CUR, CRYPTO, curName, rateFor, nowStamp, today, findOrAddCategory, factorFor, allCurrencies, ensureCurrency } from './core.js';
+import { openDateOf, groupColor, compact, qtyText, WALLETS, WALLET_INFO, walletOf, accLabel, get, commit, uid, stamp, balances, homeFx, fmt, HOME, CUR, CRYPTO, curName, rateFor, nowStamp, today, findOrAddCategory, factorFor, allCurrencies, ensureCurrency } from './core.js';
 import { ACT, sheet, ic, esc, toast, promptDialog, confirmDialog } from './ui.js';
 import { hdr, backHdr, coll, ui, smallPie, investCard, t1seg } from './screens.js';
 import { openAccountDetail, openAccount } from './accpage.js';
@@ -472,7 +472,7 @@ export function investments(db) {
     const cryptoV = exSum(crypto), otherV = exSum(other), pct = (v) => (total > 0 ? `${Math.round((v / total) * 100)}%` : '');
     return investCard({ label: `Market value in ${invC}`, value: money(total), eq: altOf(db, total) ? `≈ ${altOf(db, total)}` : '', series, tips, chip, rows: [[`Crypto · ${crypto.length} asset${crypto.length === 1 ? '' : 's'}`, fmt(cryptoV * invK, invC, { round: true }), pct(cryptoV), '', 'inv-brk', { 'data-k': 'crypto' }], [`Other · ${other.length}`, fmt(otherV * invK, invC, { round: true }), pct(otherV), '', 'inv-brk', { 'data-k': 'other' }]], eqAct: 'inv-cur', chipAct: 'inv-graph' }) + `<p class="hint inv-upd" title="Live crypto prices, and the latest price you set or traded">${updatedLine(db)}</p>`;
   };
-  const overviewHtml = `<div class="btnrow left oneline invact">${button({ html: '<span aria-hidden="true">‹</span><span>Home</span>', kind: 'plain', cls: 'navjump nj-home iv-home', act: 'go-home', aria: 'Back to Home' })} ${button({ label: 'Add asset', kind: 'ghost', size: 'sm', act: 'inv-new', cls: 'iv-add' })} ${button({ label: 'Buying Check', kind: 'ghost', size: 'sm', act: 'buy-check' })}${pendingReview(db).length ? ` ${button({ label: `Review trades (${pendingReview(db).length})`, kind: 'ghost', size: 'sm', act: 'trade-review' })}` : ''} </div>
+  const overviewHtml = `<div class="btnrow left oneline invact">${button({ html: '<span aria-hidden="true">‹</span><span>Home</span>', kind: 'plain', cls: 'navjump nj-home iv-home', act: 'go-home', aria: 'Back to Home' })} ${button({ label: 'Add asset', kind: 'ghost', size: 'sm', act: 'inv-new', cls: 'iv-add' })} ${button({ label: 'Buying Check', kind: 'ghost', size: 'sm', act: 'buy-check' })} ${button({ label: 'Currency Exchange', kind: 'ghost', size: 'sm', act: 'fx-report' })}${pendingReview(db).length ? ` ${button({ label: `Review trades (${pendingReview(db).length})`, kind: 'ghost', size: 'sm', act: 'trade-review' })}` : ''} </div>
     ${look().design === 'legacy' ? `<section class="nwcard one"><div class="nwmain nwsplit"><div class="nwl"><span>Market value in ${esc(invC)}</span><b>${money(total)}</b>${eqLine(db, total)}<small>${crypto.length} asset${crypto.length === 1 ? '' : 's'} in ${platMap.size} place${platMap.size === 1 ? '' : 's'} · ${other.length} other</small></div>${button({ html: `<span id="ivmini" class="ivmini"></span>`, kind: 'plain', cls: 'ivgraph', act: 'inv-graph', aria: 'Open the graph of your market value over time' })}<small class="updated">${updatedLine(db)}</small></div></section>` : invHomeCard()}
     ${marketBar(db, whereCard(db))}${hiddenInvLink(db)}
     ${(() => { const odd = items.map((x) => x.cur).filter((c, i, l) => l.indexOf(c) === i && tickers[c] && oddPrices(tickers[c].history || []).size); return odd.length ? `<p class="hint warnline">A saved price looks wrong for ${odd.map((c) => `${button({ label: tickers[c].ticker || c, kind: 'link', act: 'inv-ticker', data: 'sym', v: c })}`).join(', ')}. Open it and delete the price marked “looks off”; the value and the graph then use the price before it.</p>` : ''; })()}
@@ -716,7 +716,7 @@ function performanceCard(db, bal, book, items) {
   // v is what the units with a known cost are worth now (units held before Sukli and interest units have no cost, so they are not compared with it)
   // land, houses and vehicles count here too once what they cost is known, whether or not they are shown in Investments
   const held = [...items.filter((a) => isAsset(a) && a.type !== 'asset'), ...db.accounts.filter((a) => !a.deleted && !a.archived && a.type === 'asset')];
-  const rows = held.map((a) => { const p = book.pos.get(a.id), q = bal.get(a.id) || 0, o = openCost(a, q, p, got), px = homeFx(db, a.cur) || 0; return { a, q, v: o.cost > 0 ? o.qty * px : val(db, a, q), cost: o.cost, own: !(p && p.qty > 0 && p.cost > 0) }; })
+  const rows = held.map((a) => { const p = book.pos.get(a.id), q = bal.get(a.id) || 0, o = openCost(a, q, p, got), px = homeFx(db, a.cur) || 0; return { a, q, v: a.type === 'asset' && a.lossPct > 0 ? resale(db, a, q) : o.cost > 0 ? o.qty * px : val(db, a, q), cost: o.cost, own: !(p && p.qty > 0 && p.cost > 0) }; })
     .filter((r) => r.q > 0 && priced(db, r.a) && (r.a.type === 'asset' ? r.cost > 0 : ![...STABLES, HOME].includes(r.a.cur)));   // cash-like balances have no gain to show
   if (!rows.length) return '';
   const known = rows.filter((r) => r.cost > 0), unk = rows.filter((r) => !(r.cost > 0)), tc = known.reduce((x, r) => x + r.cost, 0), tv = known.reduce((x, r) => x + r.v, 0), mx = Math.max(1, ...known.map((r) => Math.max(r.cost, r.v)));
@@ -783,13 +783,21 @@ export function assetPerfHtml(db, a) {
     ${statCard(`ps-${a.cur}-${where}`, 'Price Statistics', priceStats(db, a.cur))}`;
 }
 
+// things that wear out (a car, a phone) lose a share of their value every year since they were bought; land and houses have no rate and keep the value you set
+function resale(db, a, bal) {
+  const bought = db.txs.filter((t) => !t.deleted && (t.toAcct === a.id || (t.trade && t.trade.asset === a.id && t.trade.side === 'buy'))).map((t) => t.date).sort()[0];
+  const since = bought || openDateOf(a);
+  const years = since ? Math.max(0, (Date.now() - new Date(since.slice(0, 10)).getTime()) / (365.25 * 86400000)) : 0;
+  return bal * (homeFx(db, a.cur) || 0) * Math.pow(1 - Math.min(100, a.lossPct) / 100, years);
+}
+
 // land, a house, a vehicle: what it cost with fees and taxes, what it is worth now, and what selling it gained
 function propertyPerfHtml(db, a) {
   const book = tradeBook(db.txs, db.accounts), bal = balances(db).get(a.id) || 0, o = openCost(a, bal, book.pos.get(a.id), null), sold = book.realized.filter((r) => r.acct === a.id), fx = homeFx(db, a.cur) || 0;
   if (!(o.cost > 0) && !sold.length) return '';
   const li = (k, v, cls = '') => `<li><span>${k}</span><b class="${cls}">${v}</b></li>`, pl = (g, c) => `${g >= 0 ? '+' : '−'}${esc(f2(Math.abs(g), HOME))}${c > 0 ? ` (${(g / c * 100).toFixed(2)}%)` : ''}`;
-  const now = bal * fx, gain = now - o.cost, got = sold.reduce((q, r) => q + r.gain, 0), gotCost = sold.reduce((q, r) => q + r.cost, 0);
-  return `<section class="assetperf"><h3 class="subh">Gain and ROI</h3><ul class="calfacts">${o.cost > 0 ? li('Cost with fees and taxes', esc(f2(o.cost, HOME))) + li('Worth now', esc(f2(now, HOME))) + li(gain >= 0 ? 'Gain' : 'Loss', pl(gain, o.cost), gain >= 0 ? 'cg' : 'cr') : ''}${sold.length ? li('From selling', pl(got, gotCost), got >= 0 ? 'cg' : 'cr') : ''}</ul></section>`;
+  const falls = a.lossPct > 0, now = falls ? resale(db, a, bal) : bal * fx, gain = now - o.cost, got = sold.reduce((q, r) => q + r.gain, 0), gotCost = sold.reduce((q, r) => q + r.cost, 0);
+  return `<section class="assetperf"><h3 class="subh">Gain and ROI</h3><ul class="calfacts">${o.cost > 0 ? li('Cost with fees and taxes', esc(f2(o.cost, HOME))) + li(falls ? `Estimated resale value (−${a.lossPct}% a year)` : 'Worth now', esc(f2(now, HOME))) + li(gain >= 0 ? 'Gain' : 'Loss', pl(gain, o.cost), gain >= 0 ? 'cg' : 'cr') : ''}${sold.length ? li('From selling', pl(got, gotCost), got >= 0 ? 'cg' : 'cr') : ''}</ul></section>`;
 }
 
 ACT['inv-cost'] = async (el) => {

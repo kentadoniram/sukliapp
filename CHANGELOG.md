@@ -6,6 +6,7 @@ The README keeps only the latest few entries; this file is the full record. Desi
 
 ## What's new in v16
 
+- **16.184:** conversions always record gain/loss (past ones too); no Transfer choice for buys/sales/conversions; Currency Exchange report; yearly value loss and estimated resale value.
 - **16.183:** Clearer buy/sell choices with P2P tooltip and gain estimate; cost follows a coin between your places; card buys.
 - **16.182:** Bank sales asked from Investments too; compact transaction filters.
 - **16.181:** Buy/sell recognition for coins, investments and property from ordinary transfers; fees and taxes in cost and gain (Add a Fee or Tax on a trade); property gain and ROI; multi-select transaction filter dropdown.

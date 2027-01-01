@@ -35,7 +35,7 @@ with sync_playwright() as p:
     sh = pg.locator('.sheet').last
     labels = pg.eval_on_selector_all('[data-ans]', 'e=>e.map(x=>x.textContent.trim())')
     boxes = pg.eval_on_selector_all('[data-ans]', 'e=>e.map(x=>{const r=x.getBoundingClientRect();return [Math.round(r.top),Math.round(r.width),x.scrollWidth<=x.clientWidth]})')
-    check(f'choices {labels}', labels == ['Transfer', 'Convert', 'P2P Sell'])
+    check(f'choices {labels}', labels == ['Convert', 'P2P Sell'])
     check(f'one row, same size, no clipping {boxes}', len({x[0] for x in boxes}) == 1 and max(x[1] for x in boxes) - min(x[1] for x in boxes) <= 1 and all(x[2] for x in boxes))
     check('the question shows the estimated gain', 'Estimated gain' in sh.inner_text())
     pg.screenshot(path='/tmp/ask183.png')
@@ -48,7 +48,7 @@ with sync_playwright() as p:
     start(card, k, '640', '10')
     pg.locator('[data-e=save]').first.click(); pg.wait_for_timeout(700)
     labels = pg.eval_on_selector_all('[data-ans]', 'e=>e.map(x=>x.textContent.trim())')
-    check(f'a card can buy {labels}', labels == ['Transfer', 'Card / Convert', 'P2P Buy'])
+    check(f'a card can buy {labels}', labels == ['Card / Convert', 'P2P Buy'])
     pg.locator('[data-ans=trade]').click(); pg.wait_for_timeout(900)
     t = pg.evaluate("async()=>(await import('/js/core.js')).get().txs.slice(-1)[0]")
     check('a card buy is not P2P', t['trade']['side'] == 'buy' and not t['trade'].get('p2p'))

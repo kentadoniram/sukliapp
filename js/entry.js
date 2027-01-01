@@ -51,7 +51,7 @@ import { openDatePicker, prettyDate } from './datepicker.js';
 import { openCurrencyPicker, favCurs, flagOf, curIcon, isCoin } from './curpicker.js';
 import { openAccountPicker, balLine as holding } from './acctpicker.js';
 import { ensureAsset } from './tokens.js';
-import { tradeSides, askTrade, asTrade, priceNote } from './p2p.js';
+import { tradeSides, askTrade, asTrade, priceNote, needsAsk } from './p2p.js';
 import { pickerList, enhanceSelect } from './picker.js';
 import { similarNames } from './merchants.js';
 import { openMerchantPicker, canonMerchant, guessMerchant } from './merchantpick.js';
@@ -411,11 +411,15 @@ export function openEntry(opts = {}) {
     // two coins are never exactly 1:1, and neither is money going into or out of a coin or an investment (a buy or sell)
     const real = (a.type === 'crypto' && b.type === 'crypto') || (!existing && !!tradeSides(a, b));
     const sides = tradeSides(a, b), bought = sides && sides.kind !== 'property' ? sides : null;
+    // money turned into a coin or a holding (or back) is always a conversion: there is no "same number arrives" choice
+    if (bought && !f.convert) { f.convert = f.convAuto = true; if (!f.cRate && crossRate()) f.cRate = prec(crossRate()); }
     if (!f.convTouched && (real || f.convAuto)) { f.convert = f.convAuto = real; if (real && !f.cRate && crossRate()) f.cRate = prec(crossRate()); }
-    el.innerHTML = `<label class="check"><input type="checkbox" id="f-conv" ${f.convert ? 'checked' : ''}> ${a.type === 'crypto' && b.type === 'crypto' ? `Trade ${a.cur} for ${b.cur} (not 1:1)` : bought ? `${bought.side === 'buy' ? 'Buy' : 'Sell'} ${bought.hold.cur} at a price` : `Convert ${a.cur} to ${b.cur} (use an exchange rate)`}</label>
+    const toggle = bought ? `<p class="hint">${bought.side === 'convert' ? `Converting ${a.cur} to ${b.cur}` : `${bought.side === 'buy' ? 'Buying' : 'Selling'} ${bought.hold.cur}`}: type what arrived.</p>`
+      : `<label class="check"><input type="checkbox" id="f-conv" ${f.convert ? 'checked' : ''}> Convert ${a.cur} to ${b.cur} (use an exchange rate)</label>`;
+    el.innerHTML = `${toggle}
       ${f.convert ? `<div class="convbox">${fxBlockHtml({ from: a.cur, to: b.cur, amount: num(f.amount), rate: num(f.cRate), always: true, open: 'data-e="fxopen2"' })}<input id="f-crate" type="hidden" value="${esc(f.cRate)}">
         <label class="fxpeso"><span>Received (${b.cur})</span><input id="f-toamt" inputmode="decimal" value="${esc(f.toAmount)}" placeholder="0"></label>
-        ${sides && !(a.type === 'crypto' && b.type === 'crypto') ? `<p class="hint" id="f-gain">${esc(gainText())}</p>` : ''}
+        ${sides ? `<p class="hint" id="f-gain">${esc(gainText())}</p>` : ''}
         ${a.type === 'crypto' || b.type === 'crypto' ? '<small class="hint">Add the exchange’s buy or sell fee below (Fee, type “Trading fee”).</small>' : ''}</div>`
         : `<small class="hint">Off: the same number arrives in ${esc(b.name)}. Turn on when the amounts differ, like USDT to PHP.</small>`}`;
   }
@@ -1573,12 +1577,12 @@ export function openEntry(opts = {}) {
     if (cbAmt > 0) rec.cashback = cbTerms({ ...f.cb, v: num(f.cb.v) || 0 }, cbId, rec.amount); else rec.cashback = null;   // the linked income is made and kept in step by syncCashback
     // money going between a bank and something you own is a buy or sell, from any screen: ask once
     const xfer = existing && existing.trade && existing.trade.xfer ? existing.trade : null;
-    let sides = f.kind === 'transfer' && !f.debt && !(existing && (existing.notP2p || (existing.trade && !xfer))) ? tradeSides(a, acctOf(f.toAcct)) : null;
+    let sides = f.kind === 'transfer' && !f.debt && !(existing && (existing.keepPlain || (existing.trade && !xfer))) ? tradeSides(a, acctOf(f.toAcct)) : null;
     if (sides && sides.kind !== 'property' && !f.convert) sides = null;
     let ans = xfer ? (xfer.p2p ? 'yes' : xfer.part != null && xfer.part < 1 ? 'part' : 'trade') : f.tradeAns;
+    if (sides && !ans && !needsAsk(sides)) ans = 'trade';
     if (sides && !ans) { if (!saved) askTrade(sides, priceNote(db2, sides, { qty: sides.side === 'buy' ? rec.toAmount : rec.amount, paid: sides.side === 'buy' ? rec.amount : rec.toAmount, fee: rec.fee > 0 ? rec.fee : 0, skip: existing ? existing.id : '' })).then((v) => { if (v) { f.tradeAns = v; save(again); f.tradeAns = ''; } }); return; }
-    if (sides && ans !== 'no') asTrade(db2, rec, sides, ans, sides.kind !== 'property' ? 0 : existing ? balanceAround(db2, sides.hold.id, existing).before : balances(db2).get(sides.hold.id) || 0);
-    else if (sides) rec.notP2p = true;
+    if (sides) asTrade(db2, rec, sides, ans, sides.kind !== 'property' ? 0 : existing ? balanceAround(db2, sides.hold.id, existing).before : balances(db2).get(sides.hold.id) || 0);
     let savedAs; const alertsBefore = budgetAlerts(get(), rec.date.slice(0, 7));
     if (saved) return;   // 16.100: a second tap on Save in the same moment (or a retry) must not write the entry again
     saved = true;

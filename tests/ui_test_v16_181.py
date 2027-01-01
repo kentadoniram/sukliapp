@@ -40,7 +40,7 @@ with sync_playwright() as p:
         return []
 
     o = move('bk', 'cw', '400000', got='0.1', fee='100', answer='trade'); t = tx('cw')
-    check(f'bank to a non-custodial wallet asks buy {o}', o == ['no', 'trade'])
+    check(f'bank to a non-custodial wallet is a buy, no question {o}', o == [])
     check('saved as a buy with the fee', t['trade']['side'] == 'buy' and t['trade']['qty'] == 0.1 and t['trade']['feeHome'] == 100 and t['name'] == 'Buy 0.1 BTC')
     o = move('bk', 'jf', '20000', got='100', fee='50', answer='trade'); t = tx('jf')
     check(f'shares bought from a bank {o}', t['trade']['side'] == 'buy' and t['trade']['qty'] == 100)
@@ -64,7 +64,7 @@ with sync_playwright() as p:
     check(f'appreciation against full cost: {perf[:120]}', '2,080,000' in perf and '2,500,000' in perf and '420,000' in perf)
     o = move('ld', 'bk', '3000000', answer='trade'); t = tx('ld')
     book = pg.evaluate("async()=>{const c=await import('/js/core.js'),m=await import('/js/tradecalc.js');return m.tradeBook(c.get().txs,c.get().accounts).realized.filter(r=>r.acct==='ld')}")
-    check(f'selling all of the land {o}', o == ['no', 'part', 'trade'] and abs(bal('ld')) < 1e-6 and t['toAmount'] == 3000000)
+    check(f'selling all of the land {o}', o == ['part', 'trade'] and abs(bal('ld')) < 1e-6 and t['toAmount'] == 3000000)
     check(f'land gain {book and book[0]["gain"]}', len(book) == 1 and abs(book[0]['gain'] - 920000) < 0.01)
     # editing keeps it a sale
     pg.evaluate("document.querySelectorAll('.scrim').forEach(e=>e.remove())")
