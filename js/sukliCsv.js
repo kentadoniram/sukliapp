@@ -82,6 +82,7 @@ export function importSukliCSV(db, text) {
     const acct = idMap.get(g(r, 'Account Id')) || (live().find((x) => x.id === g(r, 'Account Id')) || {}).id || '';
     const o = { id, name: g(r, 'Name'), target: n(g(r, 'Amount')) || 0, due: g(r, 'Date'), term: g(r, 'Kind') === 'long' ? 'long' : 'short', acct: acct && acct.id ? acct.id : acct, start: n(g(r, 'Opening Balance')) || 0, reachedAck: g(r, 'Archived') === 'yes', log: [] };
     try { Object.assign(o, JSON.parse(g(r, 'Extra (JSON)') || '{}')); } catch { /* ignore */ }
+    if (o.accts) { o.accts = o.accts.map((x) => (idMap.get(x) || live().find((a) => a.id === x) || {}).id).filter(Boolean); o.acct = o.accts[0] || ''; }
     db.goals.push(stamp(o)); stats.goals = (stats.goals || 0) + 1;
   }
   stats.categories = db.categories.length - catsBefore;

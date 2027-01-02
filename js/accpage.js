@@ -1,5 +1,6 @@
 import { accountStats, netWorthStats } from './statviews.js';
 // Accounts page (grouped and sorted), account detail with history, net worth, interest and credit-card details.
+import { goalsOn } from './savings.js';
 import { transferBalances } from './entryview.js';
 import { cbPendingCard } from './cashbackui.js';
 import { catIcon } from './caticons.js';
@@ -174,6 +175,7 @@ export function accounts(db) {
     if (rateAt(a, today()) > 0 || hasRate(a)) meta.push(`${rateAt(a, today())}% a year`);
     if (c && c.due && c.owed > 0) meta.push(c.days === 0 ? 'due today' : `due in ${c.days}d`);
     if (!a.include && !isLiability(a)) meta.push('not in spendable');
+    for (const g of goalsOn(db, a.id)) meta.push(`saving for ${g.name}`);
     const bar = c && c.limit ? `<span class="util ${c.used >= 80 ? 'hot' : c.used >= 50 ? 'mid' : ''}" role="img" aria-label="${c.used}% of limit used"><i${wStyle(c.used)}></i></span>` : '';
     return `${button({ html: `<i class="badge sm"${bgStyle(groupColor(a.type))}>${acctPic(a)}</i>
       <span class="rmain"><strong>${esc(a.name)}</strong><small>${esc(meta.join(' · '))}</small>${bar}</span>

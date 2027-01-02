@@ -50,6 +50,7 @@ import { applyHide } from './appearance.js';
 import { openDatePicker, prettyDate } from './datepicker.js';
 import { openCurrencyPicker, favCurs, flagOf, curIcon, isCoin } from './curpicker.js';
 import { openAccountPicker, balLine as holding } from './acctpicker.js';
+import { followNote } from './savings.js';
 import { ensureAsset } from './tokens.js';
 import { tradeSides, askTrade, asTrade, priceNote, needsAsk } from './p2p.js';
 import { pickerList, enhanceSelect } from './picker.js';
@@ -217,6 +218,7 @@ export function openEntry(opts = {}) {
     <div id="adjgroup" class="adjgroup"><div id="adjrow" class="adjrow"></div><div id="cbrow" class="adjx"></div><div id="shoprow" class="adjx"></div></div>
     <div id="fxline"></div>
     <div id="acctwhen" class="acctwhen"><div id="acctrow"></div><div class="field" id="whenrow"><span>When</span>${button({ label: ``, kind: 'plain', cls: 'whenbtn', id: 'f-when', e: 'when' })}</div></div>
+    <small id="followwarn" class="hint" role="status" hidden></small>
     <div id="postedrow" class="postedrow" hidden></div>
     <div id="convrow"></div>
     <div id="feerow"></div>
@@ -243,8 +245,8 @@ export function openEntry(opts = {}) {
   const focusKeep = (el) => { if (el && document.activeElement !== el) el.focus(); };
   const acctOf = (id) => get().accounts.find((a) => a.id === id);
   const ORDER = {
-    flow: ['seg', 'freq', 'namefield', 'smarthint', 'merchrow', 'amountbox', 'adjgroup', 'fxline', 'acctwhen', 'mixhint', 'postedrow', 'catrow', 'triprow', 'reimbrow', 'itemsrow', 'countsrow', 'othrow', 'tagsrow', 'notesrow', 'locrow', 'branchrow', 'goalrow', 'morerow', 'safety', 'err', 'btns'],
-    transfer: ['seg', 'freq', 'namefield', 'smarthint', 'acctrow', 'amountbox', 'adjgroup', 'convrow', 'fxline', 'mixhint', 'feerow', 'whenrow', 'tagsrow', 'notesrow', 'locrow', 'branchrow', 'morerow', 'safety', 'err', 'btns'],
+    flow: ['seg', 'freq', 'namefield', 'smarthint', 'merchrow', 'amountbox', 'adjgroup', 'fxline', 'acctwhen', 'followwarn', 'mixhint', 'postedrow', 'catrow', 'triprow', 'reimbrow', 'itemsrow', 'countsrow', 'othrow', 'tagsrow', 'notesrow', 'locrow', 'branchrow', 'goalrow', 'morerow', 'safety', 'err', 'btns'],
+    transfer: ['seg', 'freq', 'namefield', 'smarthint', 'acctrow', 'followwarn', 'amountbox', 'adjgroup', 'convrow', 'fxline', 'mixhint', 'feerow', 'whenrow', 'tagsrow', 'notesrow', 'locrow', 'branchrow', 'morerow', 'safety', 'err', 'btns'],
   };
   function arrange() {
     const ids = f.kind === 'transfer' ? ORDER.transfer : ORDER.flow;
@@ -353,6 +355,8 @@ export function openEntry(opts = {}) {
     el.placeholder = f.kind === 'transfer' && f.debt ? 'Optional. Blank is filled in for you' : f.kind === 'transfer' ? (acctOf(f.acct) && acctOf(f.toAcct) ? `Leave blank: ${acctOf(f.acct).name} - ${acctOf(f.toAcct).name}` : 'Leave blank to use the two account names') : f.kind === 'income' ? 'e.g. Salary, Bonus, Refund, . . .' : 'e.g. Grab, Matcha, Cheesecake, . . .';
   }
   const balLine = (id) => holding(acctOf(id));
+  // spending money you are saving: say so before it is saved (new entries only, an edit is already in the balance)
+  const followWarn = () => { const el = $f('followwarn'); if (!el) return; const t = existing ? '' : followNote(get(), { kind: f.debt ? '' : f.kind, acct: f.acct, toAcct: f.toAcct, amount: num(f.amount) }); el.textContent = t; el.hidden = !t; };
   // In Investments a Transfer/Move moves a coin to the same coin (swapping is Trade); sending it to your bank is a sale and asks so.
   // Everywhere else a transfer may convert, so any account can be chosen and the rate is shown.
   const moveOnly = () => location.hash.startsWith('#/invest');
@@ -361,6 +365,7 @@ export function openEntry(opts = {}) {
   // exchanges you use that have no line for this coin yet
   const otherPlats = (coin) => { const live = get().accounts.filter((o) => !o.deleted && !o.archived && o.type === 'crypto' && o.exchange), mine = platformOf(acctOf(f.acct)); return [...new Set(live.map((o) => o.exchange))].filter((p) => p !== mine && !live.some((o) => o.exchange === p && o.cur === coin)).sort().map((p) => ({ label: p, run: () => { const n = ensureAsset(p, coin); f.toAcct = n.id; renderAccts(); renderFx(); syncCross(); } })); };
   function renderAccts() {
+    queueMicrotask(followWarn);
     updateNamePh();
     const el = $f('acctrow');
     const a = acctOf(f.acct);
@@ -1174,7 +1179,7 @@ export function openEntry(opts = {}) {
   form.addEventListener('input', (e) => {
     const id = e.target.id;
     if (id === 'f-amount') {
-      formatAmountInput(e.target); f.amount = e.target.value; if (f.showItems && shopMode()) updateItemLeft(); goalHint(); if (f.feeMode === 'pct') { recalcFee(); const fc = $f('feecalc'); if (fc) fc.textContent = feeCalcTxt(); } showCalcRes(); syncX(); updateFxVal(); heavy(); othSum(); updCb(); updateItemLeft(); renderAdj(); renderShop();
+      formatAmountInput(e.target); f.amount = e.target.value; if (f.showItems && shopMode()) updateItemLeft(); goalHint(); followWarn(); if (f.feeMode === 'pct') { recalcFee(); const fc = $f('feecalc'); if (fc) fc.textContent = feeCalcTxt(); } showCalcRes(); syncX(); updateFxVal(); heavy(); othSum(); updCb(); updateItemLeft(); renderAdj(); renderShop();
     }
     else if (e.target.classList.contains('oth-n')) { f.others.rows[+e.target.closest('.othrow').dataset.i].v = e.target.value; othSum(); }
     else if (id === 'f-cbv') { f.cb.v = e.target.value; updCb(); }

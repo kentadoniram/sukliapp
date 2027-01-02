@@ -6,6 +6,7 @@ The README keeps only the latest few entries; this file is the full record. Desi
 
 ## What's new in v16
 
+- **16.189:** A goal can follow several accounts; an overdrawn one counts as 0; warnings when followed money goes down (goal card, Home, Notifications); a note in the entry form before spending saved money; the account list says what each account is saving for; a Notifications reminder from mid-month when a dated goal got nothing that month.
 - **16.188:** Savings redesigned (summary with still-to-save and monthly need, cleaner goal cards, compact goal form); currency lists run home currency, then money A to Z, then crypto; the account to follow is grouped by currency with balances, and loans and cards are left out.
 - **16.187:** Quick Glance no longer loops back to the first card; it closes after the last.
 - **16.186:** compact two-column Summary Report filters; delete merchants and branches from the entry pickers.

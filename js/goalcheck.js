@@ -5,7 +5,7 @@
 import { balances, homeFx, nowStamp, shiftMonth, factorFor } from './core.js';
 import { DAY_MS, HOUR_MS } from './time.js';
 import { totals } from './insights.js';
-import { goalStats } from './savings.js';
+import { goalStats, followed, followedTotal, dropText } from './savings.js';
 import { goalTxs } from './goaltx.js';
 
 const MONTH = 30.4375, live = (l) => (l || []).filter((x) => !x.deleted);
@@ -22,10 +22,8 @@ export function usualLeftover(db, today = nowStamp().slice(0, 10)) {
 // what actually went into the goal over the last `days` days (home currency): the change of the linked account, or the deposits you added by hand
 export function recentSaved(db, g, today, days) {
   const from = isoOf(dayNum(today) - days);
-  if (g.acct) {
-    const a = live(db.accounts).find((x) => x.id === g.acct); if (!a) return 0;
-    const fx = homeFx(db, a.cur) || 1, gr = goalStats(db, g).rate || 1; return ((balances(db).get(a.id) || 0) - (balances(db, from + ' 00:00:00').get(a.id) || 0)) * fx / gr;
-  }
+  const accts = followed(db, g);
+  if (accts.length) { const gr = goalStats(db, g).rate || 1; return followedTotal(db, accts, gr) - followedTotal(db, accts, gr, balances(db, from + ' 00:00:00')); }
   const gr = goalStats(db, g).rate || 1;
   return (g.log || []).filter((r) => String(r.date).slice(0, 10) >= from).reduce((s, r) => s + (r.amt || 0), 0) + goalTxs(db, g.id).filter((t) => String(t.date).slice(0, 10) >= from).reduce((s, t) => s + (t.amount || 0) * factorFor(db, t), 0) / gr;
 }
@@ -64,8 +62,16 @@ export function goalOutlook(db, g, today = nowStamp().slice(0, 10)) {
   return out;
 }
 export const snoozed = (db, g, today) => ((db.settings.goalSnooze || {})[g.id] || '') > today;
+// a gentle bell note from the middle of the month when a dated goal got nothing yet this month
+export function monthNudge(db, g, today) {
+  if (+today.slice(8, 10) < 15 || !g.due) return null;
+  const s = goalStats(db, g, today); if (s.reached || !(s.perMonth > 0) || recentSaved(db, g, today, +today.slice(8, 10) - 1) > 0) return null;
+  return s;
+}
 // goals worth a reminder now (not snoozed), most serious first
 export function goalReminders(db, today = nowStamp().slice(0, 10)) {
   const rank = { late: 0, risk: 1, behind: 2 };
-  return live(db.goals).filter((g) => !g.reachedAck && !snoozed(db, g, today)).map((g) => ({ g, o: goalOutlook(db, g, today) })).filter((x) => x.o.level in rank).sort((a, b) => rank[a.o.level] - rank[b.o.level]);
+  const drop = (g, o) => { if (o.level in rank) return o; const s = goalStats(db, g, today); return s.drop ? { level: 'drop', lines: [dropText(s)] } : o; };
+  rank.drop = 3;
+  return live(db.goals).filter((g) => !g.reachedAck && !snoozed(db, g, today)).map((g) => ({ g, o: drop(g, goalOutlook(db, g, today)) })).filter((x) => x.o.level in rank).sort((a, b) => rank[a.o.level] - rank[b.o.level]);
 }

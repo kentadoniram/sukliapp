@@ -9,7 +9,8 @@ import { budgetAlerts } from './budgetsetup.js';
 import { cardReminders } from './finance.js';
 import { debtList } from './debts.js';
 import { owedList } from './owed.js';
-import { goalOutlook } from './goalcheck.js';
+import { goalOutlook, monthNudge } from './goalcheck.js';
+import { goalStats, dropText } from './savings.js';
 import { billDues, openBills, safeToSpend } from './safe.js';
 import { loansOf, termDays } from './cryptoloan.js';
 import { glanceUnread, showGlance } from './glance.js';
@@ -44,7 +45,11 @@ export function notifications(db, today = nowStamp().slice(0, 10)) {
     add({ id: `owed:${p.id}:${p.due}`, kind: 'owed', tone: over ? 'over' : 'due', urgency: over ? 0 : p.dueIn <= 1 ? 1 : 2, title: `${p.person} ${over ? 'has not paid you back' : 'should pay you back ' + (p.dueIn === 0 ? 'today' : p.dueIn === 1 ? 'tomorrow' : 'in ' + p.dueIn + ' days')}`, text: `${M(p.owedCur, p.cur)} lent. Due ${niceDate(p.due)}.`, go: '#/owed', goLabel: 'Open owed' });
   } });
   guard(() => { const rank = { late: 0, risk: 1, behind: 2 };
-    for (const g of live(db.goals || [])) { if (g.reachedAck) continue; const o = goalOutlook(db, g, today); if (!(o.level in rank)) continue;
+    for (const g of live(db.goals || [])) { if (g.reachedAck) continue;
+      const st = goalStats(db, g, today), open = { kind: 'goal', go: '#/savings', goLabel: 'Open savings' };
+      if (st.drop) add({ ...open, id: `goal:${g.id}:drop:${st.since}`, tone: 'warn', urgency: 3, title: `${g.name} savings went down`, text: dropText(st) });
+      const o = goalOutlook(db, g, today);
+      if (!(o.level in rank)) { const m = monthNudge(db, g, today); if (m && !st.drop) add({ ...open, id: `goal:${g.id}:month:${today.slice(0, 7)}`, urgency: 4, title: `Save for ${g.name} this month`, text: `Nothing added yet this month. About ${fmt(m.perMonth, m.cur)} keeps you on plan.` }); continue; }
       add({ id: `goal:${g.id}:${o.level}`, kind: 'goal', tone: o.level === 'late' ? 'over' : 'warn', urgency: rank[o.level] + 1, title: `${g.name} is ${o.level === 'late' ? 'past its date' : o.level === 'risk' ? 'at risk' : 'behind'}`, text: (o.lines && o.lines[0]) || 'Check the goal.', go: '#/savings', goLabel: 'Open savings' }); } });
   guard(() => { for (const b of openBills(db, today)) { const x = billDues(b, today, win)[0]; if (!x) continue; const days = dayN(x.due) - dayN(today);
     add({ id: `bill:${b.id}:${x.due}`, kind: 'bill', tone: x.overdue ? 'over' : 'due', urgency: x.overdue ? 0 : days <= 1 ? 1 : 2, title: `${b.name} ${when(days, x.overdue)}`, text: `${M(x.amount)}. Due ${niceDate(x.due)}.`, fn: 'bills-open', goLabel: 'Open bills' }); } });
