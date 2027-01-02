@@ -69,7 +69,7 @@ button { font: inherit; color: inherit; }
 .iconbtn[disabled] { opacity: .3; cursor: default; }
 
 /* ---------- month strip: three ruled columns ---------- */
-.strip { display: grid; grid-template-columns: repeat(3, 1fr); border-block: var(--bw) solid var(--rule); margin: var(--sp-1) 0 0; }
+.strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-block: var(--bw) solid var(--rule); margin: var(--sp-1) 0 0; }
 
 .strip > div { padding: var(--sp-5) var(--sp-5) var(--sp-5) 0; display: grid; gap: var(--sp-0); }
 
@@ -77,7 +77,7 @@ button { font: inherit; color: inherit; }
 
 .strip span { font-size: var(--fz-13); color: var(--ink2); }
 
-.strip b { font-size: var(--fz-18); font-weight: 650; letter-spacing: -.01em; white-space: nowrap; }
+.strip b { font-size: min(var(--fz-18), 4.6vw);   /* three amounts side by side: smaller on a narrow screen, never past the edge */ font-weight: 650; letter-spacing: -.01em; white-space: nowrap; }
 
 .spendable { display: grid; gap: var(--sp-1); }
 
@@ -203,7 +203,7 @@ input:focus, select:focus, textarea:focus { outline: var(--bw-2) solid var(--lin
 
 .check input { width: var(--box-22); min-height: var(--box-22); height: var(--box-22); accent-color: var(--line); }
 
-.checks { display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--sp-5); }
+.checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--sp-5); overflow-wrap: anywhere; }
 
 .field.inline { display: flex; align-items: center; gap: var(--sp-4); }
 
@@ -483,7 +483,7 @@ input:focus, select:focus, textarea:focus { outline: var(--bw-2) solid var(--lin
 
 .collhead { all: unset; box-sizing: border-box; flex: 1; display: flex; align-items: center; gap: var(--sp-3); cursor: pointer; padding: var(--sp-0) 0 var(--sp-2); min-width: 0; }
 
-.collhead h2 { margin: 0; display: flex; align-items: center; gap: var(--sp-3); }
+.collhead h2 { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--sp-3); min-width: 0; }
 
 .collhead .chev { width: var(--box-18); height: var(--box-18); color: var(--ink2); transition: transform var(--t-base); }
 
@@ -1061,9 +1061,10 @@ html.kb .scrim { inset: auto; left: 0; right: 0; top: var(--vvt, 0px); height: v
 
  .pielegend .pl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+ @media (max-width: 360px) { .wentpie { grid-template-columns: 1fr; justify-items: center; } .pielegend { width: 100%; }}
+
 .subh { margin: var(--sp-5) 0 var(--sp-1); font-size: var(--fz-13); }
 
- @media (max-width: 360px) { .wentpie { grid-template-columns: 1fr; justify-items: center; } .pielegend { width: 100%; }}
 
  .arow > span:first-child, .arow > label { flex: 1; display: flex; align-items: center; gap: var(--sp-3); }
 
@@ -1139,6 +1140,11 @@ html.kb .scrim { inset: auto; left: 0; right: 0; top: var(--vvt, 0px); height: v
 
 .wentpie { align-items: center; display: grid; grid-template-columns: min(var(--box-220), 58vw) 1fr; gap: var(--sp-3); }
 
+/* a pie with money figures: the figures go under it, full width, so long amounts always fit (beside the pie they did not on a narrower phone) */
+.wentpie.figs { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+
+ .wentpie.figs > .pielegend { width: 100%; }
+
 .donut.sm { width: min(var(--box-220), 58vw); height: auto; aspect-ratio: 232 / 172; }
 .pielegend button { font-size: var(--fz-12); padding: var(--sp-1); min-height: var(--h-34); column-gap: var(--sp-2); }
 
@@ -1146,9 +1152,10 @@ html.kb .scrim { inset: auto; left: 0; right: 0; top: var(--vvt, 0px); height: v
 
  .pielegend .pp { font-size: var(--fz-12); }
 
-.pj { border-bottom: var(--bw) solid var(--rule); gap: var(--sp-3); font-size: var(--fz-12); padding: var(--sp-1); }
+.pj { flex-wrap: wrap; border-bottom: var(--bw) solid var(--rule); gap: var(--sp-3); font-size: var(--fz-12); padding: var(--sp-1); }
 
- .pj b { font-size: var(--fz-12); }
+ .pj b { font-size: var(--fz-12); margin-left: auto; }   /* stays on the right when it drops to its own line */
+
 
 @media (max-width: 360px) { .wentpie { grid-template-columns: 1fr; } .donut.sm { width: min(var(--box-240), 80vw); height: auto; aspect-ratio: 232 / 172; margin: 0 auto; }}
 
@@ -1182,9 +1189,9 @@ html.kb .scrim { inset: auto; left: 0; right: 0; top: var(--vvt, 0px); height: v
 
 .topgrp .coll { margin: var(--sp-4) 0; }
 
-.aview.compact { display: flex; gap: var(--sp-3); margin: var(--sp-3) 0; }
+.aview.compact { display: flex; flex-wrap: wrap; gap: var(--sp-3); margin: var(--sp-3) 0; }
 
- .aview.compact label { flex: 1; display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fz-12); color: var(--ink2); }
+ .aview.compact label { flex: 1 1 var(--box-140); min-width: 0; display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fz-12); color: var(--ink2); }
 
  .aview.compact select { flex: 1; min-width: 0; font-size: var(--fz-13); padding: var(--sp-2); min-height: var(--h-34); border: var(--bw) solid var(--rule); border-radius: var(--r-s); background: var(--sheet); color: var(--ink); }
 
