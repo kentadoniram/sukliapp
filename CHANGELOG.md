@@ -6,6 +6,7 @@ The README keeps only the latest few entries; this file is the full record. Desi
 
 ## What's new in v16
 
+- **16.187:** Quick Glance no longer loops back to the first card; it closes after the last.
 - **16.186:** compact two-column Summary Report filters; delete merchants and branches from the entry pickers.
 - **16.185:** Summary Report page with date, type, category, platform, account, currency, merchant and tag filters.
 - **16.184:** conversions always record gain/loss (past ones too); no Transfer choice for buys/sales/conversions; Currency Exchange report; yearly value loss and estimated resale value.

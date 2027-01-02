@@ -4,7 +4,7 @@ import { get, commitQuiet, monthParts, partsBetween, shiftMonth, fmt, HOME, live
 import { sum } from './basics.js';
 import { DAY_MS } from './time.js';
 import { median } from './stats.js';
-import { esc, sheet, ic } from './ui.js';
+import { esc, sheet, ic, toast } from './ui.js';
 import { button } from './components.js';
 import { pace, totals } from './insights.js';
 import { budgetStatus } from './budgetsetup.js';
@@ -148,7 +148,7 @@ export function showGlance({ force = false, reopen = false, rng = Math.random, t
   draw();
   const q = document.querySelector('.glancesheet') || root;
   q.addEventListener('click', (e) => { const b = e.target.closest('[data-g]'); if (!b) return; const k = b.dataset.g;
-    if (k === 'next') { i = (i + 1) % list.length; draw(); }
+    if (k === 'next') { if (i + 1 < list.length) { i++; draw(); } else { s.close(); toast('You have seen them all.'); } }
     else if (k === 'done') s.close();
     else if (k === 'go') { s.close(); location.hash = b.dataset.to; }
     else if (k === 'mute') { commitQuiet((d) => { const x = (d.settings.glance = { ...DEFAULTS, ...(d.settings.glance || {}) }); x.mute = { ...(x.mute || {}), [b.dataset.k]: true }; }); s.close(); }

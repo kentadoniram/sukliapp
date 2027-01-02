@@ -30,9 +30,9 @@ with sync_playwright() as p:
     SET("g.last=''"); reopen(); shown=[]
     for i in range(6):
         if pg.locator('.glancesheet').count()==0: break
-        shown.append(pg.evaluate("document.querySelector('[data-g=mute]').dataset.k")); pg.click('[data-g=next]'); pg.wait_for_timeout(150)
+        shown.append(pg.evaluate("document.querySelector('[data-g=mute]').dataset.k")); pg.click('[data-g=next]' if pg.locator('[data-g=next]').count() else '[data-g=done]'); pg.wait_for_timeout(300)
     ok('the stopped kind never comes back %s'%shown, kind not in shown)
-    pg.click('[data-g=done]')
+    ok('Another one on the last card closes it, without repeating', pg.locator('.glancesheet').count()==0 and len(shown)==len(set(shown)) and len(shown)<6)
     # Settings
     pg.goto('http://localhost:8123/#/settings'); pg.wait_for_selector('.sgroup'); pg.wait_for_timeout(1800)
     if pg.locator('.glancesheet').count(): pg.click('[data-g=done]'); pg.wait_for_timeout(300)
