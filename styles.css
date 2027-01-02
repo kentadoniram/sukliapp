@@ -2707,7 +2707,7 @@ img.coin.coinimg { display: inline-block; width: 1.3em; height: 1.3em; border-ra
 .pickfix .row.cur .rmain strong { justify-content: center; white-space: normal; overflow-wrap: anywhere; font-size: var(--fz-16); }
 
 .pickfix .row.cur .ramt { flex: none; margin-left: auto; }
-.pickfix .rows.plain > .row.cur .rmain strong, .pickfix .rows.plain > .row.cur .rmain small { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+.pickfix .rows.plain .row.cur .rmain strong, .pickfix .rows.plain .row.cur .rmain small { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
 
 .rmain strong.onel { white-space: nowrap; }
 /* 13.54: five tabs plus the + button */
@@ -3193,13 +3193,14 @@ img.cimg { width: 100%; height: 100%; border-radius: inherit; object-fit: cover;
 /* the date and time picker: Cancel and Set stay in view while the clock is open */
 /* plain list rows in Settings (merchants, pictures, yearly events...): name and detail on the left, never pushed right or cut to "Entr..." */
 
-.rows.plain > .row .rmain strong,.rows.plain > .row .rmain small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+.rows.plain .row .rmain strong,.rows.plain .row .rmain small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
 
-.rows.plain > .row { justify-content: flex-start; text-align: left; gap: var(--sp-5); align-items: center; display: flex; padding-top: var(--sp-2); padding-bottom: var(--sp-2); min-height: 0; }
+/* no ">" in these four: a wrapped row (.delrow) must keep the compact spacing */
+.rows.plain .row { justify-content: flex-start; text-align: left; gap: var(--sp-5); align-items: center; display: flex; padding-top: var(--sp-2); padding-bottom: var(--sp-2); min-height: 0; }
 
-.rows.plain > .row .rmain { text-align: left; align-items: flex-start; flex-direction: column; display: flex; min-width: 0; flex: 1 1 auto; gap: 0; line-height: 1.25; }
+.rows.plain .row .rmain { text-align: left; align-items: flex-start; flex-direction: column; display: flex; min-width: 0; flex: 1 1 auto; gap: 0; line-height: 1.25; }
 
-.rows.plain > .row .rmain small{margin:0;line-height:1.25}
+.rows.plain .row .rmain small{margin:0;line-height:1.25}
 
 .pill.reimbpill{background:var(--line);margin-left:var(--sp-2)}
 
@@ -5034,6 +5035,7 @@ table.stats { width: 100%; border-collapse: collapse; font-size: var(--fz-13); }
 .row:is(.txrow, .acct:not(.hold)) .rmain > strong + small, .row:is(.txrow, .acct:not(.hold)) > .ramt { align-self: baseline; }
 /* a list shows each entry as name, one detail line and amount; what it did to the balances is in the view that opens on tap */
 .row .rmain > :is(.eff, .bal) { display: none; }
+body.simple .rtime { display: none; }
 .rows > .row.txrow { padding-block: var(--sp-4); }
 .row.txrow.selrow { grid-template-columns: var(--box-26) var(--box-36) minmax(0, 1fr) auto; }
 .row.txrow.selrow > .selbox { grid-area: 1 / 1 / span 2; }

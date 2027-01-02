@@ -23,6 +23,9 @@ ok('hand-written field labels %d (limit %d)'%(nfl,FIELDS_BASELINE), nfl<=FIELDS_
 noroot=re.sub(r'/\*.*?\*/','',re.sub(r':root[^{]*\{[^}]*\}','',css),flags=re.S)
 nh=len(re.findall(r'#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b',noroot))
 ok('raw hex colours outside :root %d (limit %d)'%(nh,HEX_BASELINE), nh<=HEX_BASELINE)
+# v16.190: the compact list spacing must also reach wrapped rows (.delrow), so its rules may not use a direct-child selector
+narrow=re.findall(r'\.rows\.plain > \.row(?:\.cur)?(?: \.rmain[^,{]*)?\s*(?=[,{])',styles_only)
+ok('compact list spacing rules reach wrapped rows %s'%narrow, not narrow)
 # v16.11 ratchets: sizes, radii and gaps come from the design layer, not from numbers typed into styles.css
 raw_fs=len(re.findall(r'(?<![-\w])font-size:\s*calc\([\d.]+px \* var\(--fs',styles_only))
 ok('no raw font-size calc() in styles.css, use var(--fz-N) from design.css (%d)'%raw_fs, raw_fs==0)

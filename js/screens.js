@@ -319,7 +319,8 @@ export function row(t, accts, cats, sel, trail) {
   const title = t.name || (c ? c.name : 'Untitled');
   const sub0 = tr ? `${t.trade && t.trade.p2p ? 'P2P · ' : t.trade ? (t.trade.fills && t.trade.fills.length > 1 ? `Trade · ${t.trade.fills.length} fills · ` : 'Trade · ') : t.debtPay ? 'Pay debt · ' : t.debtBorrow ? 'Borrowed · ' : t.lent ? 'Lent · ' : t.lentBack ? 'Paid back · ' : t.advance ? 'Advance · ' : t.advSettle ? 'Advance settled · ' : 'Transfer · '}${esc(a ? a.name : '?')} → ${esc((accts.get(t.toAcct) || {}).name || '?')}`
     : `${esc(c ? c.name : 'No category')}${t.merchant ? ` · ${esc(t.merchant)}${t.branch ? ' ' + esc(t.branch) : ''}` : ''} · ${esc(a ? a.name : '')}${t.items && t.items.length ? ` · ${esc(itemLine(t))}` : ''}`;
-  const sub = t._sub || sub0;
+  // the time of day leads the detail line, so a long line never cuts it off; 00:00 means no time was recorded
+  const at = String(t.date).slice(11, 16), sub = t._sub || `${at && at !== '00:00' ? `<span class="rtime">${at} · </span>` : ''}${sub0}`;
   const tb = tagBits(t), tagPill = tb.pill, sub2 = tb.line ? `${sub} · ${tb.line}` : sub;
   const bb = tr ? accts.get(t.toAcct) : null, arr = tr && t.toAmount != null && bb && Math.abs(t.toAmount - t.amount) > 1e-9 && !t.trade ? `<small class="arrived">arrived ${fmt(t.toAmount, bb.cur, { cut2: true })}</small>` : '';
   const sold = t.trade && t.trade.prop && t.trade.side === 'sell';   // property: show the price received, not the value given up
