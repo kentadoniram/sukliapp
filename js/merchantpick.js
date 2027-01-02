@@ -38,22 +38,31 @@ export function guessMerchant(db, name, brandsOnly = false) {
 }
 
 export function openMerchantPicker({ selected = '', title = 'Merchant' } = {}, onPick) {
-  const db = get(), used = merchantList(db), usedKeys = new Set(used.map((m) => norm(m.name))), sugg = STARTERS.filter((x) => !usedKeys.has(norm(x)));
+  let db = get(), used = merchantList(db);
+  const usedKeys = new Set(used.map((m) => norm(m.name))), sugg = STARTERS.filter((x) => !usedKeys.has(norm(x)));
   const s = sheet(`<input type="search" id="mq" class="search" data-noclear="1" placeholder="Search or type a new merchant" autocomplete="off" autofocus>
     <div id="mlist"></div>`, { title, cls: 'pickfix' });
   const draw = () => {
     const q = s.el.querySelector('#mq').value, k = norm(q), has = (n) => !k || norm(n).includes(k);
     const row = (name, small, cls = '') => `${button({ html: `<i class="badge sm"${bgStyle(groupColor(name))}>${merchPic(db, name)}</i><span class="rmain"><strong>${esc(name)}</strong>${small ? `<small>${esc(small)}</small>` : ''}</span>${norm(name) === norm(selected) ? '<span class="ramt">✓</span>' : ''}`, kind: 'plain', cls: `row cur mpr ${cls}`, attr: { 'data-m': name } })}`;
     const u = used.filter((m) => has(m.name)), g = sugg.filter(has);
+    const mine = (m) => `<div class="delrow">${row(m.name, m.n ? `${m.n} ${m.n === 1 ? 'entry' : 'entries'}` : 'Added by you')}${button({ kind: 'icon', icon: 'trash', label: `Delete ${m.name}`, attr: { 'data-del': m.name } })}</div>`;
     const add = clean(q) && !used.some((m) => norm(m.name) === k) && !STARTERS.some((x) => norm(x) === k) ? `<h3>New</h3><div class="rows plain">${row(clean(q), 'Add as a new merchant', 'addnew')}</div>` : '';
-    s.el.querySelector('#mlist').innerHTML = `${selected ? `<div class="rows plain">${button({ kind: 'plain', cls: 'row cur', attr: { 'data-m': '' }, html: '<span class="rmain"><strong>No merchant</strong><small>Clear it for this entry</small></span>' })}</div>` : ''}
-      ${u.length ? `<h3>You Have Used</h3><div class="rows plain">${u.map((m) => row(m.name, `${m.n ? `${m.n} ${m.n === 1 ? 'entry' : 'entries'}` : 'Added by you'}`)).join('')}</div>` : ''}
+    s.el.querySelector('#mlist').innerHTML = `${k ? '' : `<div class="rows plain">${button({ kind: 'plain', cls: 'row cur', attr: { 'data-m': '' }, html: `<span class="rmain"><strong>No merchant</strong><small>Leave it empty for this entry</small></span>${selected ? '' : '<span class="ramt">✓</span>'}` })}</div>`}
+      ${u.length ? `<h3>You Have Used</h3><div class="rows plain">${u.map(mine).join('')}</div><p class="hint">Your full list, with branches, is in Settings › Accounts and Names › Merchants.</p>` : ''}
       ${g.length ? `<h3>Suggestions</h3><div class="rows plain">${g.map((x) => row(x, '')).join('')}</div>` : ''}${add}
       ${!u.length && !g.length && !add ? '<p class="empty">Nothing matches. Type the merchant name to add it.</p>' : ''}`;
   };
   s.el.querySelector('#mq').addEventListener('input', draw);
   s.el.querySelector('#mq').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); const v = clean(e.target.value); if (v) { s.close(); onPick(canonMerchant(get(), v)); } } });
-  s.el.addEventListener('click', (e) => { const r = e.target.closest('[data-m]'); if (r) { s.close(); onPick(r.dataset.m === '' ? '' : canonMerchant(get(), r.dataset.m)); } });
+  s.el.addEventListener('click', async (e) => {
+    const x = e.target.closest('[data-del]');
+    if (x) {
+      const name = x.dataset.del, { removeMerchant } = await import('./merchantset.js');
+      if (await removeMerchant(name)) { db = get(); used = merchantList(db); if (norm(name) === norm(selected)) { selected = ''; onPick(''); } draw(); }
+      return;
+    }
+    const r = e.target.closest('[data-m]'); if (r) { s.close(); onPick(r.dataset.m === '' ? '' : canonMerchant(get(), r.dataset.m)); } });
   draw();
 }
 

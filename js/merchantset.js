@@ -92,11 +92,27 @@ function openBranch(m, b) {
       <div class="btnrow">${button({ label: 'Remove Branch', kind: 'danger-ghost', attr: { 'data-rm': true } })}${button({ label: 'Save', kind: 'primary', submit: true })}</div></form>`, { title: `${m}: ${b}` });
     const q = s.el.querySelector('form');
     q.querySelector('[data-here]').onclick = async () => { const { hereWhy } = await import('./loc.js'); const r = await hereWhy(); if (r.p) { loc = r.p; q.querySelector('[data-pt]').textContent = `Saved location: ${ptTxt(r.p)}`; } else toast('Could not get your location. Type the place instead.'); };
-    q.querySelector('[data-rm]').onclick = () => { s.dispose(); commit((d) => { for (const t of d.txs) if (!t.deleted && t.branch === b && t.merchant && norm(t.merchant) === norm(m)) { delete t.branch; stamp(t); } setInfo(d, m, (o) => { delete o.branches[b]; }); }); toast('Branch removed. Entries keep the merchant.'); };
+    q.querySelector('[data-rm]').onclick = () => { s.dispose(); removeBranch(m, b); };
     q.onsubmit = (e) => { e.preventDefault(); const nb = clean(q.b.value); if (!nb) return; s.dispose();
       commit((d) => { for (const t of d.txs) if (!t.deleted && t.branch === b && t.merchant && norm(t.merchant) === norm(m)) { t.branch = nb; stamp(t); }
         setInfo(d, m, (o) => { delete o.branches[b]; o.branches[nb] = { place: clean(q.place.value), ...(loc ? { loc } : {}) }; }); }); toast('Saved.'); };
   });
+}
+// take a merchant out of your list (and off its entries, which stay); asks first and can be undone
+export async function removeMerchant(name) {
+  const db = get(), n = count(db, name);
+  if (!(await confirmDialog(n ? `Take “${name}” off ${n} ${n === 1 ? 'entry' : 'entries'} and remove it from the list? The entries stay, only the merchant is cleared.` : `Delete “${name}” from your list?`, n ? 'Remove' : 'Delete', true))) return false;
+  const ids = db.txs.filter((t) => !t.deleted && t.merchant && norm(t.merchant) === norm(name)).map((t) => t.id), keep = (db.settings.merchants || []).slice(), had = new Map(db.txs.filter((t) => ids.includes(t.id)).map((t) => [t.id, t.branch]));
+  commit((d) => { for (const t of d.txs) if (ids.includes(t.id)) { delete t.merchant; delete t.branch; stamp(t); } d.settings.merchants = (d.settings.merchants || []).filter((x) => norm(x) !== norm(name)); });
+  toast('Removed.', { ms: 6000, undo: () => commit((d) => { for (const t of d.txs) if (had.has(t.id)) { t.merchant = name; if (had.get(t.id)) t.branch = had.get(t.id); stamp(t); } d.settings.merchants = keep; }) });
+  return true;
+}
+export async function removeBranch(m, b) {
+  const db = get(), mine = (t) => !t.deleted && t.branch === b && t.merchant && norm(t.merchant) === norm(m), ids = db.txs.filter(mine).map((t) => t.id), n = ids.length, saved = (infoOf(db, m).branches || {})[b];
+  if (!(await confirmDialog(n ? `Remove the branch “${b}” from ${n} ${n === 1 ? 'entry' : 'entries'}? The entries stay with ${m}.` : `Delete the branch “${b}”?`, n ? 'Remove' : 'Delete', true))) return false;
+  commit((d) => { for (const t of d.txs) if (ids.includes(t.id)) { delete t.branch; stamp(t); } setInfo(d, m, (o) => { delete o.branches[b]; }); });
+  toast('Branch removed.', { ms: 6000, undo: () => commit((d) => { for (const t of d.txs) if (ids.includes(t.id)) { t.branch = b; stamp(t); } if (saved) setInfo(d, m, (o) => { o.branches[b] = saved; }); }) });
+  return true;
 }
 ACT['mer-branch'] = (el) => openBranch(el.dataset.m, el.dataset.b);
 ACT['mer-edit'] = (el) => {
@@ -114,13 +130,7 @@ ACT['mer-edit'] = (el) => {
   q.querySelector('#mer-pic').onclick = async () => { const { openIconLibrary } = await import('./entry.js'); openIconLibrary(ico, (v) => { ico = v; q.querySelector('#mer-pic').innerHTML = `<i class="badge sm"${bgStyle(groupColor(name))}>${picHtml(ico, guessMerchIcon(q.m.value || name))}</i><span>${ico ? (isImg(ico) ? 'Your own image' : 'Chosen picture') : 'Automatic'} · tap to change</span>`; }, { own: true, title: 'Merchant Pictures', hint: 'Pick a picture for this merchant. It shows in the merchant list and pickers.', auto: 'Automatic (from the merchant name)' }); };
   q.querySelector('[data-here]').onclick = async () => { const { hereWhy } = await import('./loc.js'); const r = await hereWhy(); if (r.p) { loc = r.p; q.querySelector('[data-pt]').textContent = `Saved location: ${ptTxt(r.p)}`; } else toast('Could not get your location. Type the place instead.'); };
   q.querySelector('[data-addbr]').onclick = async () => { const v = clean((await promptDialog('New branch', '', { okLabel: 'Add', hint: `A place of ${name}, for example Kawasaki Station.` })) || ''); if (!v) return; s.dispose(); commit((d) => setInfo(d, name, (o) => { o.branches[v] = o.branches[v] || {}; })); toast('Branch added.'); };
-  q.querySelector('[data-rm]').onclick = async () => {
-    s.dispose();
-    if (!(await confirmDialog(n ? `Take “${name}” off ${n} ${n === 1 ? 'entry' : 'entries'} and remove it from the list? The entries stay, only the merchant is cleared.` : `Delete “${name}” from your list?`, n ? 'Remove' : 'Delete', true))) return;
-    const ids = db.txs.filter((t) => !t.deleted && t.merchant && norm(t.merchant) === norm(name)).map((t) => t.id), keep = (db.settings.merchants || []).slice();
-    commit((d) => { for (const t of d.txs) if (ids.includes(t.id)) { delete t.merchant; delete t.branch; stamp(t); } d.settings.merchants = (d.settings.merchants || []).filter((x) => norm(x) !== norm(name)); });
-    toast('Removed.', { ms: 6000, undo: () => commit((d) => { for (const t of d.txs) if (ids.includes(t.id)) { t.merchant = name; stamp(t); } d.settings.merchants = keep; }) });
-  };
+  q.querySelector('[data-rm]').onclick = () => { s.dispose(); removeMerchant(name); };
   q.onsubmit = async (e) => {
     e.preventDefault(); const raw = clean(q.m.value), br = clean(q.br.value), place = clean(q.place.value);
     if (!raw) return;

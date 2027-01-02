@@ -2,7 +2,7 @@
 // Income and spending come from the same parts as every other report (items, fees and reimbursements counted the same way).
 import { get, partsOf, factorFor, fmt, HOME, accountMap, catMap, monthLabel, today, thisMonth, shiftMonth, daysInMonth } from './core.js';
 import { hdr, money, coll } from './screens.js';
-import { button, seg, selectField, statTiles, listRow } from './components.js';
+import { button, seg, statTiles, listRow } from './components.js';
 import { ACT, esc, ic } from './ui.js';
 import { platOf } from './invest.js';
 import { tradeBook } from './tradecalc.js';
@@ -75,22 +75,22 @@ function choices(db, key) {
   if (key === 'merchant') return az(uniq(db.txs.filter((t) => !t.deleted).map((t) => t.merchant)).map((m) => [m, m]));
   return az(tagCounts(db).map((x) => [x.tag, x.tag]));
 }
+// one box: small title, the choice under it; the list floats over the page so no box ever moves
+const box = (key, title, label, list) => `<details class="srcell" data-srdd="${key}"${OPEN[key] ? ' open' : ''}><summary class="txdate"><small>${title}</small><b>${esc(label)}</b>${ic('down', 'chev')}</summary><div class="srmenu" role="group" aria-label="${title}">${list}</div></details>`;
+const opt = (kind, key, v, l, on) => `<label class="check"><input type="${kind}" data-sr="${key}" name="sr-${key}" value="${esc(v)}"${on ? ' checked' : ''}> ${esc(l)}</label>`;
+const TYPES = [['', 'All types'], ['expense', 'Expense'], ['income', 'Income'], ['transfer', 'Transfer, buy and sell']];
 function pickList(db, key, title) {
   const list = choices(db, key), sel = F[key].filter((v) => list.some((x) => x[0] === v));
   if (!list.length) return '';
   const label = !sel.length ? 'All' : list.filter((x) => sel.includes(x[0])).map((x) => x[1]).join(', ');
-  return `<div class="field txfdd"><span>${title}</span><details data-srdd="${key}"${OPEN[key] ? ' open' : ''}><summary><b>${esc(label)}</b>${ic('down', 'chev')}</summary>
-    <div class="txfmenu" role="group" aria-label="${title}">${list.map(([v, l]) => `<label class="check"><input type="checkbox" data-sr="${key}" value="${esc(v)}"${sel.includes(v) ? ' checked' : ''}> ${esc(l)}</label>`).join('')}${sel.length ? button({ label: 'Show all', kind: 'link', act: 'sr-all', data: 'k', v: key }) : ''}</div></details></div>`;
+  return box(key, title, label, `${list.map(([v, l]) => opt('checkbox', key, v, l, sel.includes(v))).join('')}${sel.length ? button({ label: 'Show all', kind: 'link', act: 'sr-all', data: 'k', v: key }) : ''}`);
 }
 function filterCard(db) {
   const date = (w, title) => button({ html: `<small>${title}</small><b>${rangeOf(F)[w] ? esc(prettyDate(`${rangeOf(F)[w]} 00:00:00`, false)) : 'Any date'}</b>${ic('down', 'chev')}`, kind: 'plain', cls: 'txdate', act: 'sr-date', data: 'w', v: w, aria: `${title} date` });
-  const lists = PICKS.map(([k, t]) => pickList(db, k, t)).filter(Boolean), rows = [];
-  for (let i = 0; i < lists.length; i += 2) rows.push(`<div class="txpicks">${lists.slice(i, i + 2).join('')}</div>`);
+  const type = box('type', 'Type', (TYPES.find((x) => x[0] === F.type) || TYPES[0])[1], TYPES.map(([v, l]) => opt('radio', 'type', v, l, v === F.type)).join(''));
   const dirty = JSON.stringify(F) !== JSON.stringify(blank());
   return coll('sr-filter', 'Filters', `${seg({ options: PRESETS.map(([value, label]) => ({ value, label })), value: F.preset, act: 'sr-preset', aria: 'Period' })}
-    <div class="txdates">${date('from', 'From')}${date('to', 'To')}</div>
-    ${selectField({ label: 'Type', name: 'srType', options: [{ value: '', label: 'All types' }, { value: 'expense', label: 'Expense' }, { value: 'income', label: 'Income' }, { value: 'transfer', label: 'Transfer, buy and sell' }], value: F.type, attr: { 'data-srtype': true } })}
-    ${rows.join('')}${dirty ? button({ label: 'Clear all filters', kind: 'link', act: 'sr-clear' }) : ''}`);
+    <div class="srgrid">${date('from', 'From')}${date('to', 'To')}${type}${PICKS.map(([k, t]) => pickList(db, k, t)).join('')}</div>${dirty ? button({ label: 'Clear all filters', kind: 'link', act: 'sr-clear' }) : ''}`);
 }
 
 const signed = (v) => `${v < 0 ? '−' : '+'}${money(Math.abs(v))}`;
@@ -122,9 +122,15 @@ ACT['sr-preset'] = (el) => { F.preset = el.dataset.v; F.from = F.to = ''; save()
 ACT['sr-date'] = (el) => { const w = el.dataset.w, r = rangeOf(F); openDatePicker(`${r[w] || today()} 00:00:00`, (v) => { F.preset = 'custom'; F.from = r.from; F.to = r.to; F[w] = v.slice(0, 10); if (F.from && F.to && F.from > F.to) F[w === 'from' ? 'to' : 'from'] = F[w]; save(); }, { time: false, title: w === 'from' ? 'From Date' : 'To Date' }); };
 ACT['sr-all'] = (el) => { F[el.dataset.k] = []; save(); };
 ACT['sr-clear'] = () => { F = blank(); save(); };
+const SCROLL = {};   // a tick redraws the page: keep the open list where it was
 document.addEventListener('change', (e) => {
-  const c = e.target.closest && e.target.closest('[data-sr], [data-srtype]'); if (!c) return;
-  if (c.dataset.sr) F[c.dataset.sr] = [...document.querySelectorAll(`[data-sr="${c.dataset.sr}"]:checked`)].map((x) => x.value); else F.type = c.value;
+  const c = e.target.closest && e.target.closest('[data-sr]'); if (!c) return;
+  const key = c.dataset.sr, menu = c.closest('.srmenu'); SCROLL[key] = menu ? menu.scrollTop : 0;
+  if (key === 'type') { F.type = c.value; OPEN.type = false; } else F[key] = [...document.querySelectorAll(`[data-sr="${key}"]:checked`)].map((x) => x.value);
   save();
+  const again = document.querySelector(`[data-srdd="${key}"] .srmenu`); if (again) again.scrollTop = SCROLL[key];
 });
+// only one list is open at a time, and a tap anywhere else closes it
+const shut = (keep) => document.querySelectorAll('details.srcell[open]').forEach((d) => { if (d !== keep) { d.open = false; OPEN[d.dataset.srdd] = false; } });
+document.addEventListener('click', (e) => { if (e.target.isConnected) shut(e.target.closest('details.srcell')); });
 document.addEventListener('toggle', (e) => { const d = e.target.closest && e.target.closest('[data-srdd]'); if (d && d.isConnected) OPEN[d.dataset.srdd] = d.open; }, true);
