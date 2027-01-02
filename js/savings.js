@@ -3,13 +3,15 @@
 //   - a linked account (progress = that account's balance, in your home currency), or
 //   - money you add or take out by hand (the goal keeps its own small list of deposits).
 // Everything is in your home currency. A goal never moves money by itself and never changes your totals.
-import { get, commit, stamp, balances, softDelete, fmt, HOME, uid, homeFx, nowStamp, groupColor, factorFor, today as todayStr, money } from './core.js';
+import { get, commit, stamp, balances, softDelete, fmt, HOME, uid, curName, accLabel, homeFx, nowStamp, groupColor, factorFor, today as todayStr, money } from './core.js';
 import { num } from './basics.js';
 import { DAY_MS, HOUR_MS } from './time.js';
 import { ACT, sheet, esc, toast, confirmDialog } from './ui.js';
 import { hdr, coll } from './screens.js';
-import { button, textField, selectField, card as uiCard } from './components.js';
+import { button, textField, selectField, seg, statTiles, card as uiCard } from './components.js';
 import { openDatePicker } from './datepicker.js';
+import { curCompare, isCoin } from './curpicker.js';
+import { isLiability } from './finance.js';
 import { picHtml, isImg } from './pictures.js';
 import { goalOutlook, goalReminders } from './goalcheck.js';
 import { goalTxTotal, goalTxs } from './goaltx.js';
@@ -50,65 +52,78 @@ export function savingsTotals(db) {
 }
 
 // ---- the page ----
+const goalStat = (label, value) => `<li><small class="muted">${label}</small><b>${value}</b></li>`;
+const pctBar = (pct, label) => `<div class="goalbar" role="progressbar" aria-label="${esc(label)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pct)}"><i${wStyle(pct.toFixed(1))}></i></div>`;
 const card = (db, g) => {
   const s = goalStats(db, g), M = (n) => fmt(n, s.cur), col = groupColor(g.name || 'x');
-  const facts = [];
-  if (g.due) facts.push(`<li><span>Target date</span><b>${niceDate(g.due)}${s.late ? ' (passed)' : ''}</b></li>`);
-  if (s.perMonth != null) facts.push(`<li><span>To reach it on time</span><b>${M(s.perMonth)} a month</b></li>`);
-  if (s.pace != null && s.eta) facts.push(`<li><span>At your pace so far</span><b>about ${monthYear(s.eta)}</b></li>`);
-  facts.push(`<li><span>Still to save</span><b>${M(s.left)}</b></li>`);
+  const facts = s.reached ? [] : [goalStat('Still to save', M(s.left))];
+  if (s.perMonth != null) facts.push(goalStat('Needed a month', M(s.perMonth)));
+  if (g.due) facts.push(goalStat(s.late ? 'Target date (passed)' : 'Target date', niceDate(g.due)));
+  if (s.pace != null && s.eta) facts.push(goalStat('At your pace', `about ${monthYear(s.eta)}`));
   const o = goalOutlook(db, g), tone = { ontrack: 'ok', early: 'info', behind: 'warn', risk: 'bad', late: 'bad' }[o.level];
   const head = { ontrack: 'On track', early: 'Too early to tell', behind: 'Behind, but you can catch up', risk: 'Not realistic yet', late: 'Target date passed' }[o.level];
   const check = tone ? `${uiCard({ kind: 'goalcheck', tag: 'div', cls: `${tone}`, attr: { 'role': 'status' }, body: `<b>${head}</b>${o.lines.map((l) => `<small>${esc(l)}</small>`).join('')}${o.needed != null && o.level !== 'late' ? `<small class="muted">Plan: ${M(o.needed)} a month · Actually saved: ${o.actual == null ? 'not enough history yet' : `${M(Math.max(0, o.actual))} a month`}</small>` : ''}` })}` : '';
+  const acts = s.linked ? `<p class="hint">Progress follows the balance of ${esc(s.acct.name)}.</p>` : `<div class="btnrow fit even">${button({ label: 'Add Money', kind: 'primary', size: 'sm', act: 'goal-add', attr: { 'data-id': g.id } })}${button({ label: 'Take Out', kind: 'ghost', size: 'sm', act: 'goal-take', attr: { 'data-id': g.id } })}${button({ label: 'History', kind: 'ghost', size: 'sm', act: 'goal-hist', attr: { 'data-id': g.id } })}</div>`;
   return `<div class="debtrow goalcard ${s.reached ? 'reached' : ''}" data-goal="${g.id}"><div class="dr-head"><div class="goalhead"><i class="badge"${bgStyle(col)}>${picHtml(g.icon, autoIcon(g.name))}</i>
     <div><b>${esc(g.name)}</b><small class="muted">${termOf(g) === 'long' ? 'Long-term' : 'Short-term'}${s.linked ? ` · follows ${esc(s.acct.name)}` : ''}</small></div></div>
     ${button({ label: 'Edit', kind: 'link', act: 'goal-edit', attr: { 'data-id': g.id } })}</div>
-    <div class="goalbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(s.pct)}"><i${wStyle(s.pct.toFixed(1))}></i></div>
-    <p class="goalnum"><b>${M(s.saved)}</b> of ${M(s.target)} · ${Math.round(s.pct)}%${s.reached ? ' · Reached!' : ''}</p>
+    <div class="goalamt"><p class="goalnum"><b>${M(s.saved)}</b><small class="muted">of ${M(s.target)}</small></p><b class="goalpct">${Math.round(s.pct)}%${s.reached ? ' · Reached!' : ''}</b></div>
+    ${pctBar(s.pct, g.name)}
     ${s.noRate ? `<p class="hint">There is no exchange rate for ${esc(g.cur)} right now, so this goal is shown in ${esc(HOME)} and its target is read as ${esc(HOME)}. Add a ${esc(g.cur)} account or rate to see it in ${esc(g.cur)}.</p>` : ''}
-    <ul class="calfacts">${facts.join('')}</ul>
+    <ul class="goalstats">${facts.join('')}</ul>
     ${check}
-    <div class="btnrow tight">${s.linked ? `<span class="hint">Progress follows the balance of ${esc(s.acct.name)}.</span>` : `${button({ label: 'Add Money', kind: 'primary', size: 'sm', act: 'goal-add', attr: { 'data-id': g.id } })}${button({ label: 'Take Out', kind: 'ghost', size: 'sm', act: 'goal-take', attr: { 'data-id': g.id } })}${button({ label: 'History', kind: 'link', act: 'goal-hist', attr: { 'data-id': g.id } })}`}
-      ${s.reached ? `${button({ label: 'Mark as Done', kind: 'ghost', size: 'sm', act: 'goal-done', attr: { 'data-id': g.id } })}` : ''}</div></div>`;
+    ${acts}
+    ${s.reached ? `<div class="btnrow fit even">${button({ label: 'Mark as Done', kind: 'primary', size: 'sm', act: 'goal-done', attr: { 'data-id': g.id } })}</div>` : ''}</div>`;
 };
 export function savings(db) {
   const all = live(db.goals), open = all.filter((g) => !g.reachedAck), done = all.filter((g) => g.reachedAck);
   const add = button({ label: 'Add a Goal', kind: 'primary', act: 'goal-new' });
   if (!all.length) return `<div class="debtpage savingspage">${hdr('Savings')}${uiCard({ kind: 'cardbox', body: `<h3>Save Toward Something</h3><p class="hint">A goal is something you are saving for: a trip, a laptop, a house, an emergency fund. Set a target amount, then watch your progress. You can follow an account's balance or add money by hand. A goal never moves money by itself.</p><div class="btnrow left">${add}</div>
     <p class="hint">Ideas:</p><div class="chips">${IDEAS.map(([n]) => `${button({ label: n, kind: 'chip', act: 'goal-new', attr: { 'data-name': n } })}`).join('')}</div>` })}</div>`;
-  const t = savingsTotals(db), short = open.filter((g) => termOf(g) === 'short'), long = open.filter((g) => termOf(g) === 'long');
-  const sec = (title, l) => (l.length ? `<h2 class="subh">${title} (${l.length})</h2>${l.map((g) => card(db, g)).join('')}` : '');
+  const t = savingsTotals(db), pct = t.target > 0 ? Math.min(100, (t.saved / t.target) * 100) : 0;
+  const sts = open.map((g) => goalStats(db, g)), sum = (f) => sts.reduce((n, x) => n + f(x) * x.rate, 0);
+  const byDue = (a, b) => (a.due || '9999').localeCompare(b.due || '9999') || a.name.localeCompare(b.name);   // the nearest target date first
+  const sec = (title, term) => { const l = open.filter((g) => termOf(g) === term).sort(byDue); return l.length ? `<h2 class="subh">${title} (${l.length})</h2>${l.map((g) => card(db, g)).join('')}` : ''; };
   return `<div class="debtpage savingspage">${hdr('Savings')}
-    ${uiCard({ kind: 'cardbox', body: `<h3>All Goals</h3><div class="debtsum"><div class="dsrow"><span>Saved so far</span><b>${money(t.saved)}</b></div><div class="dsrow"><span>Total target</span><b>${money(t.target)}</b></div><div class="dsrow"><span>Goals</span><b>${t.n}</b></div></div>
-      <div class="goalbar"><i${wStyle(t.target > 0 ? Math.min(100, (t.saved / t.target) * 100).toFixed(1) : 0)}></i></div>
-      <div class="btnrow left">${add}</div>` })}
-    ${sec('Short-Term Goals', short)}${sec('Long-Term Goals', long)}
+    ${uiCard({ kind: 'cardbox', body: `<div class="goalamt"><p class="goaltotal"><small class="muted">Saved so far</small><b>${money(t.saved)}</b><small class="muted">of ${money(t.target)} · ${t.n} goal${t.n === 1 ? '' : 's'}</small></p><b class="goalpct">${Math.round(pct)}%</b></div>
+      ${pctBar(pct, 'All goals')}
+      <div class="btnrow fit even">${add}</div>` })}
+    ${open.length ? statTiles([{ label: 'Still to save', value: money(sum((x) => x.left)) }, { label: 'Needed a month', value: money(sum((x) => x.perMonth || 0)), sub: 'for goals with a date' }]) : ''}
+    ${sec('Short-Term Goals', 'short')}${sec('Long-Term Goals', 'long')}
     ${done.length ? coll('g-done', `Done (${done.length})`, `<div class="rows plain">${done.map((g) => `<div class="orow done"><span class="rmain"><strong>${esc(g.name)}</strong><small>${money(g.target)} reached</small></span>${button({ label: 'Edit', kind: 'link', act: 'goal-edit', attr: { 'data-id': g.id } })}</div>`).join('')}</div>`) : ''}</div>`;
 }
 
 // currencies a goal can use: home, the currencies of your accounts that have a rate, and the one already on the goal
-const goalCurs = (db, g) => [...new Set([HOME, ...(g.cur ? [g.cur] : []), ...live(db.accounts).filter((a) => !a.archived && homeFx(db, a.cur) > 0).map((a) => a.cur)])];
+const goalCurs = (db, g) => [...new Set([HOME, ...(g.cur ? [g.cur] : []), ...live(db.accounts).filter((a) => !a.archived && homeFx(db, a.cur) > 0).map((a) => a.cur)])].sort(curCompare(HOME));
+const opt = (value, label, chosen, sub = '') => `<option value="${esc(value)}"${value === chosen ? ' selected' : ''}${sub ? ` data-sub="${esc(sub)}"` : ''}>${esc(label)}</option>`;
+const optGroup = (label, html) => (html ? `<optgroup label="${esc(label)}">${html}</optgroup>` : '');
+const curOptions = (db, g) => { const list = goalCurs(db, g), of = (coin) => list.filter((c) => isCoin(c) === coin).map((c) => opt(c, c === HOME ? `${c} (home currency)` : `${c} · ${curName(c)}`, g.cur || HOME)).join('');
+  return optGroup('Money', of(false)) + optGroup('Crypto', of(true)); };
+// accounts to follow, one group per currency (home first), names A to Z; exchange holdings show the platform so two "USD" lines can be told apart
+const followOptions = (db, g, accts) => { const bal = balances(db);
+  return opt('', 'No, I add money myself', g.acct || '') + [...new Set(accts.map((a) => a.cur))].sort(curCompare(HOME)).map((c) => optGroup(`${c} · ${curName(c)}`,
+    accts.filter((a) => a.cur === c).map((a) => ({ a, name: accLabel(a) })).sort((x, y) => x.name.localeCompare(y.name)).map(({ a, name }) => opt(a.id, `${name} · ${c}`, g.acct, `Balance ${fmt(bal.get(a.id) || 0, c)}`)).join(''))).join(''); };
 // ---- add or edit a goal ----
 function openGoal(id, name = '') {
   const db = get(), old = id ? live(db.goals).find((x) => x.id === id) : null;
   const g = old ? { ...old } : { id: uid(), name, target: 0, term: 'short', due: '', icon: '', acct: '', start: 0, created: todayStr(), log: [] };
   const used = new Set(live(db.goals).filter((x) => x.id !== g.id && x.acct).map((x) => x.acct));
-  const accts = live(db.accounts).filter((a) => !a.archived && !used.has(a.id) && a.type !== 'owed');
+  const accts = live(db.accounts).filter((a) => !a.archived && !used.has(a.id) && a.type !== 'owed' && (a.id === g.acct || !isLiability(a)));   // saving into a loan or card makes no sense
   const draw = () => {
     q('[data-due]').textContent = g.due ? niceDate(g.due) : 'Pick a date'; q('[data-nodue]').hidden = !g.due;
-    q('[data-term]').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === termOf(g)));
+    q('[data-term]').querySelectorAll('button').forEach((b) => { const on = b.dataset.v === termOf(g); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
     q('#g-pic').innerHTML = `<i class="badge sm"${bgStyle(groupColor(g.name || 'x'))}>${picHtml(g.icon, autoIcon(g.name))}</i><span>${g.icon ? (isImg(g.icon) ? 'Your own image' : 'Chosen picture') : 'Automatic'} · tap to change</span>`;
     q('#g-startrow').hidden = !!g.acct;
   };
   const s = sheet(`<form novalidate>
     ${textField({ label: 'What are you saving for?', name: 'n', value: g.name, placeholder: 'e.g. Japan Trip, Laptop, House', attr: { 'autocapitalize': 'words', 'autofocus': true } })}
-    ${old ? '' : `<div class="chips">${IDEAS.map(([n]) => `${button({ label: n, kind: 'chip', attr: { 'data-idea': n } })}`).join('')}</div>`}
+    ${old ? '' : `<div class="btnrow left oneline">${IDEAS.map(([n]) => `${button({ label: n, kind: 'chip', attr: { 'data-idea': n } })}`).join('')}</div>`}
     <div class="field"><span>Picture</span>${button({ label: ``, kind: 'plain', cls: 'picbtn', id: 'g-pic', aria: 'Choose a picture for this goal' })}</div>
-    ${selectField({ label: 'Currency of this goal', id: 'g-cur', name: 'c', value: g.cur || HOME, options: goalCurs(db, g).map((c) => ({ value: c, label: c === HOME ? `${c} (home currency)` : c })) })}
-    ${textField({ label: 'Target amount', name: 't', value: g.target ? String(g.target) : '', placeholder: '0.00', inputmode: 'decimal' })}
-    <div class="field"><span>Short or long term</span><div class="chips" data-term>${button({ label: 'Short-term (within a year)', kind: 'chip', v: 'short' })}${button({ label: 'Long-term', kind: 'chip', v: 'long' })}</div></div>
+    <div class="two">${selectField({ label: 'Currency', id: 'g-cur', name: 'c', optionsHtml: curOptions(db, g) })}
+    ${textField({ label: 'Target amount', name: 't', value: g.target ? String(g.target) : '', placeholder: '0.00', inputmode: 'decimal' })}</div>
+    <div class="field"><span>Short term is within a year</span><div data-term>${seg({ options: [{ label: 'Short-term', value: 'short' }, { label: 'Long-term', value: 'long' }], value: termOf(g), aria: 'Short or long term' })}</div></div>
     <div class="field"><span>Target date (optional)</span><div class="btnrow tight">${button({ label: ``, kind: 'ghost', size: 'sm', attr: { 'data-due': true } })}${button({ label: 'No date', kind: 'ghost', size: 'sm', attr: { 'data-nodue': true } })}</div></div>
-    ${selectField({ label: 'Follow an account (optional)', name: 'a', value: g.acct || '', options: [{ value: '', label: 'No, I add money myself' }, ...accts.map((a) => ({ value: a.id, label: `${a.name} (${a.cur})` }))] })}
+    ${selectField({ label: 'Follow an account (optional)', name: 'a', optionsHtml: followOptions(db, g, accts) })}
     <p class="hint">If you follow an account, progress is that account's balance. Otherwise you add and take out money by hand.</p>
     <div id="g-startrow">${textField({ label: 'Already saved (optional)', name: 's', value: g.start ? String(g.start) : '', placeholder: '0.00', inputmode: 'decimal' })}</div>
     ${old ? button({ label: 'Remove This Goal', kind: 'danger-link', attr: { 'data-del': true } }) : ''}

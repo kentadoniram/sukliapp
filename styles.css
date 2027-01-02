@@ -2833,6 +2833,8 @@ img.cimg { width: 100%; height: 100%; border-radius: inherit; object-fit: cover;
 /* 15.5: Savings goals */
 .goalhead { display: flex; align-items: center; gap: var(--sp-4); }
 
+ .dr-head > .goalhead { flex-direction: row; align-items: center; }
+
  .goalhead .badge { width: var(--box-44); height: var(--h-44); flex: none; }
 
  .goalhead small { display: block; }
@@ -2841,7 +2843,21 @@ img.cimg { width: 100%; height: 100%; border-radius: inherit; object-fit: cover;
 
  .goalbar > i { display: block; height: 100%; border-radius: var(--r-pill); background: var(--accent); transition: width var(--t-slow); }
 
-.goalnum { margin: 0 0 var(--sp-2); }
+.goalamt { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--sp-4); margin-top: var(--sp-4); }
+
+.goalnum { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--sp-3); margin: 0; overflow-wrap: anywhere; }
+
+ .goalnum b { font-size: var(--fz-20); }
+
+ .goaltotal { display: grid; margin: 0; overflow-wrap: anywhere; }
+
+ .goaltotal b { font-size: var(--fz-20); }
+
+.goalpct { font-size: var(--fz-18); color: var(--ink2); }
+
+.goalstats { list-style: none; margin: var(--sp-4) 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-4); }
+
+ .goalstats li { display: grid; min-width: 0; }
 
  .goalcard.reached .goalbar > i { background: var(--goal-gold); }
 

@@ -34,6 +34,9 @@ const ALSO = { EUR: 'Europe Eurozone Germany France Italy Spain', USD: 'United S
 export const regionName = (c) => { const r = regionOf(c); if (!r) return ''; try { return REGION.of(r) || ''; } catch { return ''; } };
 export const countryOf = (c) => { const r = regionOf(c); let n = ''; try { n = r ? REGION.of(r) || '' : ''; } catch { /* ignore */ } return ((ALSO[c] || '') + ' ' + n).trim(); };
 
+// one order for currency lists: the home currency, then money A to Z, then crypto A to Z
+export const curCompare = (home) => (a, b) => (b === home) - (a === home) || isCoin(a) - isCoin(b) || a.localeCompare(b);
+
 // the one "which currency" dropdown for account lists: All, then Fiat and Crypto groups, so more currencies never widen the sheet
 export function curFilter(curs, value = '') {
   const opt = (c) => `<option value="${esc(c)}"${c === value ? ' selected' : ''}>${esc(c)}${curName(c) && curName(c) !== c ? ` · ${esc(curName(c))}` : ''}</option>`;
